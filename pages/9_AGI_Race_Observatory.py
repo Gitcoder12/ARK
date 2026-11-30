@@ -12,8 +12,14 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 from ark.agi_observatory import (  # noqa: E402
-    CATEGORIES, STATUSES, DEFAULT_DB, first_validated, list_milestones,
-    list_models, record_milestone, register_model,
+    CATEGORIES,
+    DEFAULT_DB,
+    STATUSES,
+    first_validated,
+    list_milestones,
+    list_models,
+    record_milestone,
+    register_model,
 )
 
 st.set_page_config(page_title="ARK AGI Race Observatory", page_icon="🔭", layout="wide")
