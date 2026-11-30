@@ -514,3 +514,7 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 ## Demos
 
 Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
+
+## ARK GLOBAL — international collaboration
+
+ARK GLOBAL has an initial local registry MVP for multi-organization projects, teams, project-scoped membership, version-pinned model registrations, reproducible experiment manifests, resource commitments, and an auditable event history. It is currently an in-memory prototype; it does not authenticate identities, execute remote work, transfer data, or move money. See [the MVP quickstart](docs/ARK_GLOBAL_MVP.md) and [the full architecture](docs/ARK_GLOBAL_COLLABORATION.md).
