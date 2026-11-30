@@ -484,7 +484,13 @@ class GlobalRegistry:
             raise GlobalError("configuration_sha256 must be a 64-character SHA-256 hex digest")
         if not isinstance(data_tier, DataTier):
             raise GlobalError("data_tier must be a DataTier")
-        if project.data_tier in {DataTier.RESTRICTED, DataTier.EMBARGOED} and data_tier is DataTier.PUBLIC:
+        tier_rank = {
+            DataTier.PUBLIC: 0,
+            DataTier.CONSORTIUM: 1,
+            DataTier.RESTRICTED: 2,
+            DataTier.EMBARGOED: 3,
+        }
+        if tier_rank[data_tier] < tier_rank[project.data_tier]:
             raise GlobalError("experiment data tier cannot be less restrictive than the project")
         manifest = ExperimentManifest(
             manifest_id=f"experiment-{uuid4().hex}", project_id=project_id,
