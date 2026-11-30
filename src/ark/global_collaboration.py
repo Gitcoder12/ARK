@@ -469,7 +469,7 @@ class GlobalRegistry:
         configuration_sha256: str, *, actor_id: str, now: float,
         dataset_reference: str | None = None, data_tier: DataTier = DataTier.CONSORTIUM,
     ) -> ExperimentManifest:
-        project = self._require_project(project_id)
+        self._require_project(project_id)
         package = self._work_packages.get(work_package_id)
         if package is None or package.project_id != project_id:
             raise GlobalError("work package does not belong to this project")
