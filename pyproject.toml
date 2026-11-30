@@ -55,6 +55,7 @@ ark-harmony = "ark.harmony.core:main"
 ark-world = "ark.world.core:main"
 ark-robopia = "ark.robopia.core:main"
 ark-lab = "ark.research_lab:main"
+ark-observatory = "ark.agi_observatory:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
