@@ -11,9 +11,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-from dataclasses import asdict, dataclass, field
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 from enum import StrEnum
-from typing import Iterable
 from uuid import uuid4
 
 
@@ -230,6 +230,8 @@ class GlobalRegistry:
         return result
 
     def _event(self, event_type: str, actor: str, subject: str, now: float, **details: object) -> None:
+        actor = self._text(actor, "actor_id")
+        subject = self._text(subject, "subject_id")
         timestamp = self._time(now)
         normalized = tuple(sorted((key, str(value)) for key, value in details.items()))
         previous = self._events[-1].event_hash if self._events else "0" * 64
