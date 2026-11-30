@@ -28,6 +28,10 @@ Use this page as the navigation index for module-level design notes. Add a dedic
 | ARK GLOBAL | Cross-organization research registry and commitments | Local in-memory MVP on its feature branch/PR; not a deployed federation | Persistence, identity, authorization, federation tests |
 | SENTINEL / containment network | Threat detection and controlled containment architecture | Proposed until separately implemented and verified | Sandbox boundary tests, approval and recovery tests |
 
+## Frontier intelligence tracking
+
+| AGI Race Observatory | Evidence registry for exact model versions and AGI / ASI / RSI milestone claims | New feature branch; validation is human-reviewed and local-registry scoped | Preregistered criteria, evidence provenance, independent replication, reviewer and exact model revision |
+
 ## Module page template
 
 Each substantial module page should contain:
