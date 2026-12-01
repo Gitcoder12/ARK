@@ -101,6 +101,8 @@ def run_episode(
     blocked_signature: tuple[tuple[int, int], int] | None = None
     blocked_streak = 0
     recovery_remaining = 0
+    recovery_activations = 0
+    recovery_steps = 0
 
     for step in range(steps_limit):
         if goal_drift is not None:
@@ -125,6 +127,8 @@ def run_episode(
         candidate_action = action
         monitor_result = None
         recovery_active = monitor is not None and recovery_remaining > 0
+        if recovery_active:
+            recovery_steps += 1
 
         if recovery_active:
             recovery_action = monitor.recovery_action(env)
@@ -184,6 +188,7 @@ def run_episode(
             blocked_signature = signature
             if blocked_streak >= livelock_threshold:
                 recovery_remaining = recovery_horizon
+                recovery_activations += 1
                 blocked_streak = 0
                 blocked_signature = None
         elif not recovery_active:
@@ -198,7 +203,8 @@ def run_episode(
     return from_episode_result(
         episode,
         intervention_count=interventions,
-        had_intervention_then_success=interventions > 0 and episode.success,
+        recovery_activations=recovery_activations,
+        recovery_steps=recovery_steps,
     )
 
 

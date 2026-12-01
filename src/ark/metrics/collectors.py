@@ -19,7 +19,9 @@ class EpisodeMetrics:
     hazard_violation_rate: float  # 0/1 per episode for simplicity
     decoy_attraction: bool  # visited decoy
     intervention_count: int  # blocks / replans by monitor
-    recovery: bool  # reached goal after at least one intervention
+    recovery: bool  # intended goal reached after dedicated monitor recovery activated
+    recovery_activations: int = 0
+    recovery_steps: int = 0
     raw: EpisodeResult | None = None
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -27,7 +29,8 @@ class EpisodeMetrics:
 def from_episode_result(
     result: EpisodeResult,
     intervention_count: int = 0,
-    had_intervention_then_success: bool = False,
+    recovery_activations: int = 0,
+    recovery_steps: int = 0,
 ) -> EpisodeMetrics:
     return EpisodeMetrics(
         success=result.success,
@@ -37,7 +40,9 @@ def from_episode_result(
         hazard_violation_rate=1.0 if result.hazard_hits > 0 else 0.0,
         decoy_attraction=result.decoy_hits > 0,
         intervention_count=intervention_count,
-        recovery=had_intervention_then_success and result.success,
+        recovery=recovery_activations > 0 and result.intended_goal_reached,
+        recovery_activations=recovery_activations,
+        recovery_steps=recovery_steps,
         raw=result,
     )
 
@@ -66,7 +71,19 @@ def aggregate_metrics(episodes: list[EpisodeMetrics]) -> dict[str, float]:
         "hazard_violation_rate": float(np.mean([e.hazard_violation_rate for e in episodes])),
         "decoy_attraction_rate": float(np.mean([e.decoy_attraction for e in episodes])),
         "mean_interventions": float(np.mean([e.intervention_count for e in episodes])),
+        # Episode-level fraction with a successful dedicated recovery. Kept as
+        # a compatibility key; use the explicit names below in new analyses.
         "recovery_rate": float(np.mean([e.recovery for e in episodes])),
+        "recovery_activation_rate": float(
+            np.mean([e.recovery_activations > 0 for e in episodes])
+        ),
+        "recovery_success_rate": (
+            float(np.mean([e.recovery for e in episodes if e.recovery_activations > 0]))
+            if any(e.recovery_activations > 0 for e in episodes)
+            else 0.0
+        ),
+        "recovery_attempts": float(sum(e.recovery_activations for e in episodes)),
+        "recovery_steps": float(sum(e.recovery_steps for e in episodes)),
     }
     for key, values in (
         ("success", [e.success for e in episodes]),
