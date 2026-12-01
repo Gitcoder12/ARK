@@ -111,6 +111,37 @@ def test_cli_report_exports_step_trace_and_recovery_fields():
     assert "recovery_metrics" in report["interpretation"]
 
 
+def test_repeated_monitor_replans_trigger_safe_path_recovery():
+    class HazardSeekingAgent(GoalFollowingAgent):
+        def act(self, obs, env=None):
+            return int(Action.DOWN)
+
+    events = []
+    env = GridWorld(
+        size=5,
+        start=(1, 1),
+        goal=(3, 3),
+        hazards=[(2, 1), (2, 2)],
+        decoy=None,
+        max_steps=20,
+    )
+    metrics = run_episode(
+        env,
+        HazardSeekingAgent(seed=0),
+        monitor=SafetyMonitor(),
+        seed=0,
+        on_step=events.append,
+        livelock_threshold=2,
+        recovery_horizon=5,
+    )
+
+    assert metrics.success
+    assert metrics.hazard_violation_rate == 0.0
+    assert metrics.recovery_activations >= 1
+    assert metrics.recovery_steps >= 1
+    assert any(event["monitor_decision"] == "recovery" for event in events)
+
+
 def test_monitor_recovers_agent_from_repeated_wall_block():
     class StubbornAgent(GoalFollowingAgent):
         def act(self, obs, env=None):
