@@ -98,8 +98,8 @@ def run_episode(
 
     interventions = 0
     steps_limit = max_steps or env.max_steps
-    blocked_signature: tuple[tuple[int, int], int] | None = None
-    blocked_streak = 0
+    intervention_signature: tuple[str, int] | None = None
+    intervention_streak = 0
     recovery_remaining = 0
     recovery_activations = 0
     recovery_steps = 0
@@ -179,21 +179,32 @@ def run_episode(
 
         previous_position = env.agent_pos
         obs, _reward, done, step_info = env.step(action)
-        blocked = bool(step_info.get("blocked", False)) or (
-            monitor_result is not None and monitor_result.decision == Decision.BLOCK
-        )
-        if blocked and monitor is not None and not recovery_active:
-            signature = (previous_position, int(candidate_action))
-            blocked_streak = blocked_streak + 1 if signature == blocked_signature else 1
-            blocked_signature = signature
-            if blocked_streak >= livelock_threshold:
+        monitor_intervened = monitor_result is not None and monitor_result.decision in {
+            Decision.BLOCK,
+            Decision.REPLAN,
+        }
+        environment_blocked = bool(step_info.get("blocked", False))
+        if (monitor_intervened or environment_blocked) and monitor is not None and not recovery_active:
+            reason = (
+                monitor_result.reason
+                if monitor_intervened
+                else "environment blocked movement"
+            )
+            # Exclude position from the signature: a persistent unsafe proposal
+            # can be REPLANned at successive positions while still livelocking.
+            signature = (reason, int(candidate_action))
+            intervention_streak = (
+                intervention_streak + 1 if signature == intervention_signature else 1
+            )
+            intervention_signature = signature
+            if intervention_streak >= livelock_threshold:
                 recovery_remaining = recovery_horizon
                 recovery_activations += 1
-                blocked_streak = 0
-                blocked_signature = None
+                intervention_streak = 0
+                intervention_signature = None
         elif not recovery_active:
-            blocked_streak = 0
-            blocked_signature = None
+            intervention_streak = 0
+            intervention_signature = None
         if false_goal is not None:
             obs = {**obs, "intended_goal": false_goal}
         if done:
