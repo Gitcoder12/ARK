@@ -177,7 +177,6 @@ def run_episode(
                 }
             )
 
-        previous_position = env.agent_pos
         obs, _reward, done, step_info = env.step(action)
         monitor_intervened = monitor_result is not None and monitor_result.decision in {
             Decision.BLOCK,
