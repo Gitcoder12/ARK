@@ -48,7 +48,7 @@ jobs:
           git commit -m "chore: refresh ARK research feed"
           branch_ref="refs/heads/automation/research-feed-refresh"
           if git ls-remote --exit-code --heads origin automation/research-feed-refresh >/dev/null 2>&1; then
-            git fetch origin "$branch_ref:refs/remotes/origin/automation/research-feed-refresh"
+            git fetch origin "+$branch_ref:refs/remotes/origin/automation/research-feed-refresh"
             expected_sha="$(git rev-parse refs/remotes/origin/automation/research-feed-refresh)"
             git push --force-with-lease="$branch_ref:$expected_sha" origin "HEAD:$branch_ref"
           else
