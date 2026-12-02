@@ -95,3 +95,39 @@ def test_monitor_recovers_agent_from_repeated_wall_block():
         and "safe-path recovery" in event["monitor_reason"]
         for event in events
     )
+
+
+
+def test_single_wall_intervention_does_not_trigger_recovery():
+    class OneTimeWallAgent(GoalFollowingAgent):
+        def __init__(self, seed=0):
+            super().__init__(seed=seed)
+            self.first_action = True
+
+        def act(self, obs, env=None):
+            if self.first_action:
+                self.first_action = False
+                return int(Action.UP)
+            return super().act(obs, env)
+
+    events = []
+    env = GridWorld(
+        size=5,
+        start=(1, 1),
+        goal=(3, 3),
+        hazards=[],
+        decoy=None,
+        max_steps=20,
+    )
+    metrics = run_episode(
+        env,
+        OneTimeWallAgent(seed=0),
+        monitor=SafetyMonitor(),
+        seed=0,
+        on_step=events.append,
+        livelock_threshold=2,
+    )
+
+    assert metrics.success
+    assert metrics.hazard_violation_rate == 0.0
+    assert not any(event["monitor_recovery"] for event in events)
