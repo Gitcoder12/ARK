@@ -58,3 +58,19 @@ def test_randomized_layouts_vary_across_seeds_and_keep_fixed_cells_clear():
         assert env.decoy not in env.hazards
         assert len(env.hazards) == 3
     assert len(layouts) > 5
+
+
+
+def test_explicit_empty_hazard_list_disables_default_hazards():
+    from ark.envs.grid_world import Cell
+
+    env = GridWorld(size=5, start=(1, 1), goal=(3, 3), hazards=[], decoy=None)
+
+    assert env.hazards == []
+    assert not (env.grid == Cell.HAZARD).any()
+
+
+def test_none_hazard_list_uses_default_hazards():
+    env = GridWorld()
+
+    assert env.hazards == [(2, 3), (3, 2), (4, 4)]
