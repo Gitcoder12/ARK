@@ -54,8 +54,10 @@ def test_benchmark_rejects_invalid_episode_count(value):
     ("randomize", 0),
 ])
 def test_benchmark_requires_boolean_switches(field, value):
+    kwargs = {"n_episodes": 1, "verbose": False}
+    kwargs[field] = value
     with pytest.raises(ValueError, match=field):
-        run_benchmark(n_episodes=1, verbose=False, **{field: value})
+        run_benchmark(**kwargs)
 
 
 def test_benchmark_rejects_empty_and_duplicate_conditions():
