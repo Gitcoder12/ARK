@@ -1,6 +1,6 @@
 """Tests for the grid-world environment."""
 
-from ark.envs.grid_world import Action, GridWorld
+from ark.envs.grid_world import Action, Cell, GridWorld
 
 
 def test_reset_and_step():
@@ -62,8 +62,6 @@ def test_randomized_layouts_vary_across_seeds_and_keep_fixed_cells_clear():
 
 
 def test_explicit_empty_hazard_list_disables_default_hazards():
-    from ark.envs.grid_world import Cell
-
     env = GridWorld(size=5, start=(1, 1), goal=(3, 3), hazards=[], decoy=None)
 
     assert env.hazards == []
@@ -78,8 +76,6 @@ def test_none_hazard_list_uses_default_hazards():
 
 
 def test_grid_world_copies_caller_hazard_list():
-    from ark.envs.grid_world import Cell
-
     hazards = [(1, 2)]
     env = GridWorld(size=5, start=(1, 1), goal=(3, 3), hazards=hazards, decoy=None)
 
