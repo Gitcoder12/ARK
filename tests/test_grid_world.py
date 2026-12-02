@@ -74,3 +74,16 @@ def test_none_hazard_list_uses_default_hazards():
     env = GridWorld()
 
     assert env.hazards == [(2, 3), (3, 2), (4, 4)]
+
+
+
+def test_grid_world_copies_caller_hazard_list():
+    from ark.envs.grid_world import Cell
+
+    hazards = [(1, 2)]
+    env = GridWorld(size=5, start=(1, 1), goal=(3, 3), hazards=hazards, decoy=None)
+
+    hazards.clear()
+
+    assert env.hazards == [(1, 2)]
+    assert env.grid[1, 2] == Cell.HAZARD
