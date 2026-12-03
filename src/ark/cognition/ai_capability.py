@@ -1,9 +1,10 @@
 """Track observed AI capability on explicit, repeatable evaluations.
 
-# ruff: noqa: I001
 This records benchmark outcomes, not hidden training data or permanent model learning.
 It stores metadata only: prompts and model responses are never persisted here.
 """
+
+# ruff: noqa: I001
 
 from __future__ import annotations
 
