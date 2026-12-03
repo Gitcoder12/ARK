@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 import pytest
 
@@ -7,7 +7,7 @@ from ark.cognition import CognitionTracker
 
 def test_records_ai_assisted_work_and_schedules_retrieval(tmp_path):
     tracker = CognitionTracker(tmp_path / "events.json")
-    start = datetime(2026, 12, 1, tzinfo=UTC)
+    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
 
     event = tracker.record_work(
         "Build an Azure Data Factory pipeline",
