@@ -1,4 +1,4 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 
 import pytest
 
@@ -69,7 +69,7 @@ def test_recommends_harder_tasks_after_consistent_success(tmp_path):
             category="reasoning",
             difficulty=2,
             passed=True,
-            evaluated_at=datetime(2026, 12, index + 1, tzinfo=timezone.utc),
+            evaluated_at=datetime(2026, 12, index + 1, tzinfo=UTC),
         )
     assert tracker.recommended_difficulty(
         provider="local", model="adaptive-v1", category="reasoning"
@@ -86,7 +86,7 @@ def test_recommends_easier_tasks_after_repeated_failures(tmp_path):
             category="reasoning",
             difficulty=4,
             passed=False,
-            evaluated_at=datetime(2026, 12, index + 1, tzinfo=timezone.utc),
+            evaluated_at=datetime(2026, 12, index + 1, tzinfo=UTC),
         )
     assert tracker.recommended_difficulty(
         provider="local", model="adaptive-v1", category="reasoning"
