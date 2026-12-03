@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime, UTC
 
 import pytest
 
@@ -19,7 +19,7 @@ def test_records_ai_assisted_work_and_schedules_retrieval(tmp_path):
     )
 
     assert len(event["review_due"]) == 3
-    assert tracker.due_reviews(now=datetime(2026, 12, 2, tzinfo=timezone.utc)) == [
+    assert tracker.due_reviews(now=datetime(2026, 12, 2, tzinfo=UTC)) == [
         {
             "event_id": event["event_id"],
             "task": "Build an Azure Data Factory pipeline",
