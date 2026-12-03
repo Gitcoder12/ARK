@@ -21,6 +21,13 @@ from typing import Any
 REVIEW_INTERVAL_DAYS = (1, 3, 7)
 
 
+def _reject_symlink_components(path: Path) -> None:
+    """Reject symlinks in the ledger path before any filesystem operation."""
+    for component in (path, *path.parents):
+        if component.is_symlink():
+            raise ValueError("cognition ledger path must not contain symlinks")
+
+
 def _now(value: datetime | None = None) -> datetime:
     current = value or datetime.now(UTC)
     if current.tzinfo is None:
@@ -35,12 +42,11 @@ class CognitionTracker:
         if ledger_path is None:
             base = Path(os.environ.get("ARK_HOME", Path.home() / ".ark"))
             ledger_path = base / "cognition" / "events.json"
-        self.ledger_path = Path(ledger_path).expanduser().resolve()
+        self.ledger_path = Path(ledger_path).expanduser().absolute()
 
     def _read(self) -> list[dict[str, Any]]:
         path = self.ledger_path
-        if path.is_symlink():
-            raise ValueError("cognition ledger must not be a symlink")
+        _reject_symlink_components(path)
         if not path.exists():
             return []
         if not path.is_file() or path.stat().st_size > 5_000_000:
@@ -55,9 +61,9 @@ class CognitionTracker:
 
     def _write(self, events: list[dict[str, Any]]) -> None:
         path = self.ledger_path
+        _reject_symlink_components(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        if path.parent.is_symlink() or path.is_symlink():
-            raise ValueError("cognition ledger path must not contain symlinks")
+        _reject_symlink_components(path)
         temporary: str | None = None
         try:
             with tempfile.NamedTemporaryFile(
