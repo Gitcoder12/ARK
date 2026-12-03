@@ -12,7 +12,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from ark.cognition import AICapabilityTracker, CognitionTracker  # noqa: E402
+from ark.cognition import AICapabilityTracker, CognitionTracker  # noqa: E402, I001
 
 
 st.set_page_config(page_title="ARK Cognition Observatory", page_icon="🧠", layout="wide")
