@@ -11,7 +11,7 @@ import os
 import tempfile
 import uuid
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,10 +27,10 @@ LEVELS = (
 
 
 def _timestamp(value: datetime | None) -> str:
-    current = value or datetime.now(timezone.utc)
+    current = value or datetime.now(UTC)
     if current.tzinfo is None:
         raise ValueError("timestamps must be timezone-aware")
-    return current.astimezone(timezone.utc).isoformat()
+    return current.astimezone(UTC).isoformat()
 
 
 class AICapabilityTracker:
@@ -107,7 +107,11 @@ class AICapabilityTracker:
         for key, value in labels.items():
             if not isinstance(value, str) or not value.strip() or len(value) > 120:
                 raise ValueError(f"{key} must be 1-120 non-whitespace characters")
-        if isinstance(difficulty, bool) or not isinstance(difficulty, int) or not 1 <= difficulty <= 5:
+        if (
+            isinstance(difficulty, bool)
+            or not isinstance(difficulty, int)
+            or not 1 <= difficulty <= 5
+        ):
             raise ValueError("difficulty must be an integer from 1 to 5")
         if not isinstance(passed, bool):
             raise ValueError("passed must be a boolean")
@@ -185,6 +189,7 @@ class AICapabilityTracker:
                     "interpretation": (
                         "Performance on recorded benchmark tasks only; not a measure of "
                         "training-data size, total knowledge, consciousness, or general intelligence."
+                        " It is benchmark-specific."
                     ),
                 }
             )
