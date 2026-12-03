@@ -28,6 +28,13 @@ LEVELS = (
 )
 
 
+def _reject_symlink_components(path: Path) -> None:
+    """Reject symlinks in the ledger path before any filesystem operation."""
+    for component in (path, *path.parents):
+        if component.is_symlink():
+            raise ValueError("AI evaluation ledger path must not contain symlinks")
+
+
 def _timestamp(value: datetime | None) -> str:
     current = value or datetime.now(UTC)
     if current.tzinfo is None:
@@ -42,12 +49,11 @@ class AICapabilityTracker:
         if ledger_path is None:
             root = Path(os.environ.get("ARK_HOME", Path.home() / ".ark"))
             ledger_path = root / "cognition" / "ai_evaluations.json"
-        self.ledger_path = Path(ledger_path).expanduser().resolve()
+        self.ledger_path = Path(ledger_path).expanduser().absolute()
 
     def _read(self) -> list[dict[str, Any]]:
         path = self.ledger_path
-        if path.is_symlink():
-            raise ValueError("AI evaluation ledger must not be a symlink")
+        _reject_symlink_components(path)
         if not path.exists():
             return []
         if not path.is_file() or path.stat().st_size > 5_000_000:
@@ -62,9 +68,9 @@ class AICapabilityTracker:
 
     def _write(self, rows: list[dict[str, Any]]) -> None:
         path = self.ledger_path
+        _reject_symlink_components(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        if path.parent.is_symlink() or path.is_symlink():
-            raise ValueError("AI evaluation ledger path must not contain symlinks")
+        _reject_symlink_components(path)
         temporary = None
         try:
             with tempfile.NamedTemporaryFile(
@@ -137,14 +143,15 @@ class AICapabilityTracker:
         return row
 
     def recommended_difficulty(
-        self, *, provider: str, model: str, category: str
+        self, *, provider: str, model: str, benchmark: str, category: str
     ) -> int:
-        """Recommend the next task difficulty from recent outcomes in one category."""
+        """Recommend difficulty from recent outcomes in one benchmark category."""
         matching = [
             row
             for row in self._read()
             if row.get("provider") == provider
             and row.get("model") == model
+            and row.get("benchmark") == benchmark
             and row.get("category") == category
         ]
         if not matching:
@@ -162,12 +169,12 @@ class AICapabilityTracker:
         return current
 
     def leaderboard(self) -> list[dict[str, Any]]:
-        """Summarise observed performance by exact provider/model identifier."""
-        grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+        """Summarise performance separately for each provider/model/benchmark."""
+        grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = defaultdict(list)
         for row in self._read():
-            grouped[(row["provider"], row["model"])].append(row)
+            grouped[(row["provider"], row["model"], row["benchmark"])].append(row)
         output = []
-        for (provider, model), rows in sorted(grouped.items()):
+        for (provider, model, benchmark), rows in sorted(grouped.items()):
             total_weight = sum(row["difficulty"] for row in rows)
             earned_weight = sum(row["difficulty"] for row in rows if row["passed"])
             score = round(100 * earned_weight / total_weight, 1) if total_weight else 0.0
@@ -182,6 +189,7 @@ class AICapabilityTracker:
                 {
                     "provider": provider,
                     "model": model,
+                    "benchmark": benchmark,
                     "evaluations": len(rows),
                     "categories": categories,
                     "difficulty_weighted_score": score,
@@ -191,7 +199,10 @@ class AICapabilityTracker:
                     ),
                     "next_difficulty_by_category": {
                         category: self.recommended_difficulty(
-                            provider=provider, model=model, category=category
+                            provider=provider,
+                            model=model,
+                            benchmark=benchmark,
+                            category=category,
                         )
                         for category in categories
                     },
