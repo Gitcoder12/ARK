@@ -93,7 +93,9 @@ class CognitionTracker:
         ):
             raise ValueError("explanation must be text of at most 8000 characters")
         if confidence is not None and (
-            isinstance(confidence, bool) or not isinstance(confidence, int) or not 1 <= confidence <= 5
+            isinstance(confidence, bool)
+            or not isinstance(confidence, int)
+            or not 1 <= confidence <= 5
         ):
             raise ValueError("confidence must be an integer from 1 to 5")
         timestamp = _now(now)
@@ -154,7 +156,13 @@ class CognitionTracker:
             reviewed = len(recalls) if isinstance(recalls, list) else 0
             schedule = event.get("review_due", [])
             if reviewed < len(schedule) and schedule[reviewed] <= current.isoformat():
-                due.append({"event_id": event["event_id"], "task": event["task"], "review_number": reviewed + 1})
+                due.append(
+                    {
+                        "event_id": event["event_id"],
+                        "task": event["task"],
+                        "review_number": reviewed + 1,
+                    }
+                )
         return due
 
     def summary(self) -> dict[str, Any]:
@@ -165,7 +173,9 @@ class CognitionTracker:
         return {
             "tasks_recorded": total,
             "ai_assisted_tasks": sum(bool(item.get("ai_assisted")) for item in events),
-            "independent_attempts": sum(bool(item.get("attempted_independently")) for item in events),
+            "independent_attempts": sum(
+                bool(item.get("attempted_independently")) for item in events
+            ),
             "explain_backs": sum(bool(item.get("explanation")) for item in events),
             "recall_attempts": len(recalls),
             "successful_recalls": sum(bool(item.get("successful")) for item in recalls),
@@ -181,6 +191,11 @@ class CognitionTracker:
                 round(sum(bool(item.get("explanation")) for item in events) / total, 3)
                 if total else None
             ),
-            "recall_success_rate": round(sum(bool(item.get("successful")) for item in recalls) / len(recalls), 3) if recalls else None,
-            "interpretation": "Behavioural self-tracking only; not a cognitive or medical assessment.",
+            "recall_success_rate": (
+                round(sum(bool(item.get("successful")) for item in recalls) / len(recalls), 3)
+                if recalls else None
+            ),
+            "interpretation": (
+                "Behavioural self-tracking only; not a cognitive or medical assessment."
+            ),
         }
