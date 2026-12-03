@@ -20,9 +20,17 @@ def test_records_ai_assisted_work_and_schedules_retrieval(tmp_path):
 
     assert len(event["review_due"]) == 3
     assert tracker.due_reviews(now=datetime(2026, 12, 2, tzinfo=timezone.utc)) == [
-        {"event_id": event["event_id"], "task": "Build an Azure Data Factory pipeline", "review_number": 1}
+        {
+            "event_id": event["event_id"],
+            "task": "Build an Azure Data Factory pipeline",
+            "review_number": 1,
+        }
     ]
-    tracker.record_recall(event["event_id"], successful=True, now=datetime(2026, 12, 2, tzinfo=timezone.utc))
+    tracker.record_recall(
+        event["event_id"],
+        successful=True,
+        now=datetime(2026, 12, 2, tzinfo=timezone.utc),
+    )
     summary = tracker.summary()
     assert summary["tasks_recorded"] == 1
     assert summary["ai_assisted_share"] == 1.0
