@@ -42,7 +42,7 @@ def test_level_is_unmeasured_with_insufficient_sample(tmp_path):
     )
     result = tracker.leaderboard()[0]
     assert result["observed_level"] == "Unmeasured"
-    assert result["level_status"] == "insufficient_sample"
+    assert result["level_status"] == "insufficient_sample_or_coverage"
 
 
 def test_rejects_invalid_difficulty_and_naive_timestamp(tmp_path):
