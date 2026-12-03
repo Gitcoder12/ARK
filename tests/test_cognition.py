@@ -45,3 +45,28 @@ def test_rejects_invalid_confidence_and_naive_datetime(tmp_path):
         tracker.record_work("task", ai_assisted=False, confidence=6)
     with pytest.raises(ValueError, match="timezone-aware"):
         tracker.record_work("task", ai_assisted=False, now=datetime(2026, 12, 1))
+
+
+def _symlink_or_skip(link, target, *, target_is_directory=False):
+    try:
+        link.symlink_to(target, target_is_directory=target_is_directory)
+    except (NotImplementedError, OSError) as exc:
+        pytest.skip(f"symlinks are unavailable: {exc}")
+
+
+def test_rejects_symlinked_ledger_and_parent_directory(tmp_path):
+    target = tmp_path / "target.json"
+    target.write_text("[]", encoding="utf-8")
+    ledger_link = tmp_path / "events.json"
+    _symlink_or_skip(ledger_link, target)
+
+    with pytest.raises(ValueError, match="symlink"):
+        CognitionTracker(ledger_link).summary()
+
+    real_parent = tmp_path / "real-parent"
+    real_parent.mkdir()
+    parent_link = tmp_path / "linked-parent"
+    _symlink_or_skip(parent_link, real_parent, target_is_directory=True)
+
+    with pytest.raises(ValueError, match="symlink"):
+        CognitionTracker(parent_link / "events.json").summary()
