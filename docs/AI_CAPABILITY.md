@@ -12,8 +12,8 @@ available, and timestamp. It deliberately does not store prompt or response text
 
 ## Levels
 
-A model needs at least five recorded evaluations before receiving a provisional
-level. The score is difficulty-weighted: passed task difficulty points divided by
+A model needs at least five recorded evaluations across at least three task
+categories before receiving a provisional level. The score is difficulty-weighted: passed task difficulty points divided by
 all task difficulty points.
 
 - Level 1 — Emerging: 40–54.9
@@ -22,7 +22,9 @@ all task difficulty points.
 - Level 4 — Advanced: 82–91.9
 - Level 5 — Strong: 92–100
 
-Below 40 remains Unmeasured. Always display the sample count, benchmark version,
+Below 40 remains Unmeasured. The next recommended task difficulty (1–5) adapts
+from the latest five outcomes in each category: consistent success raises difficulty,
+repeated failure lowers it, and mixed results hold the level steady. Always display the sample count, benchmark version,
 category coverage and provisional status beside the level. A level is only valid
 for the benchmark suite and model version tested.
 
