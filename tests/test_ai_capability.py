@@ -72,7 +72,7 @@ def test_recommends_harder_tasks_after_consistent_success(tmp_path):
             evaluated_at=datetime(2026, 12, index + 1, tzinfo=UTC),
         )
     assert tracker.recommended_difficulty(
-        provider="local", model="adaptive-v1", category="reasoning"
+        provider="local", model="adaptive-v1", benchmark="ark-core-v1", category="reasoning"
     ) == 3
 
 
@@ -91,3 +91,60 @@ def test_recommends_easier_tasks_after_repeated_failures(tmp_path):
     assert tracker.recommended_difficulty(
         provider="local", model="adaptive-v1", category="reasoning"
     ) == 3
+
+
+def _symlink_or_skip(link, target, *, target_is_directory=False):
+    try:
+        link.symlink_to(target, target_is_directory=target_is_directory)
+    except (NotImplementedError, OSError) as exc:
+        pytest.skip(f"symlinks are unavailable: {exc}")
+
+
+def test_rejects_symlinked_ledger_and_parent_directory(tmp_path):
+    target = tmp_path / "ai.json"
+    target.write_text("[]", encoding="utf-8")
+    ledger_link = tmp_path / "ledger.json"
+    _symlink_or_skip(ledger_link, target)
+
+    with pytest.raises(ValueError, match="symlink"):
+        AICapabilityTracker(ledger_link).leaderboard()
+
+    real_parent = tmp_path / "real-parent"
+    real_parent.mkdir()
+    parent_link = tmp_path / "linked-parent"
+    _symlink_or_skip(parent_link, real_parent, target_is_directory=True)
+
+    with pytest.raises(ValueError, match="symlink"):
+        AICapabilityTracker(parent_link / "ledger.json").leaderboard()
+
+
+def test_leaderboard_keeps_benchmark_suites_separate(tmp_path):
+    tracker = AICapabilityTracker(tmp_path / "ai.json")
+    start = datetime(2026, 12, 1, tzinfo=UTC)
+
+    for index in range(5):
+        tracker.record(
+            provider="local",
+            model="same-model-v1",
+            benchmark="suite-a-v1",
+            category=("reasoning", "coding", "math", "writing", "retrieval")[index],
+            difficulty=2,
+            passed=True,
+            evaluated_at=start,
+        )
+
+    tracker.record(
+        provider="local",
+        model="same-model-v1",
+        benchmark="suite-b-v1",
+        category="coding",
+        difficulty=2,
+        passed=False,
+        evaluated_at=start,
+    )
+
+    results = {row["benchmark"]: row for row in tracker.leaderboard()}
+    assert results["suite-a-v1"]["evaluations"] == 5
+    assert results["suite-a-v1"]["observed_level"] == "Level 5 — Strong"
+    assert results["suite-b-v1"]["evaluations"] == 1
+    assert results["suite-b-v1"]["observed_level"] == "Unmeasured"
