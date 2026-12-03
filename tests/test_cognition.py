@@ -1,4 +1,4 @@
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 
 import pytest
 
@@ -29,7 +29,7 @@ def test_records_ai_assisted_work_and_schedules_retrieval(tmp_path):
     tracker.record_recall(
         event["event_id"],
         successful=True,
-        now=datetime(2026, 12, 2, tzinfo=timezone.utc),
+        now=datetime(2026, 12, 2, tzinfo=UTC),
     )
     summary = tracker.summary()
     assert summary["tasks_recorded"] == 1
