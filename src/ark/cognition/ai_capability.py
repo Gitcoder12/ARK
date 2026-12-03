@@ -130,6 +130,31 @@ class AICapabilityTracker:
         self._write(rows)
         return row
 
+    def recommended_difficulty(
+        self, *, provider: str, model: str, category: str
+    ) -> int:
+        """Recommend the next task difficulty from recent outcomes in one category."""
+        matching = [
+            row
+            for row in self._read()
+            if row.get("provider") == provider
+            and row.get("model") == model
+            and row.get("category") == category
+        ]
+        if not matching:
+            return 1
+        matching.sort(key=lambda row: row["evaluated_at"])
+        recent = matching[-5:]
+        current = recent[-1]["difficulty"]
+        if len(recent) < 3:
+            return current
+        pass_rate = sum(bool(row["passed"]) for row in recent) / len(recent)
+        if pass_rate >= 0.8:
+            return min(5, current + 1)
+        if pass_rate <= 0.4:
+            return max(1, current - 1)
+        return current
+
     def leaderboard(self) -> list[dict[str, Any]]:
         """Summarise observed performance by exact provider/model identifier."""
         grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
