@@ -169,7 +169,8 @@ class AICapabilityTracker:
             total_weight = sum(row["difficulty"] for row in rows)
             earned_weight = sum(row["difficulty"] for row in rows if row["passed"])
             score = round(100 * earned_weight / total_weight, 1) if total_weight else 0.0
-            eligible = len(rows) >= 5
+            categories = sorted({row["category"] for row in rows})
+            eligible = len(rows) >= 5 and len(categories) >= 3
             level = "Unmeasured"
             if eligible:
                 for threshold, label in LEVELS:
@@ -180,10 +181,18 @@ class AICapabilityTracker:
                     "provider": provider,
                     "model": model,
                     "evaluations": len(rows),
-                    "categories": sorted({row["category"] for row in rows}),
+                    "categories": categories,
                     "difficulty_weighted_score": score,
                     "observed_level": level,
-                    "level_status": "provisional" if eligible else "insufficient_sample",
+                    "level_status": (
+                        "provisional" if eligible else "insufficient_sample_or_coverage"
+                    ),
+                    "next_difficulty_by_category": {
+                        category: self.recommended_difficulty(
+                            provider=provider, model=model, category=category
+                        )
+                        for category in categories
+                    },
                     "input_tokens_observed": sum(row.get("input_tokens") or 0 for row in rows),
                     "output_tokens_observed": sum(row.get("output_tokens") or 0 for row in rows),
                     "interpretation": (
