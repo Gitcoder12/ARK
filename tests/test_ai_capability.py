@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime, UTC
 
 import pytest
 
@@ -7,7 +7,7 @@ from ark.cognition.ai_capability import AICapabilityTracker
 
 def test_records_evaluations_and_levels_only_after_minimum_sample(tmp_path):
     tracker = AICapabilityTracker(tmp_path / "ai.json")
-    start = datetime(2026, 12, 1, tzinfo=timezone.utc)
+    start = datetime(2026, 12, 1, tzinfo=UTC)
     for index in range(5):
         tracker.record(
             provider="local",
