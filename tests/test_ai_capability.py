@@ -57,3 +57,37 @@ def test_rejects_invalid_difficulty_and_naive_timestamp(tmp_path):
             provider="local", model="m1", benchmark="b1", category="coding",
             difficulty=1, passed=True, evaluated_at=datetime(2026, 12, 1),
         )
+
+
+def test_recommends_harder_tasks_after_consistent_success(tmp_path):
+    tracker = AICapabilityTracker(tmp_path / "ai.json")
+    for index in range(3):
+        tracker.record(
+            provider="local",
+            model="adaptive-v1",
+            benchmark="ark-core-v1",
+            category="reasoning",
+            difficulty=2,
+            passed=True,
+            evaluated_at=datetime(2026, 12, index + 1, tzinfo=timezone.utc),
+        )
+    assert tracker.recommended_difficulty(
+        provider="local", model="adaptive-v1", category="reasoning"
+    ) == 3
+
+
+def test_recommends_easier_tasks_after_repeated_failures(tmp_path):
+    tracker = AICapabilityTracker(tmp_path / "ai.json")
+    for index in range(3):
+        tracker.record(
+            provider="local",
+            model="adaptive-v1",
+            benchmark="ark-core-v1",
+            category="reasoning",
+            difficulty=4,
+            passed=False,
+            evaluated_at=datetime(2026, 12, index + 1, tzinfo=timezone.utc),
+        )
+    assert tracker.recommended_difficulty(
+        provider="local", model="adaptive-v1", category="reasoning"
+    ) == 3
