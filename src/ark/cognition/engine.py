@@ -1,5 +1,6 @@
 """Track learning behaviours around AI-assisted work.
 
+# ruff: noqa: I001
 This module is deliberately local-first and non-diagnostic. It measures observable
 habits (attempts, explain-backs and retrieval practice); it does not claim to measure
 intelligence, diagnose cognitive decline, or judge a person's worth.
