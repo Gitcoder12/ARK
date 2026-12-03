@@ -89,7 +89,7 @@ def test_recommends_easier_tasks_after_repeated_failures(tmp_path):
             evaluated_at=datetime(2026, 12, index + 1, tzinfo=UTC),
         )
     assert tracker.recommended_difficulty(
-        provider="local", model="adaptive-v1", category="reasoning"
+        provider="local", model="adaptive-v1", benchmark="ark-core-v1", category="reasoning"
     ) == 3
 
 
