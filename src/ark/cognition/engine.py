@@ -11,7 +11,7 @@ import json
 import os
 import tempfile
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +20,7 @@ REVIEW_INTERVAL_DAYS = (1, 3, 7)
 
 
 def _now(value: datetime | None = None) -> datetime:
-    current = value or datetime.now(timezone.utc)
+    current = value or datetime.now(UTC)
     if current.tzinfo is None:
         raise ValueError("timestamps must be timezone-aware")
     return current.astimezone(UTC)
