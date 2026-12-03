@@ -11,7 +11,7 @@ import os
 import tempfile
 import uuid
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import datetime, UTC
 from pathlib import Path
 from typing import Any
 
@@ -197,8 +197,8 @@ class AICapabilityTracker:
                     "output_tokens_observed": sum(row.get("output_tokens") or 0 for row in rows),
                     "interpretation": (
                         "Performance on recorded benchmark tasks only; not a measure of "
-                        "training-data size, total knowledge, consciousness, or general intelligence."
-                        " It is benchmark-specific."
+                        "training-data size, total knowledge, consciousness, or general "
+                        "intelligence. It is benchmark-specific."
                     ),
                 }
             )
