@@ -1,3 +1,4 @@
+# ruff: noqa: I001
 """ARK Cognition Observatory: human learning and observed AI capability."""
 
 from __future__ import annotations
