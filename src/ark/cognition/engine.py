@@ -11,7 +11,7 @@ import json
 import os
 import tempfile
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +23,7 @@ def _now(value: datetime | None = None) -> datetime:
     current = value or datetime.now(timezone.utc)
     if current.tzinfo is None:
         raise ValueError("timestamps must be timezone-aware")
-    return current.astimezone(timezone.utc)
+    return current.astimezone(UTC)
 
 
 class CognitionTracker:
