@@ -534,3 +534,8 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 ## Demos
 
 Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
+
+
+## Research lab records
+
+ARK and RepoForge are maintained as evidence-driven research labs. Record experiments, failures and validated findings instead of relying on memory or marketing claims. Start with [docs/RESEARCH_LAB.md](docs/RESEARCH_LAB.md), then use the [module catalog](docs/MODULE_CATALOG.md), [failure register](docs/FAILURE_REGISTER.md), [breakthrough log](docs/BREAKTHROUGH_LOG.md), and [experiment record template](docs/EXPERIMENT_RECORD_TEMPLATE.md).
