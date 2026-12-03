@@ -1,0 +1,166 @@
+"""Track observed AI capability on explicit, repeatable evaluations.
+
+This records benchmark outcomes, not hidden training data or permanent model learning.
+It stores metadata only: prompts and model responses are never persisted here.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+import uuid
+from collections import defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+
+LEVELS = (
+    (0, "Unmeasured"),
+    (40, "Level 1 — Emerging"),
+    (55, "Level 2 — Developing"),
+    (70, "Level 3 — Capable"),
+    (82, "Level 4 — Advanced"),
+    (92, "Level 5 — Strong"),
+)
+
+
+def _timestamp(value: datetime | None) -> str:
+    current = value or datetime.now(timezone.utc)
+    if current.tzinfo is None:
+        raise ValueError("timestamps must be timezone-aware")
+    return current.astimezone(timezone.utc).isoformat()
+
+
+class AICapabilityTracker:
+    """Store model/version benchmark results in a local, user-controlled ledger."""
+
+    def __init__(self, ledger_path: str | Path | None = None) -> None:
+        if ledger_path is None:
+            root = Path(os.environ.get("ARK_HOME", Path.home() / ".ark"))
+            ledger_path = root / "cognition" / "ai_evaluations.json"
+        self.ledger_path = Path(ledger_path).expanduser().resolve()
+
+    def _read(self) -> list[dict[str, Any]]:
+        path = self.ledger_path
+        if path.is_symlink():
+            raise ValueError("AI evaluation ledger must not be a symlink")
+        if not path.exists():
+            return []
+        if not path.is_file() or path.stat().st_size > 5_000_000:
+            raise ValueError("AI evaluation ledger must be a file smaller than 5 MB")
+        try:
+            rows = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise ValueError("AI evaluation ledger contains invalid JSON") from exc
+        if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+            raise ValueError("AI evaluation ledger has an unsupported format")
+        return rows
+
+    def _write(self, rows: list[dict[str, Any]]) -> None:
+        path = self.ledger_path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.parent.is_symlink() or path.is_symlink():
+            raise ValueError("AI evaluation ledger path must not contain symlinks")
+        temporary = None
+        try:
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                newline="\n",
+                prefix=".ark-ai-eval-",
+                suffix=".tmp",
+                dir=path.parent,
+                delete=False,
+            ) as handle:
+                temporary = handle.name
+                json.dump(rows, handle, indent=2, ensure_ascii=False)
+                handle.write("\n")
+            if os.name != "nt":
+                os.chmod(temporary, 0o600)
+            os.replace(temporary, path)
+        finally:
+            if temporary and os.path.exists(temporary):
+                os.unlink(temporary)
+
+    def record(
+        self,
+        *,
+        provider: str,
+        model: str,
+        benchmark: str,
+        category: str,
+        difficulty: int,
+        passed: bool,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+        evaluated_at: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Record a human-reviewed benchmark result without storing prompt content."""
+        labels = {
+            "provider": provider,
+            "model": model,
+            "benchmark": benchmark,
+            "category": category,
+        }
+        for key, value in labels.items():
+            if not isinstance(value, str) or not value.strip() or len(value) > 120:
+                raise ValueError(f"{key} must be 1-120 non-whitespace characters")
+        if isinstance(difficulty, bool) or not isinstance(difficulty, int) or not 1 <= difficulty <= 5:
+            raise ValueError("difficulty must be an integer from 1 to 5")
+        if not isinstance(passed, bool):
+            raise ValueError("passed must be a boolean")
+        for key, value in (("input_tokens", input_tokens), ("output_tokens", output_tokens)):
+            if value is not None and (
+                isinstance(value, bool) or not isinstance(value, int) or value < 0
+            ):
+                raise ValueError(f"{key} must be a non-negative integer")
+        row = {
+            "evaluation_id": uuid.uuid4().hex,
+            **{key: value.strip() for key, value in labels.items()},
+            "difficulty": difficulty,
+            "passed": passed,
+            "input_tokens": input_tokens,
+            "output_tokens": output_tokens,
+            "evaluated_at": _timestamp(evaluated_at),
+        }
+        rows = self._read()
+        rows.append(row)
+        self._write(rows)
+        return row
+
+    def leaderboard(self) -> list[dict[str, Any]]:
+        """Summarise observed performance by exact provider/model identifier."""
+        grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+        for row in self._read():
+            grouped[(row["provider"], row["model"])].append(row)
+        output = []
+        for (provider, model), rows in sorted(grouped.items()):
+            total_weight = sum(row["difficulty"] for row in rows)
+            earned_weight = sum(row["difficulty"] for row in rows if row["passed"])
+            score = round(100 * earned_weight / total_weight, 1) if total_weight else 0.0
+            eligible = len(rows) >= 5
+            level = "Unmeasured"
+            if eligible:
+                for threshold, label in LEVELS:
+                    if score >= threshold:
+                        level = label
+            output.append(
+                {
+                    "provider": provider,
+                    "model": model,
+                    "evaluations": len(rows),
+                    "categories": sorted({row["category"] for row in rows}),
+                    "difficulty_weighted_score": score,
+                    "observed_level": level,
+                    "level_status": "provisional" if eligible else "insufficient_sample",
+                    "input_tokens_observed": sum(row.get("input_tokens") or 0 for row in rows),
+                    "output_tokens_observed": sum(row.get("output_tokens") or 0 for row in rows),
+                    "interpretation": (
+                        "Performance on recorded benchmark tasks only; not a measure of "
+                        "training-data size, total knowledge, consciousness, or general intelligence."
+                    ),
+                }
+            )
+        return output
