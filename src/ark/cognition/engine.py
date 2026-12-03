@@ -88,13 +88,19 @@ class CognitionTracker:
             raise ValueError("task must be 1-500 non-whitespace characters")
         if not isinstance(ai_assisted, bool) or not isinstance(attempted_independently, bool):
             raise ValueError("AI and independent-attempt flags must be booleans")
-        if explanation is not None and (not isinstance(explanation, str) or len(explanation) > 8000):
+        if explanation is not None and (
+            not isinstance(explanation, str) or len(explanation) > 8000
+        ):
             raise ValueError("explanation must be text of at most 8000 characters")
         if confidence is not None and (
             isinstance(confidence, bool) or not isinstance(confidence, int) or not 1 <= confidence <= 5
         ):
             raise ValueError("confidence must be an integer from 1 to 5")
         timestamp = _now(now)
+        review_due = [
+            (timestamp + timedelta(days=days)).isoformat()
+            for days in REVIEW_INTERVAL_DAYS
+        ]
         event = {
             "event_id": uuid.uuid4().hex,
             "type": "work_completed",
@@ -104,7 +110,7 @@ class CognitionTracker:
             "explanation": explanation.strip() if explanation else None,
             "confidence": confidence,
             "created_at": timestamp.isoformat(),
-            "review_due": [(timestamp + timedelta(days=days)).isoformat() for days in REVIEW_INTERVAL_DAYS],
+            "review_due": review_due,
             "recalls": [],
         }
         events = self._read()
@@ -122,7 +128,12 @@ class CognitionTracker:
             raise ValueError("successful must be a boolean")
         events = self._read()
         target = next(
-            (item for item in events if item.get("event_id") == event_id and item.get("type") == "work_completed"),
+            (
+                item
+                for item in events
+                if item.get("event_id") == event_id
+                and item.get("type") == "work_completed"
+            ),
             None,
         )
         if target is None:
@@ -158,9 +169,18 @@ class CognitionTracker:
             "explain_backs": sum(bool(item.get("explanation")) for item in events),
             "recall_attempts": len(recalls),
             "successful_recalls": sum(bool(item.get("successful")) for item in recalls),
-            "ai_assisted_share": round(sum(bool(item.get("ai_assisted")) for item in events) / total, 3) if total else None,
-            "independent_attempt_share": round(sum(bool(item.get("attempted_independently")) for item in events) / total, 3) if total else None,
-            "explain_back_share": round(sum(bool(item.get("explanation")) for item in events) / total, 3) if total else None,
+            "ai_assisted_share": (
+                round(sum(bool(item.get("ai_assisted")) for item in events) / total, 3)
+                if total else None
+            ),
+            "independent_attempt_share": (
+                round(sum(bool(item.get("attempted_independently")) for item in events) / total, 3)
+                if total else None
+            ),
+            "explain_back_share": (
+                round(sum(bool(item.get("explanation")) for item in events) / total, 3)
+                if total else None
+            ),
             "recall_success_rate": round(sum(bool(item.get("successful")) for item in recalls) / len(recalls), 3) if recalls else None,
             "interpretation": "Behavioural self-tracking only; not a cognitive or medical assessment.",
         }
