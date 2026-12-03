@@ -22,6 +22,7 @@ PROVIDERS = {
     "openai": ("OPENAI_API_KEY", "https://api.openai.com/v1"),
     "deepseek": ("DEEPSEEK_API_KEY", "https://api.deepseek.com"),
     "groq": ("GROQ_API_KEY", "https://api.groq.com/openai/v1"),
+    "azure_foundry": ("AZURE_FOUNDRY_API_KEY", ""),
 }
 
 
@@ -45,6 +46,16 @@ class HostedGridAgent(BaseAgent):
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 180:
             raise ValueError("timeout must be an integer between 1 and 180 seconds")
         env_name, base_url = PROVIDERS[provider]
+        if provider == "azure_foundry":
+            base_url = os.getenv("AZURE_FOUNDRY_BASE_URL", "").strip().rstrip("/")
+            if not base_url:
+                raise RuntimeError(
+                    "Missing endpoint: AZURE_FOUNDRY_BASE_URL must end in /openai/v1"
+                )
+            if not base_url.startswith("https://") or not base_url.endswith("/openai/v1"):
+                raise RuntimeError(
+                    "AZURE_FOUNDRY_BASE_URL must be HTTPS and end in /openai/v1"
+                )
         api_key = os.getenv(env_name, "").strip()
         if not api_key:
             raise RuntimeError(f"Missing credential: {env_name}")
