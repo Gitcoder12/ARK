@@ -83,3 +83,9 @@ def test_quality_gate_requires_final_task():
 def test_rejects_invalid_model_prices():
     with pytest.raises(ValueError, match="finite non-negative"):
         ModelProfile("fast", "provider", "model", float("nan"), 1.0)
+
+
+
+def test_realtime_quality_gate_conflict_fails_closed():
+    with pytest.raises(ValueError, match="routing conflict"):
+        TaskSpec(urgency="realtime", is_final=True, quality_gate=True)
