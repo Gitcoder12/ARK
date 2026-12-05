@@ -5,11 +5,11 @@ from ark.potential import scan_research_potential
 
 def test_ark_scan_labels_evidence_and_does_not_write(tmp_path: Path):
     (tmp_path / "src" / "ark" / "evaluation").mkdir(parents=True)
-    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "evaluation").mkdir(parents=True)
     (tmp_path / "src" / "ark" / "evaluation" / "monitor.py").write_text(
         "class Monitor: pass\n", encoding="utf-8"
     )
-    (tmp_path / "tests" / "test_monitor.py").write_text(
+    (tmp_path / "tests" / "evaluation" / "test_monitor.py").write_text(
         "def test_monitor(): pass\n", encoding="utf-8"
     )
     before = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*"))
