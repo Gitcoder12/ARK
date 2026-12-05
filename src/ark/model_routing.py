@@ -85,7 +85,7 @@ class ModelBenchmark:
     suite_version: str
     measured_at: str
     metrics: Mapping[str, float] = field(default_factory=dict)
-    safety_monitor_compatible: bool = True
+    safety_monitor_compatible: bool = False
 
     def __post_init__(self) -> None:
         scores = (("quality", self.quality), ("reliability", self.reliability))
