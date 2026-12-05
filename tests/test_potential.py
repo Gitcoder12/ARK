@@ -28,5 +28,6 @@ def test_ark_unknown_is_not_claimed_absent(tmp_path: Path):
     assert report["inventory"]["counts"]["areas_not_observed"] == len(
         report["inventory"]["research_areas"]
     )
-    assert all("not found" in text.lower() or "not observed" in text.lower()
-               or "does not" in text.lower() for text in report["interpretation"])
+    interpretation = " ".join(report["interpretation"]).lower()
+    assert "not found" in interpretation
+    assert "does not prove" in interpretation
