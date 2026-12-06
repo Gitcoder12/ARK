@@ -1,6 +1,14 @@
+import importlib.util
 from pathlib import Path
 
-from examples.make_results_table import build_manifest, build_report
+_module_path = Path(__file__).resolve().parents[1] / "examples" / "make_results_table.py"
+_module_spec = importlib.util.spec_from_file_location("ark_results_generator", _module_path)
+if _module_spec is None or _module_spec.loader is None:
+    raise ImportError(f"Unable to load benchmark generator from {_module_path}")
+_results_module = importlib.util.module_from_spec(_module_spec)
+_module_spec.loader.exec_module(_results_module)
+build_manifest = _results_module.build_manifest
+build_report = _results_module.build_report
 
 
 def _sample_results():
