@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: ark-research-feed
@@ -25,14 +26,30 @@ jobs:
           python-version: "3.12"
       - name: Fetch and merge research from arXiv, OpenAlex, and Crossref
         run: python scripts/update_research_feed.py
-      - name: Commit updated feed when changed
+      - name: Validate generated research feed
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/research_feed.json docs/research-feed.md
-          if ! git diff --cached --quiet; then
-            git commit -m "chore: refresh ARK research feed"
-            git push
-          else
-            echo "Research feed is already up to date."
-          fi
+          python -m json.tool data/research_feed.json > /dev/null
+          test -s docs/research-feed.md
+          git diff --check
+      - name: Explain optional automation token
+        if: ${{ env.ARK_AUTOMATION_TOKEN == '' }}
+        env:
+          ARK_AUTOMATION_TOKEN: ${{ secrets.ARK_AUTOMATION_TOKEN }}
+        run: |
+          echo "::warning::Set ARK_AUTOMATION_TOKEN (contents:write and pull-requests:write) to trigger normal CI workflows for the generated pull request. The GITHUB_TOKEN fallback can create the PR but GitHub suppresses downstream workflow runs."
+      - name: Create or update research-feed pull request
+        uses: peter-evans/create-pull-request@v8.1.1
+        with:
+          token: ${{ secrets.ARK_AUTOMATION_TOKEN || secrets.GITHUB_TOKEN }}
+          commit-message: "chore: refresh ARK research feed"
+          title: "chore: refresh ARK research feed"
+          body: |
+            Automated refresh of the ARK research feed.
+
+            Sources: arXiv, OpenAlex, and Crossref.
+            This change is proposed for review; it is not pushed directly to the protected default branch.
+          branch: automation/research-feed
+          delete-branch: true
+          add-paths: |
+            data/research_feed.json
+            docs/research-feed.md
