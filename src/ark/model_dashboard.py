@@ -106,7 +106,11 @@ def _render_frontier_catalog(st: Any) -> None:
                 "Provider": row.get("provider"),
                 "Exact model ID": row.get("model_id"),
                 "Name": row.get("name"),
-                "Modalities": ", ".join(row.get("modalities", [])),
+                "Modalities": ", ".join(
+                    str(value)
+                    for value in row.get("modalities", [])
+                    if isinstance(value, str)
+                ),
                 "Context": row.get("context_length"),
                 "Status": row.get("status", "unknown"),
                 "Enabled": bool(row.get("enabled", False)),
