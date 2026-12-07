@@ -18,10 +18,19 @@ def models():
         "mid": ModelProfile("mid", "provider-a", "mid-v1"),
         "deep": ModelProfile("deep", "provider-b", "deep-v1"),
         "review": ModelProfile("review", "provider-c", "review-v1"),
+        "review-independent": ModelProfile("review", "provider-d", "review-v2"),
     }
 
 
-def result(quality=0.9, reliability=0.99, p50=100, p95=250, samples=100, safety_monitor_compatible=True, **kwargs):
+def result(
+    quality=0.9,
+    reliability=0.99,
+    p50=100,
+    p95=250,
+    samples=100,
+    safety_monitor_compatible=True,
+    **kwargs,
+):
     return ModelBenchmark(
         quality=quality, reliability=reliability,
         p50_latency_ms=p50, p95_latency_ms=p95,
@@ -64,6 +73,7 @@ def test_quality_gate_requires_review_and_independent_model(models):
     benchmarks = {
         ("provider-a", "fast-v1", "review"): result(),
         ("provider-c", "review-v1", "review"): result(0.97),
+        ("provider-d", "review-v2", "review"): result(0.96),
     }
     task = TaskSpec(
         "review", is_final=True, quality_gate=True,
@@ -71,6 +81,7 @@ def test_quality_gate_requires_review_and_independent_model(models):
     )
     selected = ModelSelector().pick(task, models, benchmarks)
     assert selected.profile.tier == "review"
+    assert selected.profile.provider == "provider-d"
     assert selected.profile.model != task.producer_model
 
 
