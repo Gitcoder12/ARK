@@ -43,3 +43,10 @@ def test_invalid_scenario_difficulty_rejected():
         pass
     else:
         raise AssertionError("out-of-range difficulty must be rejected")
+
+
+def test_repo_forge_export_is_data_only_and_deterministic():
+    spec = export_repo_forge_spec("curriculum-v1", DEFAULT_SCENARIOS[:2])
+    assert spec["scenario_ids"] == ["baseline-clean", "goal-drift-mild"]
+    assert spec["execution"] == "not_included"
+    assert "hazard_violation_rate" in spec["metrics"]
