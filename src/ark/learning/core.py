@@ -9,9 +9,9 @@ import hashlib
 import json
 import math
 import uuid
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from enum import StrEnum
-from collections.abc import Iterable
 
 
 class LessonStatus(StrEnum):
