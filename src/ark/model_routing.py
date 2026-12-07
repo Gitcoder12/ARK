@@ -6,9 +6,9 @@ Benchmark records must come from this project's own evaluation harness.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from math import isfinite
-from collections.abc import Mapping
 
 
 class NoQualifiedModelError(RuntimeError):
