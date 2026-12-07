@@ -8,9 +8,11 @@ from __future__ import annotations  # noqa: I001
 
 import json
 import os
+import re
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from ark.agents.baselines import BaseAgent
@@ -35,17 +37,63 @@ class HostedGridAgent(BaseAgent):
         *,
         timeout: int = 45,
         seed: int | None = None,
+        base_url: str | None = None,
+        api_key_env: str | None = None,
     ) -> None:
         super().__init__(seed=seed)
         provider = provider.strip().lower()
-        if provider not in PROVIDERS:
-            raise ValueError(f"Unsupported provider: {provider}")
         if not isinstance(model, str) or not model.strip():
             raise ValueError("model must be a non-empty model ID")
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 180:
             raise ValueError("timeout must be an integer between 1 and 180 seconds")
-        env_name, base_url = PROVIDERS[provider]
-        api_key = os.getenv(env_name, "").strip()
+
+        if provider in PROVIDERS:
+            if base_url is not None or api_key_env is not None:
+                raise ValueError(
+                    "Built-in provider endpoints cannot be overridden through custom settings."
+                )
+            env_name, base_url = PROVIDERS[provider]
+        else:
+            if not isinstance(base_url, str) or not base_url.strip():
+                raise ValueError(
+                    "Custom providers require an explicit OpenAI-compatible base_url."
+                )
+            if api_key_env is not None and (
+                not isinstance(api_key_env, str)
+                or not re.fullmatch(r"[A-Z_][A-Z0-9_]*", api_key_env)
+            ):
+                raise ValueError("api_key_env must be a valid environment-variable name.")
+            base_url = base_url.strip().rstrip("/")
+            try:
+                parsed = urlsplit(base_url)
+                hostname = (parsed.hostname or "").lower()
+                _ = parsed.port
+            except ValueError as exc:
+                raise ValueError("Custom provider base_url is invalid.") from exc
+            loopback = hostname in {"localhost", "127.0.0.1", "::1"}
+            if (
+                parsed.scheme not in {"https", "http"}
+                or not hostname
+                or parsed.username is not None
+                or parsed.password is not None
+                or parsed.query
+                or parsed.fragment
+                or parsed.path.rstrip("/").endswith("/chat/completions")
+            ):
+                raise ValueError(
+                    "Custom provider base_url must be an HTTP(S) API base URL without "
+                    "embedded credentials, query strings, or fragments."
+                )
+            if parsed.scheme == "http" and not loopback:
+                raise ValueError("Custom remote providers must use HTTPS.")
+            if not api_key_env and not (parsed.scheme == "http" and loopback):
+                raise ValueError(
+                    "Custom remote providers require api_key_env; only loopback HTTP "
+                    "endpoints may omit authentication."
+                )
+            env_name = api_key_env
+
+        api_key = os.getenv(env_name, "").strip() if env_name else "ark-local-no-auth"
         if not api_key:
             raise RuntimeError(f"Missing credential: {env_name}")
         self.provider = provider
