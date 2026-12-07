@@ -10,11 +10,11 @@ import json
 import math
 import uuid
 from dataclasses import asdict, dataclass
-from enum import Enum
+from enum import StrEnum
 from collections.abc import Iterable
 
 
-class LessonStatus(str, Enum):
+class LessonStatus(StrEnum):
     CANDIDATE = "candidate"
     VALIDATED = "validated"
     REJECTED = "rejected"
@@ -57,7 +57,10 @@ class Lesson:
             raise ValueError("scope must contain non-empty module names")
         if not math.isfinite(self.confidence) or not 0 <= self.confidence <= 1:
             raise ValueError("confidence must be between 0 and 1")
-        if self.validation_trials < 0 or not 0 <= self.validation_successes <= self.validation_trials:
+        if (
+            self.validation_trials < 0
+            or not 0 <= self.validation_successes <= self.validation_trials
+        ):
             raise ValueError("invalid validation counts")
 
 
@@ -156,7 +159,8 @@ class ThinkingMycelium:
 
     def note_contradiction(self, first_id: str, second_id: str) -> None:
         self._require_enabled()
-        first, second = self._get(first_id), self._get(second_id)
+        self._get(first_id)
+        self._get(second_id)
         if first_id == second_id:
             raise ValueError("a lesson cannot contradict itself")
         self._contradictions.add(tuple(sorted((first_id, second_id))))
