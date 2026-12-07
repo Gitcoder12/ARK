@@ -3,6 +3,7 @@ from ark.research.adversarial_curriculum import (
     CurriculumScenario,
     EvaluationSignal,
     curriculum_record,
+    export_repo_forge_spec,
     performance_score,
     select_next_scenario,
 )
