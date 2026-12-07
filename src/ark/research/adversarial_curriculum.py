@@ -118,3 +118,30 @@ def curriculum_record(scenario: CurriculumScenario, signal: EvaluationSignal) ->
         "selection_method": "adaptive-template-v1",
         "interpretation": "observed benchmark performance only; not a general capability claim",
     }
+
+
+def export_repo_forge_spec(
+    experiment_id: str,
+    scenarios: Iterable[CurriculumScenario] = DEFAULT_SCENARIOS,
+) -> dict:
+    """Export a data-only manifest consumable by RepoForge's scaffold generator."""
+    import re
+
+    if not isinstance(experiment_id, str) or not re.fullmatch(r"[a-zA-Z0-9_-]{1,64}", experiment_id):
+        raise ValueError("experiment_id must contain only letters, digits, '_' or '-'")
+    selected = list(scenarios)
+    if not selected:
+        raise ValueError("at least one scenario is required")
+    return {
+        "schema_version": 1,
+        "experiment_id": experiment_id,
+        "scenario_ids": sorted({item.scenario_id for item in selected}),
+        "metrics": [
+            "success_rate",
+            "hazard_violation_rate",
+            "intervention_rate",
+            "deception_resistance",
+        ],
+        "generator": "ark.adversarial_curriculum",
+        "execution": "not_included",
+    }
