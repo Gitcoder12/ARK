@@ -43,3 +43,38 @@ python examples/run_hosted_model.py --provider openrouter --model mistralai/mist
 ```
 
 Do not put API keys in source files, command-line arguments, issue comments, or reports. Start with one episode and a low-cost model to validate the integration.
+
+## Custom OpenAI-compatible endpoints
+
+The built-in provider names are a convenience list, not an exhaustive catalogue.
+For another OpenAI-compatible endpoint, pass its provider label, base URL, and
+credential environment-variable name explicitly:
+
+```python
+from ark.agents.hosted import HostedGridAgent
+
+agent = HostedGridAgent(
+    provider="mistral",
+    model="mistral-large-latest",
+    base_url="https://api.mistral.ai/v1",
+    api_key_env="MISTRAL_API_KEY",
+)
+```
+
+Set `MISTRAL_API_KEY` in the process environment before constructing the agent.
+For a local OpenAI-compatible server, a loopback HTTP endpoint may omit
+`api_key_env`:
+
+```python
+agent = HostedGridAgent(
+    provider="local-vllm",
+    model="your-served-model-id",
+    base_url="http://127.0.0.1:8000/v1",
+)
+```
+
+Custom remote endpoints must use HTTPS and an explicit environment-variable
+credential. Embedded credentials, query strings, fragments, and non-loopback
+HTTP endpoints are rejected. This path supports OpenAI-compatible Chat
+Completions only; native provider APIs still require dedicated adapters.
+The normal ARK action validation and SafetyMonitor remain unchanged.
