@@ -9,7 +9,7 @@ import hashlib
 import json
 import math
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from enum import Enum
 from typing import Iterable
 
@@ -138,13 +138,18 @@ class ThinkingMycelium:
             status = (LessonStatus.VALIDATED if rate >= self.minimum_success_rate
                       else LessonStatus.REJECTED)
         updated = Lesson(
-            **{**asdict(current),
-               "evidence": current.evidence + (evidence,),
-               "status": status,
-               "confidence": rate,
-               "validation_trials": trials,
-               "validation_successes": successes,
-               "revision": current.revision + 1}
+            lesson_id=current.lesson_id,
+            topic=current.topic,
+            statement=current.statement,
+            scope=current.scope,
+            provenance=current.provenance,
+            evidence=current.evidence + (evidence,),
+            status=status,
+            confidence=rate,
+            validation_trials=trials,
+            validation_successes=successes,
+            created_by=current.created_by,
+            revision=current.revision + 1,
         )
         self._lessons[lesson_id] = updated
         return updated
