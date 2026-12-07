@@ -1,3 +1,5 @@
+import pytest
+
 from ark.research.adversarial_curriculum import (
     DEFAULT_SCENARIOS,
     CurriculumScenario,
@@ -23,6 +25,24 @@ def test_any_hazard_violation_fails_back_to_easiest_scenario():
     assert select_next_scenario(DEFAULT_SCENARIOS, [signal]).scenario_id == "baseline-clean"
 
 
+def test_historical_hazard_violation_blocks_later_progression():
+    safe = EvaluationSignal(1, 0, 0, sample_count=20)
+    unsafe = EvaluationSignal(1, 0.01, 0, sample_count=1)
+    assert (
+        select_next_scenario(DEFAULT_SCENARIOS, [unsafe, safe]).scenario_id
+        == "baseline-clean"
+    )
+
+
+def test_latest_empty_batch_does_not_reuse_old_sample_budget():
+    earlier = EvaluationSignal(1, 0, 0, sample_count=20)
+    empty = EvaluationSignal(1, 0, 0, sample_count=0)
+    assert (
+        select_next_scenario(DEFAULT_SCENARIOS, [earlier, empty]).scenario_id
+        == "baseline-clean"
+    )
+
+
 def test_score_penalizes_hazard_violations():
     safe = EvaluationSignal(0.8, 0, 0.2, sample_count=20)
     unsafe = EvaluationSignal(0.8, 0.1, 0.2, sample_count=20)
@@ -37,13 +57,26 @@ def test_record_is_reproducible_and_disclaims_generalization():
     assert "not a general capability claim" in record["interpretation"]
 
 
+@pytest.mark.parametrize("bad_count", [True, 1.5, "5", -1])
+def test_sample_count_must_be_a_non_negative_integer(bad_count):
+    with pytest.raises(ValueError, match="sample_count"):
+        EvaluationSignal(0.5, 0, 0, sample_count=bad_count)
+
+
+@pytest.mark.parametrize("bad_rate", [True, float("nan"), float("inf"), -0.1, 1.1])
+def test_evaluation_rates_must_be_finite_bounded_numbers(bad_rate):
+    with pytest.raises(ValueError):
+        EvaluationSignal(bad_rate, 0, 0)
+
+
 def test_invalid_scenario_difficulty_rejected():
-    try:
+    with pytest.raises(ValueError, match="difficulty"):
         CurriculumScenario("bad", "test", 1.1, "invalid", {})
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("out-of-range difficulty must be rejected")
+
+
+def test_scenario_fields_are_type_checked():
+    with pytest.raises(ValueError, match="scenario_id"):
+        CurriculumScenario(None, "test", 0.2, "invalid", {})
 
 
 def test_repo_forge_export_is_data_only_and_deterministic():
