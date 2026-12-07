@@ -11,7 +11,7 @@ import math
 import uuid
 from dataclasses import asdict, dataclass
 from enum import Enum
-from typing import Iterable
+from collections.abc import Iterable
 
 
 class LessonStatus(str, Enum):
