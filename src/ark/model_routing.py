@@ -3,6 +3,7 @@
 Prices are deliberately absent. Cost/usage telemetry belongs in a separate observer.
 Benchmark records must come from this project's own evaluation harness.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
