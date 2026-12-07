@@ -6,7 +6,6 @@ their decisions, or treats a BLOCK/REPLAN decision as proof of a failure.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any
 
 from ark.learning import FailureRecord, Lesson, MistakeLearningLoop, ThinkingMycelium
 
