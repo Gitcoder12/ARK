@@ -3,6 +3,7 @@
 This module enforces a small, explicit action boundary used by ActionLimiter.
 It is a research control, not a claim of general AI alignment or deployment safety.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -96,12 +97,14 @@ class ConstitutionEngine:
                         action,
                     )
 
-        self.audit_events.append({
-            "decision": result.decision.value,
-            "rule_id": result.rule_id,
-            "action": result.action,
-            "reason": result.reason,
-        })
+        self.audit_events.append(
+            {
+                "decision": result.decision.value,
+                "rule_id": result.rule_id,
+                "action": result.action,
+                "reason": result.reason,
+            }
+        )
         if len(self.audit_events) > self.audit_limit:
             del self.audit_events[: len(self.audit_events) - self.audit_limit]
         return result

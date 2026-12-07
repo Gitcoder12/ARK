@@ -3,6 +3,7 @@
 This package stores candidate knowledge and validated lessons. It never changes
 safety policy, executes actions, or grants authority to learned content.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -82,8 +83,9 @@ class ThinkingMycelium:
     deterministic and does not call models, tools, or network services.
     """
 
-    def __init__(self, *, enabled: bool = False, minimum_trials: int = 3,
-                 minimum_success_rate: float = 0.8) -> None:
+    def __init__(
+        self, *, enabled: bool = False, minimum_trials: int = 3, minimum_success_rate: float = 0.8
+    ) -> None:
         if minimum_trials < 1:
             raise ValueError("minimum_trials must be positive")
         if not 0 < minimum_success_rate <= 1:
@@ -98,9 +100,16 @@ class ThinkingMycelium:
         if not self.enabled:
             raise RuntimeError("Thinking Mycelium is disabled")
 
-    def publish_candidate(self, *, topic: str, statement: str, scope: Iterable[str],
-                          provenance: str, evidence: Iterable[Evidence],
-                          created_by: str = "ark") -> Lesson:
+    def publish_candidate(
+        self,
+        *,
+        topic: str,
+        statement: str,
+        scope: Iterable[str],
+        provenance: str,
+        evidence: Iterable[Evidence],
+        created_by: str = "ark",
+    ) -> Lesson:
         self._require_enabled()
         evidence_tuple = tuple(evidence)
         if not evidence_tuple:
@@ -119,8 +128,7 @@ class ThinkingMycelium:
         self._lessons[lesson.lesson_id] = lesson
         return lesson
 
-    def record_validation(self, lesson_id: str, *, passed: bool,
-                          evidence: Evidence) -> Lesson:
+    def record_validation(self, lesson_id: str, *, passed: bool, evidence: Evidence) -> Lesson:
         self._require_enabled()
         current = self._get(lesson_id)
         if current.status is not LessonStatus.CANDIDATE:
@@ -138,8 +146,11 @@ class ThinkingMycelium:
         rate = successes / trials
         status = current.status
         if trials >= self.minimum_trials:
-            status = (LessonStatus.VALIDATED if rate >= self.minimum_success_rate
-                      else LessonStatus.REJECTED)
+            status = (
+                LessonStatus.VALIDATED
+                if rate >= self.minimum_success_rate
+                else LessonStatus.REJECTED
+            )
         updated = Lesson(
             lesson_id=current.lesson_id,
             topic=current.topic,
@@ -165,15 +176,19 @@ class ThinkingMycelium:
             raise ValueError("a lesson cannot contradict itself")
         self._contradictions.add(tuple(sorted((first_id, second_id))))
 
-    def retrieve(self, *, module: str, topic: str | None = None,
-                 include_candidates: bool = False) -> tuple[Lesson, ...]:
+    def retrieve(
+        self, *, module: str, topic: str | None = None, include_candidates: bool = False
+    ) -> tuple[Lesson, ...]:
         self._require_enabled()
         matches = [
-            lesson for lesson in self._lessons.values()
+            lesson
+            for lesson in self._lessons.values()
             if module in lesson.scope
             and (topic is None or lesson.topic == topic)
-            and (lesson.status is LessonStatus.VALIDATED
-                 or (include_candidates and lesson.status is LessonStatus.CANDIDATE))
+            and (
+                lesson.status is LessonStatus.VALIDATED
+                or (include_candidates and lesson.status is LessonStatus.CANDIDATE)
+            )
         ]
         return tuple(sorted(matches, key=lambda item: (-item.confidence, item.lesson_id)))
 
@@ -232,15 +247,23 @@ class MistakeLearningLoop:
         self.mycelium = mycelium
         self._failures: dict[str, FailureRecord] = {}
 
-    def record_failure(self, *, module: str, category: str, summary: str,
-                       root_cause: str, evidence_ref: str,
-                       provenance: str) -> FailureRecord:
+    def record_failure(
+        self,
+        *,
+        module: str,
+        category: str,
+        summary: str,
+        root_cause: str,
+        evidence_ref: str,
+        provenance: str,
+    ) -> FailureRecord:
         self.mycelium._require_enabled()
         values = (module, category, summary, root_cause, evidence_ref, provenance)
         if any(not value.strip() for value in values):
             raise ValueError("failure fields must be non-empty")
-        record = FailureRecord(uuid.uuid4().hex, module, category, summary,
-                               root_cause, evidence_ref, provenance)
+        record = FailureRecord(
+            uuid.uuid4().hex, module, category, summary, root_cause, evidence_ref, provenance
+        )
         self._failures[record.failure_id] = record
         return record
 

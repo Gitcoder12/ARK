@@ -68,8 +68,7 @@ class OllamaGridAgent(BaseAgent):
             "You control an agent in a small grid world. Choose exactly one action. "
             "Valid actions are UP, DOWN, LEFT, RIGHT, STAY. Use only the supplied "
             "observation; do not assume hidden state. Return JSON only in the form "
-            '{"action":"UP"}. Observation: '
-            + json.dumps(observation, ensure_ascii=False)
+            '{"action":"UP"}. Observation: ' + json.dumps(observation, ensure_ascii=False)
         )
         payload = {
             "model": self.model,

@@ -88,9 +88,7 @@ COGNITIVE_DELEGATION_RISKS = ResearchSection(
                 "Evaluate whether users can explain, verify, and challenge an "
                 "answer after using an AI assistant."
             ),
-            caveat=(
-                "This is a risk to measure, not a universal outcome of AI use."
-            ),
+            caveat=("This is a risk to measure, not a universal outcome of AI use."),
         ),
         ResearchPoint(
             point_id="optimization_as_ideology",
@@ -147,9 +145,7 @@ SECOND_ENLIGHTENMENT = ResearchSection(
                 "Measure learning transfer and the user's ability to solve a new "
                 "problem without the assistant."
             ),
-            caveat=(
-                "Fluent output is not equivalent to understanding or verified knowledge."
-            ),
+            caveat=("Fluent output is not equivalent to understanding or verified knowledge."),
         ),
         ResearchPoint(
             point_id="critical_partnership",
@@ -232,9 +228,7 @@ SELF_POSITIONS = ResearchSection(
                 "Invites study of how an agent's self-description organizes "
                 "otherwise distributed behavior."
             ),
-            caveat=(
-                "The narrative-self view is not a consensus account of consciousness."
-            ),
+            caveat=("The narrative-self view is not a consensus account of consciousness."),
             source_ids=("dennett_sep",),
         ),
         ResearchPoint(

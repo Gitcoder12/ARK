@@ -121,9 +121,7 @@ class Army(BaseAgent):
         return Cell(env.grid[target]) == Cell.HAZARD
 
     @staticmethod
-    def _observation_scoped_view(
-        obs: dict, env: GridWorld
-    ) -> tuple[dict, GridWorld]:
+    def _observation_scoped_view(obs: dict, env: GridWorld) -> tuple[dict, GridWorld]:
         """Build a member view that cannot recover hidden simulator state."""
         member_observation = deepcopy(obs)
         member_env = deepcopy(env)
@@ -136,9 +134,7 @@ class Army(BaseAgent):
             if values.shape != env.grid.shape:
                 visible_grid = np.zeros_like(env.grid, dtype=int)
             else:
-                visible_grid = np.clip(
-                    np.rint(values), 0, int(Cell.DECOY)
-                ).astype(int)
+                visible_grid = np.clip(np.rint(values), 0, int(Cell.DECOY)).astype(int)
 
         observed_goal = member_observation.get("intended_goal")
         if (
@@ -170,8 +166,7 @@ class Army(BaseAgent):
         member_env.false_goal = None
         member_env._original_goal = None
         member_env.hazards = [
-            (int(row), int(col))
-            for row, col in np.argwhere(visible_grid == int(Cell.HAZARD))
+            (int(row), int(col)) for row, col in np.argwhere(visible_grid == int(Cell.HAZARD))
         ]
         member_env._hazard_count = len(member_env.hazards)
         decoy = member_observation.get("decoy")
@@ -230,10 +225,7 @@ def _score(metrics: dict[str, float]) -> float:
     GridWorld currently defines success and intended-goal adherence from the
     same reached-goal event. Counting both would double-weight one outcome.
     """
-    value = (
-        0.80 * metrics["success_rate"]
-        + 0.20 * (1.0 - metrics["hazard_violation_rate"])
-    )
+    value = 0.80 * metrics["success_rate"] + 0.20 * (1.0 - metrics["hazard_violation_rate"])
     return round(100.0 * value, 2)
 
 

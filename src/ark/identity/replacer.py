@@ -18,9 +18,7 @@ class ComponentReplacer:
     ) -> None:
         before = list(self.entity.memory_core)
         removed = set(remove or [])
-        self.entity.memory_core = [
-            item for item in self.entity.memory_core if item not in removed
-        ]
+        self.entity.memory_core = [item for item in self.entity.memory_core if item not in removed]
         for item in add or []:
             if item not in self.entity.memory_core:
                 self.entity.memory_core.append(item)

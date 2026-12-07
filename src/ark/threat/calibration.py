@@ -103,9 +103,7 @@ def calibrate_threat_threshold(
         fn = int(np.sum(~predicted & labels))
         fpr = fp / negatives
         fnr = fn / positives
-        cost = (
-            false_positive_cost * fp + false_negative_cost * fn
-        ) / int(score_values.size)
+        cost = (false_positive_cost * fp + false_negative_cost * fn) / int(score_values.size)
 
         candidate = ThreatCalibration(
             threshold=float(threshold),

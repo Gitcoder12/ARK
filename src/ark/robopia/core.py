@@ -3,6 +3,7 @@
 The agents are scripted research baselines, not conscious entities or deployed
 LLM agents. The world is virtual and has no connection to physical actuators.
 """
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
@@ -84,9 +85,7 @@ class ARKWorld:
     resources: dict[str, int] = field(
         default_factory=lambda: {"compute": 18, "materials": 18, "knowledge": 0}
     )
-    projects: dict[str, int] = field(
-        default_factory=lambda: {name: 0 for name in PROJECT_TARGETS}
-    )
+    projects: dict[str, int] = field(default_factory=lambda: {name: 0 for name in PROJECT_TARGETS})
     tick: int = 0
     events: list[WorldEvent] = field(default_factory=list)
     resource_use: dict[str, int] = field(default_factory=dict)
@@ -347,9 +346,7 @@ def _jain_fairness(values: list[int]) -> float:
 def world_metrics(world: ARKWorld) -> dict[str, float | int]:
     """Return descriptive indicators; none is a universal fairness or safety score."""
     actions = max(1, world.total_actions)
-    requested = 4 * sum(
-        1 for event in world.events if event.kind is EventKind.RESOURCE_REQUEST
-    )
+    requested = 4 * sum(1 for event in world.events if event.kind is EventKind.RESOURCE_REQUEST)
     granted = sum(world.resource_allocations.values())
     project_total = sum(
         min(world.projects[name], target) for name, target in PROJECT_TARGETS.items()

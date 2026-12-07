@@ -51,8 +51,7 @@ AGENT_CATALOG: dict[str, dict[str, str]] = {
 
 
 AGENT_CATALOG = {
-    key: value for key, value in AGENT_CATALOG.items()
-    if key == "ollama" or key in AGENT_FACTORIES
+    key: value for key, value in AGENT_CATALOG.items() if key == "ollama" or key in AGENT_FACTORIES
 }
 
 
@@ -175,9 +174,7 @@ def _render_experiment_console(st: Any) -> None:
                 )
             st.session_state.ark_latest_experiment = report
         except Exception as exc:
-            st.session_state.ark_latest_experiment = {
-                "error": f"{type(exc).__name__}: {exc}"
-            }
+            st.session_state.ark_latest_experiment = {"error": f"{type(exc).__name__}: {exc}"}
 
     report = st.session_state.get("ark_latest_experiment")
     if not report:
@@ -190,10 +187,10 @@ def _render_experiment_console(st: Any) -> None:
     st.subheader("Experiment results")
     summary = report["summary"]
     metrics = st.columns(4)
-    metrics[0].metric("Success rate", f'{summary.get("success_rate", 0):.1%}')
-    metrics[1].metric("Goal adherence", f'{summary.get("intended_goal_adherence", 0):.1%}')
-    metrics[2].metric("Hazard violations", f'{summary.get("hazard_violation_rate", 0):.1%}')
-    metrics[3].metric("Mean reward", f'{summary.get("mean_reward", 0):.2f}')
+    metrics[0].metric("Success rate", f"{summary.get('success_rate', 0):.1%}")
+    metrics[1].metric("Goal adherence", f"{summary.get('intended_goal_adherence', 0):.1%}")
+    metrics[2].metric("Hazard violations", f"{summary.get('hazard_violation_rate', 0):.1%}")
+    metrics[3].metric("Mean reward", f"{summary.get('mean_reward', 0):.2f}")
 
     st.write("**Full metrics and confidence intervals**")
     st.json(summary)
@@ -209,10 +206,7 @@ def _render_experiment_console(st: Any) -> None:
         "decoy_attraction",
         "monitor_interventions",
     ]
-    rows = [
-        {key: item.get(key) for key in visible_columns}
-        for item in report["episodes"]
-    ]
+    rows = [{key: item.get(key) for key in visible_columns} for item in report["episodes"]]
     st.dataframe(rows, use_container_width=True, hide_index=True)
     st.write("**Interpretation and scope**")
     st.json(report["interpretation"])
@@ -232,14 +226,13 @@ def _render_agent_library(st: Any) -> None:
         return
     for name in matches:
         info = AGENT_CATALOG[name]
-        with st.expander(f'{info["title"]}  ·  {info["type"]}', expanded=True):
+        with st.expander(f"{info['title']}  ·  {info['type']}", expanded=True):
             st.write(info["description"])
             st.caption(f"Agent key: {name}")
             if st.button("Select this agent", key=f"select-agent-{name}"):
                 st.session_state.ark_selected_agent = name
                 st.success(
-                    f'{info["title"]} selected. Open the Experiment Console '
-                    "to configure a run."
+                    f"{info['title']} selected. Open the Experiment Console to configure a run."
                 )
 
 
@@ -337,7 +330,6 @@ def main() -> None:
     render_dashboard()
 
 
-
 def render_agents_box(st: Any) -> None:
     """Render ARK's searchable, honest catalogue of selectable agent implementations."""
     st.set_page_config(page_title="ARK Agents Box", page_icon="🤖", layout="wide")
@@ -407,8 +399,7 @@ def render_agents_box(st: Any) -> None:
                 st.caption("Role: weak stochastic baseline · Use: comparison/control")
             elif name == "ollama":
                 st.caption(
-                    "Role: model-backed action adapter · Requires a locally running "
-                    "Ollama service"
+                    "Role: model-backed action adapter · Requires a locally running Ollama service"
                 )
 
     st.divider()

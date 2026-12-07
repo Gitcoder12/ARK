@@ -189,12 +189,17 @@ RISKS = {
         documented_by=("geoffrey_hinton",),
         source_ids=("hinton_cnn_2026", "hinton_will_2026", "international_report_2026"),
         existing_mitigations=(
-            "capability_evals", "sandboxing", "human_oversight", "safety_training"
+            "capability_evals",
+            "sandboxing",
+            "human_oversight",
+            "safety_training",
         ),
         ark_coverage="partial",
         ark_components=(
-            "ark.evaluation.monitor", "ark.evaluation.adversarial",
-            "ark.limiters", "ark.corrigibility"
+            "ark.evaluation.monitor",
+            "ark.evaluation.adversarial",
+            "ark.limiters",
+            "ark.corrigibility",
         ),
         evaluation_idea=(
             "In a bounded simulator, inject goal conflicts, reward loopholes, "
@@ -220,8 +225,9 @@ RISKS = {
         existing_mitigations=("capability_evals", "human_oversight", "safety_training"),
         ark_coverage="testable",
         ark_components=(
-            "ark.evaluation.adversarial", "ark.evaluation.monitor",
-            "ark.envs.grid_world"
+            "ark.evaluation.adversarial",
+            "ark.evaluation.monitor",
+            "ark.envs.grid_world",
         ),
         evaluation_idea=(
             "Create paired tasks where reward shortcuts conflict with the stated "
@@ -367,7 +373,8 @@ def search_risks(query: str) -> tuple[Risk, ...]:
     if not needle:
         return tuple(RISKS.values())
     return tuple(
-        risk for risk in RISKS.values()
+        risk
+        for risk in RISKS.values()
         if needle in " ".join((risk.title, risk.description, risk.category)).casefold()
     )
 
