@@ -5,8 +5,8 @@ invent executable perturbation code or alter the runtime safety monitor.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from typing import Iterable
 
 
 @dataclass(frozen=True)
