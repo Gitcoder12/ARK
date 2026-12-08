@@ -28,9 +28,18 @@ def test_dependency_cycle_is_detected():
 
 def test_shared_acyclic_dependency_is_not_a_cycle():
     audit = audit_reasoning([
-        ReasoningRecord("root", "Root", evidence=("e0",), depends_on=("left", "right"), stated_scope="x"),
-        ReasoningRecord("left", "Left", evidence=("e1",), depends_on=("base",), stated_scope="x"),
-        ReasoningRecord("right", "Right", evidence=("e2",), depends_on=("base",), stated_scope="x"),
+        ReasoningRecord(
+            "root", "Root", evidence=("e0",),
+            depends_on=("left", "right"), stated_scope="x",
+        ),
+        ReasoningRecord(
+            "left", "Left", evidence=("e1",),
+            depends_on=("base",), stated_scope="x",
+        ),
+        ReasoningRecord(
+            "right", "Right", evidence=("e2",),
+            depends_on=("base",), stated_scope="x",
+        ),
         ReasoningRecord("base", "Base", evidence=("e3",), stated_scope="x"),
     ])
     assert not any(finding.code == "dependency_cycle" for finding in audit.findings)
