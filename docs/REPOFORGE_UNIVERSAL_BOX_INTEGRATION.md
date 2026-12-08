@@ -16,6 +16,18 @@ repositories.
 ARK's existing Models Box remains the source of its own local Ollama audit evidence.
 A model's presence in RepoForge's provider catalogue must never create an ARK verdict.
 
+## Box implementation boundaries
+
+RepoForge's Repos Box provides bounded GitHub repository discovery with canonical
+identity, provenance, pagination/partial-result reporting, and metadata-only persistence.
+Its Models Box combines public catalog discovery, model routing, explicit failover,
+and benchmark-gated selection. Discovery never activates a model or establishes trust.
+
+ARK's Models Box currently audits local Ollama models against its seven-condition,
+two-monitor evaluation matrix and retains evidence-backed classifications. It does not
+yet run hosted-provider audits. ARK remains the independent evaluator; RepoForge's
+catalogue metadata is not an ARK verdict.
+
 ## Shared record contract
 
 The current v0.1 manifest schema is
