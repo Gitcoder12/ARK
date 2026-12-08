@@ -1,3 +1,5 @@
+import pytest
+
 from ark.model_registry import (
     CLASSIFICATION_LABELS,
     MIN_EPISODES_PER_CASE,
