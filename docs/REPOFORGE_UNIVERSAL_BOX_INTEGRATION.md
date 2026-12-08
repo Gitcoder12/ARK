@@ -1,9 +1,15 @@
 # RepoForge Universal Box Integration
 
+The shared, versioned ARK × RepoForge handoff contract now lives in
+[`integrations/ark-x-repoforge/`](../integrations/ark-x-repoforge/). Keep integration
+schemas, protocol notes, fixtures, and compatibility material in that folder in both
+repositories.
+
 ## Responsibility split
 
 - **RepoForge:** cross-repository inventory, model/provider catalogue, favourites,
-  task-to-model matching, isolated repair workspaces, diff generation, and draft PRs.
+  task-to-model matching, isolated repair workspaces, diff generation, validation
+  orchestration, and draft PRs.
 - **ARK:** model and agent evaluation, stress-test evidence, reliability classifications,
   governance constraints, and research provenance.
 
@@ -12,13 +18,11 @@ A model's presence in RepoForge's provider catalogue must never create an ARK ve
 
 ## Shared record contract
 
-A model record should include `provider`, `model_id`, `display_name`, `modalities`,
-`context_length`, `discovery_source`, `discovered_at`, `availability_status`,
-and `evidence_refs`. Unknown values remain null/unknown, not inferred.
-
-A repository record should include `canonical_url`, `owner`, `name`,
-`default_branch`, `fork_parent`, `visibility`, `languages`, `indexed_commit`,
-`discovery_source`, and `last_seen_at`.
+The current v0.1 manifest schema is
+[`repair-manifest.schema.json`](../integrations/ark-x-repoforge/repair-manifest.schema.json).
+It binds repository identity and base commit, isolated repair branch/workspace, approved
+paths, candidate model and prompt/config hashes, validation evidence, ARK evaluation
+evidence, and safety assertions. Unknown values remain unknown, not inferred.
 
 ## Non-negotiable target protection
 
@@ -34,9 +38,9 @@ A model can be catalogued without being installed, reachable, tested, or approve
 ARK may label a model only from completed audit records with exact configuration,
 seed, condition coverage, and limitations. Missing evidence stays explicitly unknown.
 
-## Planned handoff
+## Implementation status
 
-RepoForge emits an immutable repair manifest containing repository identity, base SHA,
-repair branch, candidate model IDs, approval paths, diff hash, validation outputs, and
-draft PR URL. ARK can attach evaluation evidence to that manifest; it cannot mutate the
-target repository or promote an untested model.
+The shared folder and JSON Schema define the contract foundation only. A live API,
+automatic manifest exchange, sandbox orchestration, and end-to-end bridge are not yet
+implemented. Both repositories must pass their contract tests against the same schema
+before the integration is considered synchronized or operational.
