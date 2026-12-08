@@ -56,8 +56,10 @@ def test_grid_validation_rejects_ragged_and_boolean_cells():
 def test_evaluator_reports_exact_accuracy_and_task_solve_rate(tmp_path):
     dataset = {
         "rotation": {
-            "train": [{"input": [[1, 2], [3, 4]], "output": [[3, 1], [4, 2]]}],
-            "test": [{"input": [[5, 6], [7, 8]], "output": [[7, 5], [8, 6]]}],
+            "train": [
+                {"input": [[1, 1], [0, 0]], "output": [[0, 1], [0, 1]]}
+            ],
+            "test": [{"input": [[2, 2], [0, 0]], "output": [[0, 2], [0, 2]]}],
         },
         "unsupported": {
             "train": [{"input": [[1, 2]], "output": [[1, 2, 3]]}],
@@ -90,7 +92,10 @@ def test_solver_never_receives_test_output(tmp_path):
         return ((4,),)
 
     report = evaluate_dataset(path, solver=inspect_solver, solver_name="test-spy")
-    assert seen == [((((1,),), ((2,),)), ((3,),))]
+    assert len(seen) == 1
+    training_seen, input_seen = seen[0]
+    assert training_seen == ((((1,),), ((2,),)),)
+    assert input_seen == ((3,),)
     assert report["exact_accuracy"] == 1.0
 
 

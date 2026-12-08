@@ -5,8 +5,9 @@ import argparse
 import json
 import random
 from dataclasses import dataclass
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any
 
 Grid = tuple[tuple[int, ...], ...]
 Example = tuple[Grid, Grid]
@@ -253,7 +254,8 @@ def evaluate_dataset(
         "unlabelled_test_cases_skipped": skipped,
         "results": rows,
         "limitations": [
-            "D4 baseline only handles global rotations, reflections, transpose and consistent color remapping.",
+            "D4 baseline only handles global rotations, reflections, transpose "
+            "and consistent color remapping.",
             "Unlabelled test outputs are skipped unless a separate solutions file is provided.",
             "This is a local benchmark, not an official ARC Prize score.",
         ],
