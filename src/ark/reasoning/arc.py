@@ -137,9 +137,12 @@ def _load_json(path: str | Path) -> Any:
 def _solution_list(value: Any) -> list[Any]:
     if not isinstance(value, list) or not value:
         return []
-    if isinstance(value[0], list) and value[0] and isinstance(value[0][0], int):
-        return [value]
-    return value
+    is_grid = all(
+        isinstance(row, list)
+        and all(isinstance(cell, int) and not isinstance(cell, bool) for cell in row)
+        for row in value
+    )
+    return [value] if is_grid else value
 
 
 def evaluate_dataset(
