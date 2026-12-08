@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse
 import json
 import random
-from dataclasses import dataclass
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
