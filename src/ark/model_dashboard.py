@@ -18,8 +18,6 @@ from ark.model_registry import (
     search_audits,
 )
 
-
-
 MODEL_CATALOG_PATH = Path(__file__).resolve().parents[2] / "data" / "discovered_models.json"
 
 
