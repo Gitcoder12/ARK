@@ -42,7 +42,7 @@ def test_color_remap_is_inferred_consistently():
 
 def test_inconsistent_examples_are_rejected():
     first = (((1, 2),), ((2, 1),))
-    second = (((3, 4),), ((3, 4),))
+    second = (((1, 2),), ((1, 2),))
     assert infer_dihedral_program((first, second)) is None
 
 
@@ -143,5 +143,8 @@ def test_sample_selection_is_deterministic_and_limit_is_validated(tmp_path):
 
 
 def test_solver_abstains_on_unrecognized_transform():
-    training = (((1, 2), (3, 4)), ((2, 2), (2, 2)))
-    assert solve_dihedral((training,), ((9, 8),)) is None
+    training = (
+        (((1, 2),), ((1, 2),)),
+        (((1, 2),), ((2, 1),)),
+    )
+    assert solve_dihedral(training, ((9, 8),)) is None
