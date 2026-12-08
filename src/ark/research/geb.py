@@ -5,12 +5,12 @@ or participate in runtime safety enforcement.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, field
-from enum import Enum
-from typing import Iterable
+from enum import StrEnum
 
 
-class GEBLens(str, Enum):
+class GEBLens(StrEnum):
     GODEL = "godel_formal_limits"
     ESCHER = "escher_self_reference"
     BACH = "bach_emergent_patterns"
