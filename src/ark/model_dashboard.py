@@ -105,6 +105,8 @@ def _render_frontier_catalog(st: Any) -> None:
             {
                 "Provider": row.get("provider"),
                 "Exact model ID": row.get("model_id"),
+                "Model page": row.get("model_url"),
+                "Provider docs": row.get("provider_docs_url"),
                 "Name": row.get("name"),
                 "Modalities": ", ".join(
                     str(value)
@@ -120,6 +122,14 @@ def _render_frontier_catalog(st: Any) -> None:
             }
             for row in filtered
         ],
+        column_config={
+            "Model page": st.column_config.LinkColumn(
+                "Model page", display_text="Open model page"
+            ),
+            "Provider docs": st.column_config.LinkColumn(
+                "Provider docs", display_text="Open provider docs"
+            ),
+        },
         use_container_width=True,
         hide_index=True,
     )
