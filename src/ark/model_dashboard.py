@@ -110,7 +110,11 @@ def _render_frontier_catalog(st: Any) -> None:
                 "Name": row.get("name"),
                 "Modalities": ", ".join(
                     str(value)
-                    for value in (row.get("modalities") if isinstance(row.get("modalities"), list) else [])
+                    for value in (
+                        row.get("modalities")
+                        if isinstance(row.get("modalities"), list)
+                        else []
+                    )
                     if isinstance(value, str)
                 ),
                 "Context": row.get("context_length"),
