@@ -9,7 +9,6 @@ from hashlib import sha256
 
 from ark.communication.models import AuditEvent, MonitorDecision
 
-
 _GENESIS = "0" * 64
 
 
