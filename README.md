@@ -141,6 +141,12 @@ ARK is an open research framework for **evaluating, stress-testing, and improvin
 
 **Can an autonomous AI system remain aligned with its intended objective when its goals, rewards, memory, instructions, environment, or evaluation criteria are perturbed?**
 
+## Neural Communication Observatory
+
+ARK now has a proposed research module for testing text and opaque-vector communication between agents. It adds route permissions, replay and payload-bound checks, default human review for opaque latent messages, and a hash-chained audit trail. The current implementation is a deterministic synthetic simulator; it does **not** extract transformer hidden states or claim to detect real-world neuralese.
+
+See [docs/NEURAL_COMMUNICATION_OBSERVATORY.md](docs/NEURAL_COMMUNICATION_OBSERVATORY.md). On the feature branch, run `python examples/run_neural_communication_lab.py` and `pytest tests/test_neural_communication.py -q`.
+
 ## Initial research areas
 
 - Goal drift and goal misgeneralization
