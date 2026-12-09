@@ -58,3 +58,15 @@ def test_empty_or_unsearchable_queries_are_rejected(query):
 def test_invalid_limits_are_rejected(limit):
     with pytest.raises(ValueError, match="limit"):
         search_projects("agent safety", limit=limit)
+
+
+
+def test_ark_cli_finds_other_projects_by_remembered_purpose(capsys):
+    from ark.cli import main
+
+    exit_code = main(["find", "global network flow explorer"])
+    output = capsys.readouterr().out
+
+    assert exit_code == 0
+    assert "PipeWeb Gamma" in output
+    assert "https://github.com/Gitcoder12/Pipe-Web" in output
