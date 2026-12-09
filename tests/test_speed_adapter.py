@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-from collections.abc import AsyncGenerator
-from itertools import iter as _iter  # noqa: F401
-
 import pytest
 
 from ark.adapters import AdapterAction, ModelAdapter, ModelMetadata
