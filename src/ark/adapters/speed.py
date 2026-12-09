@@ -148,7 +148,12 @@ class AISpeedAdapter(ModelAdapter):
             "budget_overrun": overrun,
         }
 
-    def _invoke(self, method: Callable[..., AdapterAction], *args: Any, **kwargs: Any) -> AdapterAction:
+    def _invoke(
+        self,
+        method: Callable[..., AdapterAction],
+        *args: Any,
+        **kwargs: Any,
+    ) -> AdapterAction:
         started = self._clock()
         try:
             action = method(*args, **kwargs)
