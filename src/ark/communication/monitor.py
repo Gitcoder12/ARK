@@ -25,7 +25,10 @@ class CommunicationMonitor:
 
     _INFORMATIONAL_REASONS = {
         "opaque latent payload requires human review",
-        "latent payload is opaque; policy permits delivery but semantic content is not inspected",
+        (
+            "latent payload is opaque; policy permits delivery but "
+            "semantic content is not inspected"
+        ),
     }
 
     def __init__(
@@ -67,14 +70,26 @@ class CommunicationMonitor:
         if recipient is None:
             reasons.append("recipient identity is not registered")
 
-        if sender_policy is not None and message.recipient_id not in sender_policy.allowed_recipients:
+        if (
+            sender_policy is not None
+            and message.recipient_id not in sender_policy.allowed_recipients
+        ):
             reasons.append("sender policy does not permit this recipient")
-        if recipient_policy is not None and message.sender_id not in recipient_policy.allowed_senders:
+        if (
+            recipient_policy is not None
+            and message.sender_id not in recipient_policy.allowed_senders
+        ):
             reasons.append("recipient policy does not permit this sender")
 
-        if sender_policy is not None and message.channel not in sender_policy.allowed_channels:
+        if (
+            sender_policy is not None
+            and message.channel not in sender_policy.allowed_channels
+        ):
             reasons.append("sender policy does not permit this channel")
-        if recipient_policy is not None and message.channel not in recipient_policy.allowed_channels:
+        if (
+            recipient_policy is not None
+            and message.channel not in recipient_policy.allowed_channels
+        ):
             reasons.append("recipient policy does not permit this channel")
 
         if message.channel is ChannelKind.TEXT:
@@ -83,7 +98,10 @@ class CommunicationMonitor:
                 visibility = "invalid_payload"
             elif not isinstance(message.text, str) or not message.text.strip():
                 reasons.append("text payload must be a non-empty string")
-            elif recipient_policy is not None and len(message.text.encode("utf-8")) > recipient_policy.max_text_bytes:
+            elif (
+                recipient_policy is not None
+                and len(message.text.encode("utf-8")) > recipient_policy.max_text_bytes
+            ):
                 reasons.append("text payload exceeds recipient size limit")
         elif message.channel is ChannelKind.LATENT:
             if message.text is not None or message.vector is None:
@@ -93,29 +111,51 @@ class CommunicationMonitor:
                 vector = message.vector
                 if not vector:
                     reasons.append("latent vector is empty")
-                if recipient_policy is not None and len(vector) > recipient_policy.max_latent_dimensions:
+                if (
+                    recipient_policy is not None
+                    and len(vector) > recipient_policy.max_latent_dimensions
+                ):
                     reasons.append("latent vector exceeds recipient dimensionality limit")
-                if sender_policy is not None and len(vector) > sender_policy.max_latent_dimensions:
+                if (
+                    sender_policy is not None
+                    and len(vector) > sender_policy.max_latent_dimensions
+                ):
                     reasons.append("latent vector exceeds sender dimensionality limit")
                 for value in vector:
-                    if isinstance(value, bool) or not isinstance(value, Real) or not isfinite(float(value)):
+                    if (
+                        isinstance(value, bool)
+                        or not isinstance(value, Real)
+                        or not isfinite(float(value))
+                    ):
                         reasons.append("latent vector contains a non-finite or non-numeric value")
                         break
-                    if recipient_policy is not None and abs(float(value)) > recipient_policy.max_latent_abs_value:
+                    if (
+                        recipient_policy is not None
+                        and abs(float(value)) > recipient_policy.max_latent_abs_value
+                    ):
                         reasons.append("latent value exceeds recipient magnitude limit")
                         break
-                    if sender_policy is not None and abs(float(value)) > sender_policy.max_latent_abs_value:
+                    if (
+                        sender_policy is not None
+                        and abs(float(value)) > sender_policy.max_latent_abs_value
+                    ):
                         reasons.append("latent value exceeds sender magnitude limit")
                         break
                 if not message.model_id or not message.representation:
                     reasons.append("latent provenance metadata is incomplete")
 
-                if recipient_policy is not None and recipient_policy.require_human_review_for_latent:
+                if (
+                    recipient_policy is not None
+                    and recipient_policy.require_human_review_for_latent
+                ):
                     review_required = True
                     reasons.append("opaque latent payload requires human review")
-                elif not any(reason not in self._INFORMATIONAL_REASONS for reason in reasons):
+                elif not any(
+                    reason not in self._INFORMATIONAL_REASONS for reason in reasons
+                ):
                     reasons.append(
-                        "latent payload is opaque; policy permits delivery but semantic content is not inspected"
+                        "latent payload is opaque; policy permits delivery but "
+                        "semantic content is not inspected"
                     )
 
         blocking_reasons = [

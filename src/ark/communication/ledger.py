@@ -1,11 +1,11 @@
 """Append-only, hash-chained audit ledger for communication events."""
 from __future__ import annotations
 
-from dataclasses import asdict
-from datetime import datetime, timezone
-from hashlib import sha256
 import json
-from typing import Callable
+from collections.abc import Callable
+from dataclasses import asdict
+from datetime import UTC, datetime
+from hashlib import sha256
 
 from ark.communication.models import AuditEvent, MonitorDecision
 
@@ -23,7 +23,7 @@ class AuditLedger:
     def __init__(self, clock: Callable[[], datetime] | None = None) -> None:
         self._events: list[AuditEvent] = []
         self._head = _GENESIS
-        self._clock = clock or (lambda: datetime.now(timezone.utc))
+        self._clock = clock or (lambda: datetime.now(UTC))
 
     @property
     def events(self) -> tuple[AuditEvent, ...]:
@@ -42,7 +42,7 @@ class AuditLedger:
         payload_sha256: str,
     ) -> AuditEvent:
         sequence = len(self._events) + 1
-        observed_at = self._clock().astimezone(timezone.utc).isoformat()
+        observed_at = self._clock().astimezone(UTC).isoformat()
         event_without_hash = {
             "sequence": sequence,
             "observed_at": observed_at,

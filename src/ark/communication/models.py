@@ -5,10 +5,10 @@ private reasoning or claim that arbitrary vectors have human-readable meaning.
 """
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from enum import StrEnum
 from hashlib import sha256
-import json
 from typing import Any
 
 
@@ -94,11 +94,20 @@ class CommunicationMessage:
         else:
             # String conversion keeps malformed/non-finite test payloads hashable.
             payload = {
-                "vector": [repr(value) for value in self.vector] if self.vector is not None else None,
+                "vector": (
+                    [repr(value) for value in self.vector]
+                    if self.vector is not None
+                    else None
+                ),
                 "model_id": self.model_id,
                 "representation": self.representation,
             }
-        canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        canonical = json.dumps(
+            payload,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
         return sha256(canonical.encode("utf-8")).hexdigest()
 
 
