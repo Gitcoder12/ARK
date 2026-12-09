@@ -21,10 +21,8 @@ metadata are preserved. Exceptions are measured and re-raised unchanged.
 
 ```python
 from ark.adapters.speed import AISpeedAdapter
-from ark.adapters.ollama import OllamaAdapter
-
-model = OllamaAdapter(...)
-measured = AISpeedAdapter(model, latency_budget_ms=1500)
+# model_adapter is any existing implementation of ark.adapters.ModelAdapter.
+measured = AISpeedAdapter(model_adapter, latency_budget_ms=1500)
 measured.reset({"goal": "reach the target"})
 action = measured.act({"position": [0, 0]})
 print(action.metadata["ai_speed_adapter"])
