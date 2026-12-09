@@ -1,11 +1,11 @@
 """Append-only, hash-chained audit ledger for communication events."""
 from __future__ import annotations
 
+import json
 from collections.abc import Callable
 from dataclasses import asdict
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from hashlib import sha256
-import json
 
 from ark.communication.models import AuditEvent, MonitorDecision
 
