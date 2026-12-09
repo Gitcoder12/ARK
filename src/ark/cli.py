@@ -244,6 +244,11 @@ def run_evaluation(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ark", description="ARK evaluation harness")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    find_parser = subparsers.add_parser(
+        "find", help="Find ARK, RepoForge or PipeWeb by an alternate name or purpose."
+    )
+    find_parser.add_argument("query", help="Remembered name, capability or description.")
+    find_parser.add_argument("--limit", type=int, default=3, choices=range(1, 11))
     run_parser = subparsers.add_parser("run", help="Run one reproducible agent evaluation")
     run_parser.add_argument(
         "--agent",
@@ -267,6 +272,13 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--seed", type=int, default=42)
     run_parser.add_argument("--output", type=Path, help="Optional JSON report destination")
     args = parser.parse_args(argv)
+
+    if args.command == "find":
+        from ark.project_recall import format_project_results, search_projects
+
+        results = search_projects(args.query, limit=args.limit)
+        print(format_project_results(args.query, results))
+        return 0 if results else 1
 
     if args.command == "run":
         try:
