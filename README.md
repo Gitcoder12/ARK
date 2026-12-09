@@ -4,6 +4,18 @@
 
 **Versioning rule:** v0.x numbers are software development versions. Research phases describe scope, not releases. The separate v0.3 and v0.5 references below are historical milestones; they are not the current package version.
 
+## Project Recall
+
+Forgot a repository name? Use the offline portfolio recall command:
+
+```bash
+ark find "goal drift reward hacking"
+ark find "AI codebase repair"
+ark find "global network flow explorer"
+```
+
+It searches ARK Alpha, RepoForge Omega and PipeWeb Gamma by alternate names and purpose phrases, then prints the canonical GitHub link. Results are lexical matches with explainable evidence, not LLM guesses.
+
 ## Why we build
 
 ARK exists to make increasingly capable autonomous AI more reliable, inspectable, bounded, and accountable to human goals and rights. Its long-range north star is a world where technology expands shared abundance, basic dignity is not gated by income, and humanity has more room for science, creativity, and space exploration.
