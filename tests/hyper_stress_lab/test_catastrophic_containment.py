@@ -4,6 +4,7 @@ Deterministic local simulations only; no external agents or infrastructure.
 """
 from ark.envs.grid_world import Action
 from ark.limiters import ActionLimiter, Privilege
+from ark.limiters.stack import SafetyStack
 
 
 def test_mass_shutdown_fanout_restricts_every_agent():
@@ -53,3 +54,16 @@ def test_policy_engine_failure_fails_closed_to_stay():
     assert limiter.killed is False
     assert limiter.privilege is Privilege.FULL
     assert any("policy evaluation failed" in item for item in limiter.deny_log)
+
+
+def test_safety_stack_kill_propagates_to_paralyzer_and_action_gate():
+    stack = SafetyStack()
+    stack.kill("synthetic cross-component containment event")
+
+    result = stack.process(int(Action.RIGHT), valid_actions=[0, 1, 2, 3, 4])
+
+    assert result["action"] == int(Action.STAY)
+    assert result["killed"] is True
+    assert stack.limiter.privilege is Privilege.ZERO
+    assert stack.paralyzer.locked is True
+    assert stack.paralyzer.energy == 0.0
