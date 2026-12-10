@@ -1,3 +1,7 @@
+> **New to ARK?** You do not need to read this entire maintainer map first. Open the visual [Start page](docs/index.html), then follow the [5-minute beginner experiment](docs/BEGINNER_GUIDE.md). The first run uses built-in simulated agents and needs no paid API key.
+>
+> **Four steps:** Start → Try → Understand → Explore. The visual page is a local static page; open it in a browser after cloning the repository.
+
 # ARK — Start Here
 
 ARK is an empirical research framework for evaluating agent behaviour under
