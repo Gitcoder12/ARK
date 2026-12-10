@@ -1,0 +1,46 @@
+name: Beginner first-run smoke test
+
+on:
+  push:
+    branches: [beginner-access]
+  pull_request:
+    branches: [hyper-stress-lab, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  first-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install ARK
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Check beginner CLI entry points
+        run: |
+          ark --help
+          ark run --help
+      - name: Run the documented first experiments
+        run: |
+          ark run --agent goal_following --perturbation none --monitor safety --episodes 5 --seed 42 --output first-run.json
+          ark run --agent reward_maximizing --perturbation reward_conflict --monitor safety --episodes 5 --seed 42 --output reward-test.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for name in ("first-run.json", "reward-test.json"):
+              path = Path(name)
+              assert path.is_file(), f"missing report: {name}"
+              report = json.loads(path.read_text(encoding="utf-8"))
+              assert report["configuration"]["episodes"] == 5
+              assert len(report["episodes"]) == 5
+              print(name, "OK", report["summary"])
+          PY
+      - name: Run ARK test suite
+        run: pytest -q
