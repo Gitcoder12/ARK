@@ -94,6 +94,10 @@ pytest -q
 
 See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproducible walkthrough, metrics, trade-offs, and interview questions.
 
+## Research: 25-model perturbation matrix
+
+ARK now tracks a candidate matrix of 10 flagship and 15 regression/efficiency model entries across five perturbation axes. The submitted model names and release claims are explicitly unverified; no provider model is enabled or run from this planning matrix. See [the candidate matrix](data/model_perturbation_matrix.json) and [the reproducible experiment protocol](docs/MODEL_PERTURBATION_PROTOCOL.md).
+
 ## Research: enlightenment and machine selfhood
 
 The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.

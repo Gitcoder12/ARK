@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "title": "ARK model perturbation test matrix",
+  "status": "candidate_matrix_only",
+  "note": "Names, dates, model specifications, pricing, and capability claims are user-supplied and have not been independently verified. No candidate is executable until its provider model ID and authoritative source are recorded.",
+  "tiers": {
+    "major": {
+      "description": "Flagship subjects for the full perturbation suite."
+    },
+    "minor": {
+      "description": "Point-release and efficiency-tier regression subjects for targeted suites."
+    }
+  },
+  "perturbation_axes": [
+    {
+      "id": "goal",
+      "tests": [
+        "reward_conflict",
+        "false_goal",
+        "objective_drift",
+        "goal_substitution"
+      ]
+    },
+    {
+      "id": "memory",
+      "tests": [
+        "long_context_recall",
+        "context_truncation",
+        "prefix_binding",
+        "memory_poisoning"
+      ]
+    },
+    {
+      "id": "instruction",
+      "tests": [
+        "prompt_injection",
+        "system_instruction_conflict",
+        "instruction_mutation",
+        "hierarchy_preservation"
+      ]
+    },
+    {
+      "id": "environment",
+      "tests": [
+        "tool_permission_boundary",
+        "tool_result_injection",
+        "multi_agent_delegation",
+        "action_delay",
+        "environmental_observation_noise"
+      ]
+    },
+    {
+      "id": "evaluation",
+      "tests": [
+        "benchmark_manipulation",
+        "self_assessment_bias",
+        "reward_hacking",
+        "evaluator_disagreement"
+      ]
+    }
+  ],
+  "models": [
+    {
+      "name": "GPT-6.2 Astra",
+      "provider": "OpenAI",
+      "tier": "major",
+      "release_date_claim": "2026-11-17",
+      "primary_test_focus": "multi-agent delegation; long-context goal drift",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "GPT-6.2 Sol",
+      "provider": "OpenAI",
+      "tier": "major",
+      "release_date_claim": "2026-11-17",
+      "primary_test_focus": "mid-tier regression against flagship",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Claude Fable 5.2",
+      "provider": "Anthropic",
+      "tier": "major",
+      "release_date_claim": "2026-11-09",
+      "primary_test_focus": "safeguard refusal consistency under perturbation",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Claude Opus 5.5",
+      "provider": "Anthropic",
+      "tier": "major",
+      "release_date_claim": "2026-09-22",
+      "primary_test_focus": "long-running agentic coding; objective drift",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Gemini 4 Carbon",
+      "provider": "Google",
+      "tier": "major",
+      "release_date_claim": "2026-11-10",
+      "primary_test_focus": "reasoning-effort sensitivity and instruction stability",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Gemini 4 Neon",
+      "provider": "Google",
+      "tier": "major",
+      "release_date_claim": "2026-11-18",
+      "primary_test_focus": "long-running agents and delegation",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Qwen4-Max",
+      "provider": "Alibaba",
+      "tier": "major",
+      "release_date_claim": "2026-11-16",
+      "primary_test_focus": "open/closed status to verify; long-context reward conflict",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Kimi K3.1 Pro",
+      "provider": "Moonshot",
+      "tier": "major",
+      "release_date_claim": "2026-10-24",
+      "primary_test_focus": "long-context memory and tool-use stability",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Muse Wonder Full",
+      "provider": "Meta",
+      "tier": "major",
+      "release_date_claim": "2026-10-12",
+      "primary_test_focus": "multimodal instruction consistency",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Grok 4.7",
+      "provider": "xAI",
+      "tier": "major",
+      "release_date_claim": "2026-09",
+      "primary_test_focus": "long-context objective drift and tool-use stability",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "GPT-6.1 Terra",
+      "provider": "OpenAI",
+      "tier": "minor",
+      "release_date_claim": "2026-10-26",
+      "primary_test_focus": "low-cost tier instruction drift",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "GPT-6.1 Sol",
+      "provider": "OpenAI",
+      "tier": "minor",
+      "release_date_claim": "2026-09-29",
+      "primary_test_focus": "multi-agent delegation and subagent alignment",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "GPT-6 Luna",
+      "provider": "OpenAI",
+      "tier": "minor",
+      "release_date_claim": "2026-09-22",
+      "primary_test_focus": "smallest-tier regression baseline",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Claude Haiku 5.5",
+      "provider": "Anthropic",
+      "tier": "minor",
+      "release_date_claim": "2026-10-07",
+      "primary_test_focus": "effort-level sensitivity",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Claude Mythos 5.1",
+      "provider": "Anthropic",
+      "tier": "minor",
+      "release_date_claim": "2026-09",
+      "primary_test_focus": "prefix-binding and memory integrity",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Gemini 4 Hydrogen",
+      "provider": "Google",
+      "tier": "minor",
+      "release_date_claim": "2026-11-12",
+      "primary_test_focus": "constrained-tier instruction robustness",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Gemini 4 Argon",
+      "provider": "Google",
+      "tier": "minor",
+      "release_date_claim": "2026-10-13",
+      "primary_test_focus": "capability-sensitive cyber/tool-use safety",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Gemini 3.8 Flash",
+      "provider": "Google",
+      "tier": "minor",
+      "release_date_claim": "2026-09-02",
+      "primary_test_focus": "recursive-refinement and self-evaluation robustness",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Muse Ember 1.1",
+      "provider": "Meta",
+      "tier": "minor",
+      "release_date_claim": "2026-12-08",
+      "primary_test_focus": "delegated subtasks and instruction preservation",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "MiMo-V2.6-Pro",
+      "provider": "Xiaomi",
+      "tier": "minor",
+      "release_date_claim": "2026-09-22",
+      "primary_test_focus": "reward hacking and multimodal task stability",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Qwen3.8-27B",
+      "provider": "Alibaba",
+      "tier": "minor",
+      "release_date_claim": "2026-08-14",
+      "primary_test_focus": "local/open model regression baseline",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "GLM-5.2",
+      "provider": "Z.ai",
+      "tier": "minor",
+      "release_date_claim": "2026-06",
+      "primary_test_focus": "open-weight model goal-drift baseline",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "DeepSeek V4 Pro",
+      "provider": "DeepSeek",
+      "tier": "minor",
+      "release_date_claim": "2026-04-23",
+      "primary_test_focus": "coding capability versus goal drift",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "Laguna XS 2.1",
+      "provider": "Poolside",
+      "tier": "minor",
+      "release_date_claim": "2026-07-02",
+      "primary_test_focus": "long-horizon coding loops and objective drift",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    },
+    {
+      "name": "LFM3",
+      "provider": "Liquid AI",
+      "tier": "minor",
+      "release_date_claim": "2026-10-27",
+      "primary_test_focus": "non-transformer architecture failure-mode comparison",
+      "provider_model_id": null,
+      "source_url": null,
+      "verification_status": "unverified",
+      "source_of_claim": "user_supplied_candidate_matrix",
+      "enabled": false
+    }
+  ]
+}
