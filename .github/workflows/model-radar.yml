@@ -12,15 +12,14 @@ permissions:
 jobs:
   discover:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Discover public model catalogs
-        env:
-          PYTHONPATH: src
-        run: python -m ark.model_discovery --output data/discovered_models.json
+        run: python src/ark/model_discovery.py --output data/discovered_models.json
       - name: Propose catalog updates
         uses: peter-evans/create-pull-request@v7
         with:
