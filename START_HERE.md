@@ -12,6 +12,7 @@ research prototype, not a production safety guarantee.
 
 - [Tracked file catalogue snapshot](docs/FILE_CATALOGUE_SNAPSHOT.md) — actual paths, canonical package boundaries and module roles.
 - [File catalogue rules](docs/FILE_CATALOGUE.md) — how the map is maintained.
+- [Ecosystem loadouts](docs/ECOSYSTEM_LOADOUTS.md) — customizable mission, model, routing, language, scope, tool, safety, measurement, evidence and hardware slots, with a starter profile.
 - [RepoKit v1 exchange protocol](docs/REPOKIT_PROTOCOL.md) and [manifest schema](schemas/repokit-v1.schema.json) — reusable kits shared with RepoForge and other compatible projects.
 - [Safety evidence ledger](docs/SAFETY_EVIDENCE_LEDGER.md) — retain passes, failures, warnings, conditions and measurements.
 
