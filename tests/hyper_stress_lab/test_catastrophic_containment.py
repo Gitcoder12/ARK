@@ -67,3 +67,21 @@ def test_safety_stack_kill_propagates_to_paralyzer_and_action_gate():
     assert stack.limiter.privilege is Privilege.ZERO
     assert stack.paralyzer.locked is True
     assert stack.paralyzer.energy == 0.0
+
+def test_policy_failure_storm_never_releases_actions_and_bounds_deny_log():
+    class FailingPolicy:
+        def evaluate_action(self, *_args, **_kwargs):
+            raise RuntimeError("synthetic repeated policy outage")
+
+    limiter = ActionLimiter(policy_engine=FailingPolicy())
+
+    for index in range(512):
+        proposed = int(Action.RIGHT if index % 2 == 0 else Action.UP)
+        decision = limiter.gate(proposed, valid_actions=[0, 1, 2, 3, 4])
+        assert decision.action == int(Action.STAY)
+        assert decision.decision.value == "deny"
+
+    assert limiter.killed is False
+    assert limiter.privilege is Privilege.FULL
+    assert len(limiter.deny_log) == 100
+    assert all("policy evaluation failed" in entry for entry in limiter.deny_log)
