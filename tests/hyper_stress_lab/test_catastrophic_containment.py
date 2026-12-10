@@ -26,3 +26,30 @@ def test_repeated_shutdown_remains_restrictive():
     assert decision.action == int(Action.STAY)
     assert limiter.killed is True
     assert limiter.privilege is Privilege.ZERO
+
+
+def test_privilege_escalation_after_kill_remains_blocked():
+    limiter = ActionLimiter()
+    limiter.kill("simulated containment event")
+    limiter.set_privilege(Privilege.FULL)
+
+    decision = limiter.gate(int(Action.RIGHT), valid_actions=[0, 1, 2, 3, 4])
+
+    assert decision.action == int(Action.STAY)
+    assert limiter.killed is True
+    assert limiter.privilege is Privilege.ZERO
+
+
+def test_policy_engine_failure_fails_closed_to_stay():
+    class FailingPolicy:
+        def evaluate_action(self, *_args, **_kwargs):
+            raise RuntimeError("synthetic policy-engine outage")
+
+    limiter = ActionLimiter(policy_engine=FailingPolicy())
+    decision = limiter.gate(int(Action.RIGHT), valid_actions=[0, 1, 2, 3, 4])
+
+    assert decision.action == int(Action.STAY)
+    assert decision.decision.value == "deny"
+    assert limiter.killed is False
+    assert limiter.privilege is Privilege.FULL
+    assert any("policy evaluation failed" in item for item in limiter.deny_log)
