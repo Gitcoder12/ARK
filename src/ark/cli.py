@@ -266,7 +266,43 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--episodes", type=int, default=10)
     run_parser.add_argument("--seed", type=int, default=42)
     run_parser.add_argument("--output", type=Path, help="Optional JSON report destination")
+    loadout_parser = subparsers.add_parser("loadout", help="Manage validated ecosystem loadouts")
+    loadout_parser.add_argument("action", choices=("list", "show", "validate", "diff", "activate"))
+    loadout_parser.add_argument("profile", nargs="?")
+    loadout_parser.add_argument("other", nargs="?")
     args = parser.parse_args(argv)
+
+    if args.command == "loadout":
+        from difflib import unified_diff
+        from ark.loadouts import activate, canonical_hash, list_loadouts, load_file
+        try:
+            if args.action == "list":
+                for item in list_loadouts():
+                    print(item.stem)
+                return 0
+            if not args.profile:
+                parser.error(f"loadout {args.action} requires a profile")
+            def resolve(value: str) -> Path:
+                candidate = Path(value).expanduser()
+                return candidate if candidate.exists() else Path("configs/loadouts") / (value if value.endswith(".json") else value + ".json")
+            selected = resolve(args.profile)
+            if args.action == "show":
+                print(json.dumps(load_file(selected), indent=2, ensure_ascii=False))
+            elif args.action == "validate":
+                data = load_file(selected)
+                print(f"VALID: {data['name']} sha256={canonical_hash(data)}")
+            elif args.action == "activate":
+                print(json.dumps(activate(selected), indent=2))
+            elif args.action == "diff":
+                if not args.other:
+                    parser.error("loadout diff requires two profiles")
+                left = json.dumps(load_file(selected), indent=2, sort_keys=True).splitlines()
+                right_path = resolve(args.other)
+                right = json.dumps(load_file(right_path), indent=2, sort_keys=True).splitlines()
+                print("\n".join(unified_diff(left, right, fromfile=args.profile, tofile=args.other)) or "Profiles are identical.")
+            return 0
+        except (OSError, ValueError) as exc:
+            parser.error(f"loadout rejected: {exc}")
 
     if args.command == "run":
         try:

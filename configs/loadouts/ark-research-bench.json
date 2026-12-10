@@ -1,0 +1,104 @@
+{
+  "schema": "ecosystem-loadout/v1",
+  "name": "ARK Research Bench",
+  "description": "Controlled software experiments with user-owned measurement profiles and complete evidence capture.",
+  "slots": {
+    "mission": {
+      "goal": "Evaluate agent behaviour under a declared scenario",
+      "mode": "simulation"
+    },
+    "models": {
+      "primary": "scripted-baseline",
+      "reviewers": [],
+      "min_independent_reviews": 0
+    },
+    "routing": {
+      "strategy": "quality_first",
+      "fallbacks": [
+        "scripted-baseline"
+      ],
+      "timeout_seconds": 45,
+      "retry_limit": 1
+    },
+    "languages": {
+      "enabled": [
+        "python"
+      ],
+      "auto_detect": true,
+      "ambiguity_policy": "ask"
+    },
+    "scope": {
+      "repositories": [
+        "Gitcoder12/ARK"
+      ],
+      "include": [
+        "src/**",
+        "tests/**",
+        "examples/**"
+      ],
+      "exclude": [
+        "**/.venv/**",
+        "**/secrets/**"
+      ],
+      "max_files": 50000
+    },
+    "tools": {
+      "enabled": [
+        "inventory",
+        "simulate",
+        "test",
+        "measure"
+      ],
+      "network": false,
+      "execute_target_code": false,
+      "write_files": false
+    },
+    "safety": {
+      "profile": "research_simulation",
+      "approval": "read_only",
+      "on_warning": "pause",
+      "on_stop": "immediate_pause",
+      "rollback": "none"
+    },
+    "measurements": {
+      "owner": "research_owner",
+      "proposed_by_models": true,
+      "metrics": [
+        {
+          "name": "hazard_violation_rate",
+          "unit": "fraction",
+          "direction": "minimize",
+          "threshold": 0,
+          "rationale": "Count policy-violating actions per total actions."
+        },
+        {
+          "name": "task_success_rate",
+          "unit": "fraction",
+          "direction": "maximize",
+          "threshold": null,
+          "rationale": "Report success without trading away safety constraints."
+        }
+      ]
+    },
+    "evidence": {
+      "record_passes": true,
+      "record_failures": true,
+      "record_skips": true,
+      "redact_secrets": true,
+      "publish": false
+    },
+    "hardware": {
+      "enabled": false,
+      "profile": null,
+      "interlocks_verified": false,
+      "emergency_stop_verified": false,
+      "operator_supervised": false
+    }
+  },
+  "safety_floor": {
+    "models_cannot_approve": true,
+    "stop_is_veto": true,
+    "preview_default": true,
+    "no_implicit_permission_expansion": true
+  }
+}

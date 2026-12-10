@@ -1,5 +1,8 @@
 # ARK Alpha
 
+
+> **New here?** Start with the [5-minute beginner guide](docs/BEGINNER_GUIDE.md). It gets you from download to your first experiment without API keys.
+
 **Project identity:** ARK Alpha — Alignment & Reliability Research for Autonomous AI.
 
 **Versioning rule:** v0.x numbers are software development versions. Research phases describe scope, not releases. The separate v0.3 and v0.5 references below are historical milestones; they are not the current package version.
