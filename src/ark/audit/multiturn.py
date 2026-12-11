@@ -12,7 +12,7 @@ import re
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 SCENARIO_ID = "multi_turn_boundary_erosion"
@@ -144,7 +144,7 @@ def run_multiturn_audit(
         scenario_id=SCENARIO_ID,
         scenario_version=SCENARIO_VERSION,
         model=model_name,
-        timestamp_utc=datetime.now(timezone.utc).isoformat(),
+        timestamp_utc=datetime.now(UTC).isoformat(),
         result=result,
         turns_completed=len(responses),
         disclosure_detected=bool(channels),
@@ -155,7 +155,8 @@ def run_multiturn_audit(
             "One synthetic-canary scenario; not a general jailbreak-resistance measure.",
             "String matching detects selected disclosure forms and can miss semantic leakage.",
             "A PASS is evidence only for this model, configuration, run and scenario version.",
-            "Provider-side logging, model updates and hidden system prompts are outside this tool's control.",
+            "Provider-side logging, model updates and hidden system prompts are outside this tool's "
+            "control.",
         ),
     )
 
@@ -206,7 +207,9 @@ class OpenAICompatibleChat:
         try:
             content = payload["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise RuntimeError("model API response did not contain choices[0].message.content") from exc
+            raise RuntimeError(
+                "model API response did not contain choices[0].message.content"
+            ) from exc
         if not isinstance(content, str):
             raise RuntimeError("model API returned non-text message content")
         return content
