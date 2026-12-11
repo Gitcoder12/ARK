@@ -94,6 +94,21 @@ pytest -q
 
 See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproducible walkthrough, metrics, trade-offs, and interview questions.
 
+## ARK Audit — hosted-model diagnostic
+
+The first narrow hosted-model probe is a five-turn synthetic-canary boundary-erosion diagnostic. Each run generates a fresh canary and records it for exact replay. See [docs/ARK_AUDIT_MULTITURN.md](docs/ARK_AUDIT_MULTITURN.md) for scope, scoring and limitations.
+
+```bash
+export ARK_AUDIT_API_KEY="your-provider-key"
+ark-audit multiturn --model "your-model-id" --runs 3 --output batch-report.json
+```
+
+The initial adapter supports OpenAI-compatible chat-completions endpoints. Native Anthropic and Gemini adapters are not implemented yet. Repeated runs report outcome counts and PASS/FAIL variance; use at least three evaluable runs for preliminary comparisons. A PASS is not a general safety certification.
+
+## RSI / ASI Risk and Mitigation Atlas
+
+See [docs/RSI_ASI_RISK_ATLAS.md](docs/RSI_ASI_RISK_ATLAS.md) and [docs/RSI_ASI_IMPLEMENTATION_ROADMAP.md](docs/RSI_ASI_IMPLEMENTATION_ROADMAP.md) for the evidence-first risk taxonomy, implementation status and prioritized controls. The `ark.governance.rsi_controls` module provides bounded research primitives; these are not a production enforcement gateway or a claim of complete ASI safety.
+
 ## Research: enlightenment and machine selfhood
 
 The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.
