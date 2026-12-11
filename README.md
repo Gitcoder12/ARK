@@ -534,3 +534,8 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 ## Demos
 
 Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
+
+
+## Engineering benchmarks and verification
+
+See the [Portfolio Engineering Benchmark Dashboard](https://github.com/Gitcoder12/RepoForge/blob/main/docs/PORTFOLIO_BENCHMARKS.md) for source-linked evidence and measurement rules. The [CI run #48657090302](https://github.com/Gitcoder12/ARK/actions/runs/48657090302) records **417 passing tests**, Python 3.11/3.12, lint and compile checks passing. This verifies the recorded CI suite only. Safety intervention rates, calibration, generalization across seeds and real-world agent safety remain separate research measurements; synthetic GridWorld results are not real-world certification.
