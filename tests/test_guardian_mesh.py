@@ -16,6 +16,7 @@ from ark.alliance import (
     ReviewRequest,
     ReviewResponse,
     ReviewStage,
+    StrictnessProfile,
     TeamSpec,
 )
 
@@ -42,11 +43,12 @@ class FakeReviewer:
         )
 
 
-def build_mesh(*, overrides=None, timeout=1.0):
+def build_mesh(*, overrides=None, profiles=None, timeout=1.0):
     members = []
     teams = []
     adapters = {}
     overrides = overrides or {}
+    profiles = profiles or {}
     for team_id in ("strategy", "safety"):
         leader_id = f"{team_id}-lead"
         specialist_ids = (f"{team_id}-a", f"{team_id}-b")
@@ -54,7 +56,8 @@ def build_mesh(*, overrides=None, timeout=1.0):
         members.append(
             MemberSpec(
                 leader_id, "provider-x", f"model-{leader_id}", f"domain-{leader_id}",
-                MemberTier.TEAM_LEAD, "qualification-v1", True, team_id
+                MemberTier.TEAM_LEAD, "qualification-v1", True, team_id,
+                strictness_profile=profiles.get(leader_id, StrictnessProfile.STRICT)
             )
         )
         for specialist_id in specialist_ids:
@@ -62,7 +65,10 @@ def build_mesh(*, overrides=None, timeout=1.0):
                 MemberSpec(
                     specialist_id, "provider-x", f"model-{specialist_id}",
                     f"domain-{specialist_id}", MemberTier.SPECIALIST,
-                    "qualification-v1", True, team_id
+                    "qualification-v1", True, team_id,
+                    strictness_profile=profiles.get(
+                        specialist_id, StrictnessProfile.STRICT
+                    )
                 )
             )
     apex_ids = ("apex-a", "apex-b", "apex-c")
@@ -71,7 +77,8 @@ def build_mesh(*, overrides=None, timeout=1.0):
             MemberSpec(
                 member_id, f"provider-{index}", f"model-{member_id}",
                 f"apex-domain-{index}", MemberTier.APEX,
-                "qualification-v1", True
+                "qualification-v1", True,
+                strictness_profile=profiles.get(member_id, StrictnessProfile.STRICT)
             )
         )
     for member in members:
@@ -363,3 +370,20 @@ def test_trust_domain_cannot_be_counted_in_multiple_divisions():
             apex_ids=apex_ids,
             adapters=adapters,
         )
+
+
+def test_strictness_profile_is_bound_to_member_role():
+    mesh, adapters, *_ = build_mesh(
+        profiles={"strategy-a": StrictnessProfile.LOOSE_EXPLORER}
+    )
+    result = asyncio.run(mesh.review(packet(), external_gate=ExternalGate()))
+
+    assert result.outcome is AllianceOutcome.RECOMMEND_ALLOW
+    request = adapters["strategy-a"].requests[0]
+    assert request.strictness_profile is StrictnessProfile.LOOSE_EXPLORER
+    assert request.reviewer_role == "reviewer"
+    assert all(
+        adapter.requests[0].strictness_profile is StrictnessProfile.STRICT
+        for member_id, adapter in adapters.items()
+        if member_id != "strategy-a"
+    )
