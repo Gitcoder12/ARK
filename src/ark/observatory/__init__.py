@@ -5,7 +5,7 @@ coverage and unresolved questions. These catalogs are descriptive research
 infrastructure; they do not change runtime policy or claim to solve listed risks.
 """
 
-from ark.observatory.catalog import (
+from ark.observatory.catalog import (  # noqa: I001 - stable public re-export surface
     MITIGATIONS,
     RESEARCHERS,
     RISKS,
