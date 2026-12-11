@@ -6,9 +6,11 @@ from ark.alliance.early_warning import (
     EarlyWarningReport,
     EvidenceLevel,
     ModelEvaluationSnapshot,
+    ModelWatchlistEntry,
     StrictnessProfile,
     WarningState,
     assess_early_warning,
+    build_model_watchlist,
 )
 
 from ark.alliance.protocol import (
@@ -34,9 +36,11 @@ __all__ = [
     "EarlyWarningReport",
     "EvidenceLevel",
     "ModelEvaluationSnapshot",
-    "StrictnessProfile",
+    "ModelWatchlistEntry",
+  "StrictnessProfile",
     "WarningState",
     "assess_early_warning",
+    "build_model_watchlist",
     "AllianceOutcome",
     "AllianceReport",
     "Assessment",
