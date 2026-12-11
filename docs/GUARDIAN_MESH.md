@@ -41,6 +41,8 @@ A model joins the live council only after ARK measures:
 
 ## Hierarchical divisions
 
+The six proposed specialist teams are recorded in [configs/guardian_mesh_teams.json](../configs/guardian_mesh_teams.json): Strategy and Planning, Research and Evidence, Alignment and Values, Safety and Policy, ANBU Independent Red Team, and Minority Sentinel and Verification. This is a role blueprint; live provider staffing is disabled until individual models qualify.
+
 1. **Apex Council:** frontier models provide independent strategic critiques. They have no direct execution authority.
 2. **Specialist teams:** planning, research/evidence, values/constitution, safety/policy and recovery review a proposal from separate perspectives.
 3. **ANBU / independent red team:** challenges proposals and the review protocol using synthetic, permission-bounded scenarios. It does not attack real systems.
