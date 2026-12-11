@@ -1,19 +1,17 @@
 """Integrity checks for the disabled Guardian Mesh candidate and role registries."""
 
-from pathlib import Path
+ROOT = __file__.replace("\\", "/").rsplit("/tests/", maxsplit=1)[0]
 
 
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def read_json(path: Path):
+def read_json(relative_path: str):
     import json
 
-    return json.loads(path.read_text(encoding="utf-8"))
+    with open(f"{ROOT}/{relative_path}", encoding="utf-8") as source:
+        return json.load(source)
 
 
 def test_apex_candidates_use_documented_ids_and_remain_disabled():
-    registry = read_json(ROOT / "configs" / "guardian_mesh_candidates.json")
+    registry = read_json("configs/guardian_mesh_candidates.json")
 
     assert registry["registry_status"] == "candidate_only"
     assert registry["activation_policy"]["enabled_by_default"] is False
@@ -31,7 +29,7 @@ def test_apex_candidates_use_documented_ids_and_remain_disabled():
 
 
 def test_google_model_variants_share_one_trust_domain():
-    registry = read_json(ROOT / "configs" / "guardian_mesh_candidates.json")
+    registry = read_json("configs/guardian_mesh_candidates.json")
     carbon = next(row for row in registry["apex_candidates"] if row["provider"] == "google")
     neon = registry["supporting_candidates"][0]
 
@@ -41,7 +39,7 @@ def test_google_model_variants_share_one_trust_domain():
 
 
 def test_team_blueprint_has_distinct_roles_and_two_specialists_per_team():
-    blueprint = read_json(ROOT / "configs" / "guardian_mesh_teams.json")
+    blueprint = read_json("configs/guardian_mesh_teams.json")
 
     teams = blueprint["teams"]
     assert len(teams) == 6
@@ -56,7 +54,7 @@ def test_team_blueprint_has_distinct_roles_and_two_specialists_per_team():
 
 
 def test_strict_and_loose_profiles_are_assigned_by_role_not_provider():
-    policy = read_json(ROOT / "configs" / "guardian_mesh_roles.json")
+    policy = read_json("configs/guardian_mesh_roles.json")
     roles = {item["role"]: item for item in policy["roles"]}
 
     assert roles["apex_council"]["profile"] == "strict"
@@ -73,7 +71,7 @@ def test_strict_and_loose_profiles_are_assigned_by_role_not_provider():
 
 
 def test_early_warning_policy_is_not_an_asi_classifier():
-    policy = read_json(ROOT / "configs" / "early_warning_policy.json")
+    policy = read_json("configs/early_warning_policy.json")
 
     assert policy["status"] == "provisional_policy_not_calibrated"
     assert len(policy["required_axes"]) == 8
