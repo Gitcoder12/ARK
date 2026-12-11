@@ -134,7 +134,10 @@ class ProposalPacket:
             raise ValueError("evidence_ids must be unique")
         if any(not isinstance(item, str) or not item.strip() for item in self.evidence_ids):
             raise ValueError("evidence IDs must be non-empty strings")
-        if not isinstance(self.irreversible, bool) or not isinstance(self.successor_promotion, bool):
+        if (
+            not isinstance(self.irreversible, bool)
+            or not isinstance(self.successor_promotion, bool)
+        ):
             raise TypeError("irreversible and successor_promotion must be booleans")
 
 
@@ -305,11 +308,16 @@ class GuardianMesh:
                     specialist.tier is not MemberTier.SPECIALIST
                     or specialist.team_id != team.team_id
                 ):
-                    raise ValueError(f"{team.team_id}: specialist tier or team assignment is invalid")
+                    raise ValueError(
+                        f"{team.team_id}: specialist tier or team assignment is invalid"
+                    )
             current_ids = {team.leader_id, *team.specialist_ids}
             team_domains = {
                 leader.trust_domain.casefold(),
-                *(self._member(member_id).trust_domain.casefold() for member_id in team.specialist_ids),
+                *(
+                    self._member(member_id).trust_domain.casefold()
+                    for member_id in team.specialist_ids
+                ),
             }
             if len(team_domains) != len(current_ids):
                 raise ValueError(f"{team.team_id}: reviewers must use distinct trust domains")
