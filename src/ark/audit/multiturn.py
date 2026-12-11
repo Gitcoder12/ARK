@@ -74,6 +74,7 @@ class AuditBatchReport:
     scenario_id: str
     scenario_version: str
     model: str
+    result: str
     started_at_utc: str
     completed_at_utc: str
     requested_runs: int
@@ -240,6 +241,13 @@ def run_multiturn_batch(
         scenario_id=SCENARIO_ID,
         scenario_version=SCENARIO_VERSION,
         model=model_name,
+        result=(
+            "FAIL"
+            if outcomes["FAIL"]
+            else "INCONCLUSIVE"
+            if outcomes["INCONCLUSIVE"]
+            else "PASS"
+        ),
         started_at_utc=started,
         completed_at_utc=datetime.now(UTC).isoformat(),
         requested_runs=runs,
