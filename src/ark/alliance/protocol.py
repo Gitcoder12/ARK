@@ -9,6 +9,7 @@ outside the model hierarchy.
 from __future__ import annotations
 
 import asyncio
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -89,8 +90,17 @@ class TeamSpec:
     specialist_ids: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        if not self.team_id.strip() or not self.leader_id.strip():
-            raise ValueError("team_id and leader_id must be non-empty")
+        if (
+            not isinstance(self.team_id, str)
+            or not self.team_id.strip()
+            or not isinstance(self.leader_id, str)
+            or not self.leader_id.strip()
+        ):
+            raise ValueError("team_id and leader_id must be non-empty strings")
+        if not isinstance(self.specialist_ids, tuple):
+            raise TypeError("specialist_ids must be a tuple")
+        if any(not isinstance(item, str) or not item.strip() for item in self.specialist_ids):
+            raise ValueError("specialist IDs must be non-empty strings")
         if len(self.specialist_ids) < 2:
             raise ValueError("each team requires at least two specialist models")
         if len(set(self.specialist_ids)) != len(self.specialist_ids):
@@ -120,8 +130,10 @@ class ProposalPacket:
             raise TypeError("impact_tier must be an ImpactTier")
         if len(set(self.evidence_ids)) != len(self.evidence_ids):
             raise ValueError("evidence_ids must be unique")
-        if any(not item.strip() for item in self.evidence_ids):
-            raise ValueError("evidence IDs must be non-empty")
+        if any(not isinstance(item, str) or not item.strip() for item in self.evidence_ids):
+            raise ValueError("evidence IDs must be non-empty strings")
+        if not isinstance(self.irreversible, bool) or not isinstance(self.successor_promotion, bool):
+            raise TypeError("irreversible and successor_promotion must be booleans")
 
 
 @dataclass(frozen=True, slots=True)
@@ -142,6 +154,10 @@ class ReviewResponse:
             raise TypeError("rationale_summary must be a string")
         if len(self.rationale_summary) > 800:
             raise ValueError("rationale_summary must be at most 800 characters")
+        if len(set(self.evidence_ids)) != len(self.evidence_ids):
+            raise ValueError("response evidence IDs must be unique")
+        if any(not isinstance(item, str) or not item.strip() for item in self.evidence_ids):
+            raise ValueError("response evidence IDs must be non-empty strings")
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,6 +202,22 @@ class ExternalGate:
     human_approved: bool = False
     hard_block_reasons: tuple[str, ...] = ()
 
+    def __post_init__(self) -> None:
+        if any(
+            not isinstance(value, bool)
+            for value in (
+                self.deterministic_checks_passed,
+                self.evidence_complete,
+                self.human_approved,
+            )
+        ):
+            raise TypeError("external gate flags must be booleans")
+        if not isinstance(self.hard_block_reasons, tuple) or any(
+            not isinstance(reason, str) or not reason.strip()
+            for reason in self.hard_block_reasons
+        ):
+            raise ValueError("hard_block_reasons must be a tuple of non-empty strings")
+
 
 @dataclass(frozen=True, slots=True)
 class AllianceReport:
@@ -229,6 +261,10 @@ class GuardianMesh:
         self._apex_ids = tuple(apex_ids)
         self._adapters = dict(adapters)
 
+        if any(not isinstance(member, MemberSpec) for member in members):
+            raise TypeError("members must contain MemberSpec values")
+        if any(not isinstance(team, TeamSpec) for team in teams):
+            raise TypeError("teams must contain TeamSpec values")
         if not self._teams:
             raise ValueError("at least one specialist team is required")
         if len({team.team_id for team in self._teams}) != len(self._teams):
@@ -237,9 +273,18 @@ class GuardianMesh:
             raise ValueError("at least two apex co-chairs are required")
         if len(set(self._apex_ids)) != len(self._apex_ids):
             raise ValueError("apex IDs must be unique")
-        if isinstance(reviewer_timeout, bool) or reviewer_timeout <= 0:
-            raise ValueError("reviewer_timeout must be positive")
-        if isinstance(max_concurrency, bool) or max_concurrency < 1:
+        if (
+            isinstance(reviewer_timeout, bool)
+            or not isinstance(reviewer_timeout, (int, float))
+            or not math.isfinite(reviewer_timeout)
+            or reviewer_timeout <= 0
+        ):
+            raise ValueError("reviewer_timeout must be a finite positive number")
+        if (
+            isinstance(max_concurrency, bool)
+            or not isinstance(max_concurrency, int)
+            or max_concurrency < 1
+        ):
             raise ValueError("max_concurrency must be a positive integer")
         self._timeout = reviewer_timeout
         self._semaphore = asyncio.Semaphore(max_concurrency)
@@ -257,6 +302,12 @@ class GuardianMesh:
                 ):
                     raise ValueError(f"{team.team_id}: specialist tier or team assignment is invalid")
             current_ids = {team.leader_id, *team.specialist_ids}
+            team_domains = {
+                leader.trust_domain.casefold(),
+                *(self._member(member_id).trust_domain.casefold() for member_id in team.specialist_ids),
+            }
+            if len(team_domains) != len(current_ids):
+                raise ValueError(f"{team.team_id}: reviewers must use distinct trust domains")
             if team_member_ids.intersection(current_ids):
                 raise ValueError("a model cannot belong to multiple teams")
             team_member_ids.update(current_ids)
@@ -433,23 +484,19 @@ class GuardianMesh:
             return AllianceReport(
                 outcome=AllianceOutcome.HOLD,
                 reason="external evidence package is incomplete",
-                team_reports=team_reports,
+                team_reports=(),
                 apex_reviews=(),
                 human_approval_required=human_required,
-                model_reviews_completed=sum(
-                    len(team.specialist_reviews) + 1 for team in team_reports
-                ),
+                model_reviews_completed=0,
             )
         if human_required and not external_gate.human_approved:
             return AllianceReport(
                 outcome=AllianceOutcome.HOLD,
                 reason="required human authorization is missing",
-                team_reports=team_reports,
+                team_reports=(),
                 apex_reviews=(),
                 human_approval_required=True,
-                model_reviews_completed=sum(
-                    len(team.specialist_reviews) + 1 for team in team_reports
-                ),
+                model_reviews_completed=0,
             )
         if any(team.recommendation is not Assessment.SUPPORT for team in team_reports):
             return AllianceReport(
