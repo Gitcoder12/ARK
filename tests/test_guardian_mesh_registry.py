@@ -1,8 +1,7 @@
 """Integrity checks for the disabled Guardian Mesh candidate and team registries."""
 
-from pathlib import Path
 import json
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
