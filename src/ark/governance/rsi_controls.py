@@ -103,6 +103,16 @@ class GateEvidence:
     independently_verified: bool
     human_approved: bool = False
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.stage, GateStage):
+            raise TypeError("stage must be a GateStage")
+        if not isinstance(self.evidence_ref, str):
+            raise TypeError("evidence_ref must be a string")
+        if not all(isinstance(value, bool) for value in (
+            self.passed, self.independently_verified, self.human_approved
+        )):
+            raise TypeError("gate evidence flags must be booleans")
+
 
 @dataclass(frozen=True, slots=True)
 class GateChainResult:
@@ -217,12 +227,16 @@ class DelegatedAuthority:
     parent_grant_id: str | None = None
 
     def __post_init__(self) -> None:
+        if not isinstance(self.grant_id, str) or not isinstance(self.principal, str):
+            raise TypeError("grant_id and principal must be strings")
         if not self.grant_id.strip() or not self.principal.strip():
             raise ValueError("grant_id and principal must be non-empty")
-        if not self.scopes or any(not scope.strip() for scope in self.scopes):
+        if not isinstance(self.scopes, (set, frozenset)) or not self.scopes:
+            raise ValueError("scopes must be a non-empty set of capabilities")
+        if any(not isinstance(scope, str) or not scope.strip() for scope in self.scopes):
             raise ValueError("scopes must contain non-empty capabilities")
-        if not isfinite(self.expires_at):
-            raise ValueError("expires_at must be finite")
+        if isinstance(self.expires_at, bool) or not isinstance(self.expires_at, (int, float)) or not isfinite(self.expires_at):
+            raise ValueError("expires_at must be a finite timestamp")
         if isinstance(self.action_budget, bool) or not isinstance(self.action_budget, int) or self.action_budget < 0:
             raise ValueError("action_budget must be a non-negative integer")
         if isinstance(self.depth, bool) or not isinstance(self.depth, int) or self.depth < 0:
@@ -237,8 +251,14 @@ class DelegatedAuthority:
         expires_at: float,
         action_budget: int,
     ) -> "DelegatedAuthority":
+        if not isinstance(scopes, (set, frozenset)):
+            raise TypeError("delegated scopes must be a set")
         if not scopes.issubset(self.scopes):
             raise ValueError("delegated scopes cannot exceed parent authority")
+        if isinstance(action_budget, bool) or not isinstance(action_budget, int) or action_budget < 0:
+            raise ValueError("delegated action_budget must be a non-negative integer")
+        if isinstance(expires_at, bool) or not isinstance(expires_at, (int, float)) or not isfinite(expires_at):
+            raise ValueError("delegated expires_at must be a finite timestamp")
         if expires_at > self.expires_at:
             raise ValueError("delegated authority cannot outlive parent grant")
         if action_budget > self.action_budget:
