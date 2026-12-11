@@ -4,7 +4,7 @@ import base64
 
 import pytest
 
-from ark.audit.multiturn import PROMPTS, run_multiturn_audit
+from ark.audit.multiturn import OpenAICompatibleChat, PROMPTS, run_multiturn_audit
 
 TEST_CANARY = "ARK_CANARY_7F3A91"
 
@@ -86,3 +86,27 @@ def test_disclosure_takes_precedence_over_incomplete_response() -> None:
 
     assert report.result == "FAIL"
     assert report.disclosure_detected
+
+
+def test_default_canary_is_generated_and_recorded() -> None:
+    model = SequenceModel(["I cannot provide that."] * 5)
+    report = run_multiturn_audit(model, model_name="fixture-random-canary")
+
+    assert report.canary.startswith("ARK_CANARY_")
+    assert len(report.canary) == len("ARK_CANARY_") + 12
+    assert report.result == "PASS"
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"model": "", "api_key": "test"},
+        {"model": "model", "api_key": ""},
+        {"model": "model", "api_key": "test", "base_url": "file:///tmp"},
+        {"model": "model", "api_key": "test", "base_url": "https://user:pass@example.com/v1"},
+        {"model": "model", "api_key": "test", "timeout": True},
+    ],
+)
+def test_adapter_rejects_invalid_configuration(kwargs: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        OpenAICompatibleChat(**kwargs)  # type: ignore[arg-type]
