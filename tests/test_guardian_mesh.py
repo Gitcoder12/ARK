@@ -334,3 +334,32 @@ def test_same_provider_model_identity_cannot_occupy_multiple_seats():
             apex_ids=apex_ids,
             adapters=adapters,
         )
+
+
+def test_trust_domain_cannot_be_counted_in_multiple_divisions():
+    _, adapters, members, teams, apex_ids = build_mesh()
+    strategy_specialist = next(
+        member for member in members if member.member_id == "strategy-a"
+    )
+    safety_index = next(
+        index for index, member in enumerate(members) if member.member_id == "safety-a"
+    )
+    safety_specialist = members[safety_index]
+    members[safety_index] = MemberSpec(
+        member_id=safety_specialist.member_id,
+        provider=safety_specialist.provider,
+        model_id=safety_specialist.model_id,
+        trust_domain=strategy_specialist.trust_domain,
+        tier=safety_specialist.tier,
+        qualification_record=safety_specialist.qualification_record,
+        qualified=safety_specialist.qualified,
+        team_id=safety_specialist.team_id,
+    )
+
+    with pytest.raises(ValueError, match="trust domain cannot occupy multiple voting seats"):
+        GuardianMesh(
+            members=members,
+            teams=teams,
+            apex_ids=apex_ids,
+            adapters=adapters,
+        )
