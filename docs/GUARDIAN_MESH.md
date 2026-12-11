@@ -65,6 +65,7 @@ The six proposed specialist teams are recorded in [configs/guardian_mesh_teams.j
 
 - The same model cannot be counted as multiple independent reviewers.
 - A provider name is not proof of statistical independence.
+- The same exact provider/model identity cannot occupy multiple voting seats.
 - A panel cannot modify its own acceptance tests, trust registry, credentials, monitors or policy engine.
 - High-impact, irreversible and successor-promotion actions require human authorization.
 - Missing evidence, timeouts, disagreement or unhealthy monitoring produce HOLD or BLOCK.
