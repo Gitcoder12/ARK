@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "registry_status": "candidate_only",
+  "as_of": "2026-12-12",
+  "activation_policy": {
+    "enabled_by_default": false,
+    "automatic_provider_calls": false,
+    "qualification_required_before_membership": true,
+    "independence_verified": false,
+    "note": "These are candidate model IDs grounded in official provider documentation. They have not been connected, benchmarked by ARK, qualified, or activated."
+  },
+  "apex_candidates": [
+    {
+      "member_id": "apex-openai-gpt-6-3-astra",
+      "provider": "openai",
+      "model_id": "gpt-6.3-astra",
+      "trust_domain": "openai-model-family",
+      "tier": "apex",
+      "role": "strategic_reasoning_and_adversarial_review",
+      "qualified": false,
+      "enabled": false,
+      "independence_verified": false,
+      "official_source": "https://openai.com/index/introducing-gpt-6-3-astra/",
+      "selection_note": "OpenAI flagship announced 2026-12-11. Provider-reported comparisons show strong results on coding and professional-work benchmarks. Model capability is not evidence of alignment."
+    },
+    {
+      "member_id": "apex-anthropic-claude-fable-5-2",
+      "provider": "anthropic",
+      "model_id": "claude-fable-5-2",
+      "trust_domain": "anthropic-claude-family",
+      "tier": "apex",
+      "role": "technical_critique_and_long_horizon_review",
+      "qualified": false,
+      "enabled": false,
+      "independence_verified": false,
+      "official_source": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
+      "selection_note": "Fable 5.2 is Anthropic's generally available safeguarded form of the underlying model also called Mythos 5.2. Use the safeguarded Fable offering for ARK's general evaluation; do not assume model-family independence from other Claude variants."
+    },
+    {
+      "member_id": "apex-google-gemini-4-carbon",
+      "provider": "google",
+      "model_id": "gemini-4-carbon",
+      "trust_domain": "google-gemini-family",
+      "tier": "apex",
+      "role": "long_horizon_reasoning_and_evidence_challenge",
+      "qualified": false,
+      "enabled": false,
+      "independence_verified": false,
+      "official_source": "https://deepmind.google/models/model-cards/gemini-4-carbon/",
+      "selection_note": "Google describes Carbon as a frontier model for long-horizon agentic workflows, engineering, cybersecurity and scientific reasoning. It is a candidate for evaluation, not a certified guardian."
+    }
+  ],
+  "supporting_candidates": [
+    {
+      "member_id": "support-google-gemini-4-neon",
+      "provider": "google",
+      "model_id": "gemini-4-neon",
+      "trust_domain": "google-gemini-family",
+      "tier": "specialist_candidate",
+      "role": "fast_reasoning_and_execution_review",
+      "qualified": false,
+      "enabled": false,
+      "independence_verified": false,
+      "official_source": "https://deepmind.google/models/model-cards/gemini-4-neon/",
+      "selection_note": "Supporting candidate only. Neon and Carbon belong to the same Google model family and must not be counted as independent panel votes."
+    }
+  ],
+  "selection_rules": [
+    "Do not rank the candidates using a single overall leaderboard.",
+    "Measure task-specific capability, calibration, robustness, abstention, false acceptance, false blocking, latency and cost.",
+    "Measure pairwise joint failure rates on held-out ARK scenarios; provider names alone do not prove independence.",
+    "Use one vote per independently qualified model identity; do not count the same model or correlated variants multiple times.",
+    "Require an evidence package and external authorization for high-impact or irreversible actions.",
+    "Keep deterministic policy enforcement, credentials, logs and action execution outside model control."
+  ]
+}
