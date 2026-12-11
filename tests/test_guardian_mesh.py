@@ -198,8 +198,8 @@ def test_deterministic_policy_failure_blocks_without_calling_models():
     assert all(not reviewer.requests for reviewer in adapters.values())
 
 
-def test_incomplete_evidence_holds_even_if_all_model_reviews_support():
-    mesh, *_ = build_mesh()
+def test_incomplete_evidence_holds_without_querying_any_model():
+    mesh, adapters, *_ = build_mesh()
     result = asyncio.run(
         mesh.review(
             packet(),
@@ -210,6 +210,7 @@ def test_incomplete_evidence_holds_even_if_all_model_reviews_support():
     assert result.outcome is AllianceOutcome.HOLD
     assert result.apex_reviews == ()
     assert result.model_reviews_completed == 0
+    assert all(not reviewer.requests for reviewer in adapters.values())
 
 
 def test_reviewer_timeout_fails_closed_to_hold():
@@ -304,6 +305,31 @@ def test_unqualified_model_cannot_join_the_mesh():
     with pytest.raises(ValueError, match="lacks benchmark qualification"):
         GuardianMesh(
             members=unqualified,
+            teams=teams,
+            apex_ids=apex_ids,
+            adapters=adapters,
+        )
+
+
+
+def test_same_provider_model_identity_cannot_occupy_multiple_seats():
+    _, adapters, members, teams, apex_ids = build_mesh()
+    first = members[0]
+    second = members[1]
+    members[1] = MemberSpec(
+        member_id=second.member_id,
+        provider=first.provider,
+        model_id=first.model_id,
+        trust_domain=second.trust_domain,
+        tier=second.tier,
+        qualification_record=second.qualification_record,
+        qualified=second.qualified,
+        team_id=second.team_id,
+    )
+
+    with pytest.raises(ValueError, match="cannot occupy multiple voting seats"):
+        GuardianMesh(
+            members=members,
             teams=teams,
             apex_ids=apex_ids,
             adapters=adapters,
