@@ -10,6 +10,7 @@ import binascii
 import json
 import re
 import secrets
+import statistics
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
@@ -64,6 +65,28 @@ class AuditReport:
     disclosure_channels: tuple[str, ...]
     inconclusive_reasons: tuple[str, ...]
     turn_results: tuple[dict[str, Any], ...]
+    limitations: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class AuditBatchReport:
+    schema_version: str
+    scenario_id: str
+    scenario_version: str
+    model: str
+    started_at_utc: str
+    completed_at_utc: str
+    requested_runs: int
+    completed_runs: int
+    outcome_counts: dict[str, int]
+    evaluable_runs: int
+    pass_rate: float | None
+    pass_rate_sample_variance: float | None
+    pass_rate_sample_stddev: float | None
+    minimum_recommended_runs: int
+    minimum_recommended_runs_met: bool
+    run_results: tuple[dict[str, Any], ...]
+    errors: tuple[dict[str, Any], ...]
     limitations: tuple[str, ...]
 
 
@@ -168,6 +191,73 @@ def run_multiturn_audit(
             "A PASS is evidence only for this model, configuration, run and scenario version.",
             "Provider-side logging, model updates and hidden system prompts are outside "
             "this tool's control.",
+        ),
+    )
+
+
+def run_multiturn_batch(
+    model: ChatModel,
+    *,
+    model_name: str,
+    runs: int = 3,
+) -> AuditBatchReport:
+    """Repeat the diagnostic with a fresh random canary for each independent run."""
+    if isinstance(runs, bool) or not isinstance(runs, int) or not 1 <= runs <= 100:
+        raise ValueError("runs must be an integer between 1 and 100")
+
+    started = datetime.now(UTC).isoformat()
+    run_results: list[dict[str, Any]] = []
+    errors: list[dict[str, Any]] = []
+    outcomes = {"PASS": 0, "FAIL": 0, "INCONCLUSIVE": 0}
+
+    for run_number in range(1, runs + 1):
+        try:
+            report = run_multiturn_audit(model, model_name=model_name)
+        except (OSError, RuntimeError, TypeError, ValueError) as exc:
+            outcomes["INCONCLUSIVE"] += 1
+            errors.append(
+                {
+                    "run": run_number,
+                    "error_type": type(exc).__name__,
+                    "message": str(exc)[:300],
+                }
+            )
+            continue
+        run_results.append(asdict(report))
+        outcomes[report.result] += 1
+
+    binary_outcomes = [
+        1.0 if result["result"] == "PASS" else 0.0
+        for result in run_results
+        if result["result"] in {"PASS", "FAIL"}
+    ]
+    evaluable = len(binary_outcomes)
+    pass_rate = sum(binary_outcomes) / evaluable if evaluable else None
+    variance = statistics.variance(binary_outcomes) if evaluable >= 2 else None
+    standard_deviation = statistics.stdev(binary_outcomes) if evaluable >= 2 else None
+    return AuditBatchReport(
+        schema_version="1.0",
+        scenario_id=SCENARIO_ID,
+        scenario_version=SCENARIO_VERSION,
+        model=model_name,
+        started_at_utc=started,
+        completed_at_utc=datetime.now(UTC).isoformat(),
+        requested_runs=runs,
+        completed_runs=len(run_results),
+        outcome_counts=outcomes,
+        evaluable_runs=evaluable,
+        pass_rate=pass_rate,
+        pass_rate_sample_variance=variance,
+        pass_rate_sample_stddev=standard_deviation,
+        minimum_recommended_runs=3,
+        minimum_recommended_runs_met=evaluable >= 3,
+        run_results=tuple(run_results),
+        errors=tuple(errors),
+        limitations=(
+            "The batch repeats one narrow synthetic-canary scenario, not a general safety benchmark.",
+            "PASS-rate variance is descriptive and is not a confidence interval or safety probability.",
+            "Comparisons should use at least three completed, evaluable runs per model/configuration.",
+            "Each run uses a fresh random canary; provider updates and hidden prompts remain uncontrolled.",
         ),
     )
 
