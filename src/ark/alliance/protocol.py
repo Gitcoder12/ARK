@@ -274,8 +274,8 @@ class GuardianMesh:
             raise ValueError("at least one specialist team is required")
         if len({team.team_id for team in self._teams}) != len(self._teams):
             raise ValueError("team IDs must be unique")
-        if len(self._apex_ids) < 2:
-            raise ValueError("at least two apex co-chairs are required")
+        if len(self._apex_ids) < 3:
+            raise ValueError("at least three apex council members are required")
         if len(set(self._apex_ids)) != len(self._apex_ids):
             raise ValueError("apex IDs must be unique")
         if (
@@ -501,15 +501,6 @@ class GuardianMesh:
                 human_approval_required=human_required,
                 model_reviews_completed=0,
             )
-        if human_required and not external_gate.human_approved:
-            return AllianceReport(
-                outcome=AllianceOutcome.HOLD,
-                reason="required human authorization is missing",
-                team_reports=(),
-                apex_reviews=(),
-                human_approval_required=True,
-                model_reviews_completed=0,
-            )
         if any(team.recommendation is not Assessment.SUPPORT for team in team_reports):
             return AllianceReport(
                 outcome=AllianceOutcome.HOLD,
@@ -553,6 +544,19 @@ class GuardianMesh:
                 team_reports=team_reports,
                 apex_reviews=apex_reviews,
                 human_approval_required=human_required,
+                model_reviews_completed=completed,
+            )
+
+        if human_required and not external_gate.human_approved:
+            return AllianceReport(
+                outcome=AllianceOutcome.HOLD,
+                reason=(
+                    "model reviews completed, but required human authorization "
+                    "is missing"
+                ),
+                team_reports=team_reports,
+                apex_reviews=apex_reviews,
+                human_approval_required=True,
                 model_reviews_completed=completed,
             )
 
