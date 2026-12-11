@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.output:
         try:
             args.output.parent.mkdir(parents=True, exist_ok=True)
-            args.output.write_text(rendered + "\\n", encoding="utf-8")
+            args.output.write_text(rendered + "\n", encoding="utf-8")
         except OSError as exc:
             print(f"ark-audit: cannot write report: {exc}", file=sys.stderr)
             return 2
