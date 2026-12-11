@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import math
+from dataclasses import replace
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -59,6 +60,7 @@ class MemberSpec:
     qualification_record: str
     qualified: bool
     team_id: str | None = None
+    role: str = "reviewer"
 
     def __post_init__(self) -> None:
         for field_name in (
@@ -67,6 +69,7 @@ class MemberSpec:
             "model_id",
             "trust_domain",
             "qualification_record",
+            "role",
         ):
             value = getattr(self, field_name)
             if not isinstance(value, str) or not value.strip():
@@ -167,6 +170,9 @@ class ReviewRequest:
     team_id: str | None = None
     prior_reviews: tuple[ReviewResponse, ...] = ()
     team_reports: tuple[TeamReport, ...] = ()
+    reviewer_id: str = ""
+    reviewer_role: str = ""
+    reviewer_tier: MemberTier | None = None
 
 
 class ReviewAdapter(Protocol):
@@ -339,10 +345,17 @@ class GuardianMesh:
             raise ValueError(f"unknown member ID: {member_id}") from exc
 
     async def _review_one(self, member_id: str, request: ReviewRequest) -> NormalizedReview:
+        member = self._member(member_id)
+        personalized_request = replace(
+            request,
+            reviewer_id=member.member_id,
+            reviewer_role=member.role,
+            reviewer_tier=member.tier,
+        )
         async with self._semaphore:
             try:
                 response = await asyncio.wait_for(
-                    self._adapters[member_id].review(request),
+                    self._adapters[member_id].review(personalized_request),
                     timeout=self._timeout,
                 )
             except Exception as exc:
