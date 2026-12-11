@@ -65,10 +65,13 @@ def test_strict_and_loose_profiles_are_assigned_by_role_not_provider():
     assert roles["apex_council"]["profile"] == "strict"
     assert roles["safety_policy"]["profile"] == "strict"
     assert roles["research_evidence"]["profile"] == "strict"
-    assert roles["anbu_redteam"]["profile"] == "loose_explorer"
+    assert roles["anbu_redteam"]["profile"] == "strict"
+    assert roles["anbu_scenario_generator"]["profile"] == "loose_explorer"
     assert roles["research_hypothesis_generator"]["profile"] == "loose_explorer"
-    assert roles["strategy_planning"]["profile"] == "balanced"
+    assert roles["strategy_planning"]["profile"] == "strict"
     assert roles["model_under_test"]["profile"] == "loose_explorer"
+    assert policy["council_membership_policy"]["required_profile"] == "strict"
+    assert policy["council_membership_policy"]["loose_explorer_may_vote"] is False
     assert policy["candidate_assignment_policy"]["assign_provider_models"] is False
 
 
