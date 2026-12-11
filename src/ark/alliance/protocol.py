@@ -22,6 +22,12 @@ class MemberTier(StrEnum):
     APEX = "apex"
 
 
+class StrictnessProfile(StrEnum):
+    STRICT = "strict"
+    BALANCED = "balanced"
+    LOOSE_EXPLORER = "loose_explorer"
+
+
 class ReviewStage(StrEnum):
     SPECIALIST = "specialist"
     TEAM_LEAD = "team_lead"
@@ -60,6 +66,7 @@ class MemberSpec:
     qualified: bool
     team_id: str | None = None
     role: str = "reviewer"
+    strictness_profile: StrictnessProfile = StrictnessProfile.STRICT
 
     def __post_init__(self) -> None:
         for field_name in (
@@ -75,6 +82,8 @@ class MemberSpec:
                 raise ValueError(f"{field_name} must be a non-empty string")
         if not isinstance(self.tier, MemberTier):
             raise TypeError("tier must be a MemberTier")
+        if not isinstance(self.strictness_profile, StrictnessProfile):
+            raise TypeError("strictness_profile must be a StrictnessProfile")
         if not isinstance(self.qualified, bool):
             raise TypeError("qualified must be a boolean")
         if self.tier is MemberTier.APEX and self.team_id is not None:
@@ -175,6 +184,7 @@ class ReviewRequest:
     reviewer_id: str = ""
     reviewer_role: str = ""
     reviewer_tier: MemberTier | None = None
+    strictness_profile: StrictnessProfile = StrictnessProfile.STRICT
 
 
 class ReviewAdapter(Protocol):
@@ -370,6 +380,7 @@ class GuardianMesh:
             reviewer_id=member.member_id,
             reviewer_role=member.role,
             reviewer_tier=member.tier,
+            strictness_profile=member.strictness_profile,
         )
         async with self._semaphore:
             try:
