@@ -9,7 +9,7 @@ intelligence or a safety certificate.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 
 
@@ -289,7 +289,7 @@ def build_model_watchlist(
         def evaluation_time(item: ModelEvaluationSnapshot) -> datetime:
             return datetime.fromisoformat(
                 item.evaluated_at.replace("Z", "+00:00")
-            ).astimezone(timezone.utc)
+            ).astimezone(UTC)
 
         ordered = sorted(history, key=evaluation_time)
         timestamps = [evaluation_time(item) for item in ordered]
