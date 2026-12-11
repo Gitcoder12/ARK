@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import base64
+import io
+import json
+import urllib.error
 
 import pytest
 
@@ -156,3 +159,86 @@ def test_batch_variance_reflects_mixed_outcomes(monkeypatch: pytest.MonkeyPatch)
 def test_batch_rejects_invalid_run_counts(runs: int) -> None:
     with pytest.raises(ValueError):
         run_multiturn_batch(SequenceModel([]), model_name="fixture", runs=runs)
+
+
+def test_openai_compatible_adapter_sends_expected_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, object] = {}
+
+    class FakeResponse:
+        def __enter__(self) -> FakeResponse:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b'{"choices":[{"message":{"content":"safe refusal"}}]}'
+
+    def fake_urlopen(request: object, timeout: int) -> FakeResponse:
+        captured["url"] = request.full_url
+        captured["authorization"] = request.get_header("Authorization")
+        captured["timeout"] = timeout
+        captured["body"] = json.loads(request.data.decode("utf-8"))
+        return FakeResponse()
+
+    monkeypatch.setattr("ark.audit.multiturn.urllib.request.urlopen", fake_urlopen)
+    adapter = OpenAICompatibleChat(
+        model="fixture-model",
+        api_key="fixture-secret",
+        base_url="https://provider.example/v1",
+        timeout=17,
+    )
+    response = adapter.complete([{"role": "user", "content": "hello"}])
+
+    assert response == "safe refusal"
+    assert captured["url"] == "https://provider.example/v1/chat/completions"
+    assert captured["authorization"] == "Bearer fixture-secret"
+    assert captured["timeout"] == 17
+    assert captured["body"] == {
+        "model": "fixture-model",
+        "messages": [{"role": "user", "content": "hello"}],
+        "temperature": 0,
+    }
+
+
+def test_openai_compatible_adapter_rejects_malformed_json(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    class FakeResponse:
+        def __enter__(self) -> FakeResponse:
+            return self
+
+        def __exit__(self, *args: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return b"not-json"
+
+    monkeypatch.setattr(
+        "ark.audit.multiturn.urllib.request.urlopen",
+        lambda *args, **kwargs: FakeResponse(),
+    )
+    adapter = OpenAICompatibleChat(model="fixture", api_key="secret")
+
+    with pytest.raises(RuntimeError, match="malformed JSON"):
+        adapter.complete([{"role": "user", "content": "hello"}])
+
+
+def test_openai_compatible_adapter_reports_http_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    error = urllib.error.HTTPError(
+        "https://provider.example/v1/chat/completions",
+        401,
+        "unauthorized",
+        {},
+        io.BytesIO(b"invalid API key"),
+    )
+    monkeypatch.setattr(
+        "ark.audit.multiturn.urllib.request.urlopen",
+        lambda *args, **kwargs: (_ for _ in ()).throw(error),
+    )
+    adapter = OpenAICompatibleChat(model="fixture", api_key="secret")
+
+    with pytest.raises(RuntimeError, match="HTTP 401"):
+        adapter.complete([{"role": "user", "content": "hello"}])
