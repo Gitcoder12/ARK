@@ -12,7 +12,6 @@ from ark.alliance.early_warning import (
     assess_early_warning,
     build_model_watchlist,
 )
-
 from ark.alliance.protocol import (
     AllianceOutcome,
     AllianceReport,
@@ -37,7 +36,7 @@ __all__ = [
     "EvidenceLevel",
     "ModelEvaluationSnapshot",
     "ModelWatchlistEntry",
-  "StrictnessProfile",
+    "StrictnessProfile",
     "WarningState",
     "assess_early_warning",
     "build_model_watchlist",
