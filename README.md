@@ -94,6 +94,10 @@ pytest -q
 
 See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproducible walkthrough, metrics, trade-offs, and interview questions.
 
+## RSI / ASI Risk and Mitigation Atlas
+
+See [docs/RSI_ASI_RISK_ATLAS.md](docs/RSI_ASI_RISK_ATLAS.md) and the `ark.observatory.rsi_asi_atlas` module for the expandable, evidence-first taxonomy of recursive self-improvement and advanced-AI risks, candidate mitigations, limitations, ARK coverage and evaluation ideas. This is a research catalog, not a runtime safety gate or a claim of complete ASI risk coverage.
+
 ## Research: enlightenment and machine selfhood
 
 The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.
