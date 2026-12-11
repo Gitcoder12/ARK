@@ -10,7 +10,7 @@ def test_independent_majority_miss_probability_falls_with_more_reviewers():
     large = majority_miss_probability(9, 0.2)
 
     assert small == pytest.approx(0.104)
-    assert large == pytest.approx(0.019581056)
+    assert large == pytest.approx(0.01958144)
     assert large < small
 
 
@@ -23,7 +23,7 @@ def test_common_mode_failure_creates_a_nonzero_floor():
     )
 
     assert result >= floor
-    assert result == pytest.approx(0.203356)
+    assert result == pytest.approx(0.2033917997678592)
     assert result > majority_miss_probability(15, 0.2)
 
 
