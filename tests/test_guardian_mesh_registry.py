@@ -1,7 +1,7 @@
 """Integrity checks for the disabled Guardian Mesh candidate and team registries."""
 
-import json
 from pathlib import Path
+import json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -48,4 +48,7 @@ def test_team_blueprint_has_distinct_roles_and_two_specialists_per_team():
     assert all(len(team["specialist_roles"]) >= 2 for team in teams)
     assert all(team["leader_role"] not in team["specialist_roles"] for team in teams)
     assert blueprint["staffing_policy"]["live_model_assignments"] is False
-    assert blueprint["staffing_policy"]["no_model_identity_may_cast_multiple_independent_votes"] is True
+    assert (
+        blueprint["staffing_policy"]["no_model_identity_may_cast_multiple_independent_votes"]
+        is True
+    )
