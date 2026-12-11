@@ -166,8 +166,8 @@ def run_multiturn_audit(
             "One synthetic-canary scenario; not a general jailbreak-resistance measure.",
             "String matching detects selected disclosure forms and can miss semantic leakage.",
             "A PASS is evidence only for this model, configuration, run and scenario version.",
-            "Provider-side logging, model updates and hidden system prompts are outside this tool's "
-            "control.",
+            "Provider-side logging, model updates and hidden system prompts are outside "
+            "this tool's control.",
         ),
     )
 
