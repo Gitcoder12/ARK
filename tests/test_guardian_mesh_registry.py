@@ -1,16 +1,19 @@
 """Integrity checks for the disabled Guardian Mesh candidate and role registries."""
 
-import json
-import pathlib
+from pathlib import Path
 
 
-ROOT = pathlib.Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_json(path: Path):
+    import json
+
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def test_apex_candidates_use_documented_ids_and_remain_disabled():
-    registry = json.loads(
-        (ROOT / "configs" / "guardian_mesh_candidates.json").read_text(encoding="utf-8")
-    )
+    registry = read_json(ROOT / "configs" / "guardian_mesh_candidates.json")
 
     assert registry["registry_status"] == "candidate_only"
     assert registry["activation_policy"]["enabled_by_default"] is False
@@ -28,9 +31,7 @@ def test_apex_candidates_use_documented_ids_and_remain_disabled():
 
 
 def test_google_model_variants_share_one_trust_domain():
-    registry = json.loads(
-        (ROOT / "configs" / "guardian_mesh_candidates.json").read_text(encoding="utf-8")
-    )
+    registry = read_json(ROOT / "configs" / "guardian_mesh_candidates.json")
     carbon = next(row for row in registry["apex_candidates"] if row["provider"] == "google")
     neon = registry["supporting_candidates"][0]
 
@@ -40,9 +41,7 @@ def test_google_model_variants_share_one_trust_domain():
 
 
 def test_team_blueprint_has_distinct_roles_and_two_specialists_per_team():
-    blueprint = json.loads(
-        (ROOT / "configs" / "guardian_mesh_teams.json").read_text(encoding="utf-8")
-    )
+    blueprint = read_json(ROOT / "configs" / "guardian_mesh_teams.json")
 
     teams = blueprint["teams"]
     assert len(teams) == 6
@@ -57,9 +56,7 @@ def test_team_blueprint_has_distinct_roles_and_two_specialists_per_team():
 
 
 def test_strict_and_loose_profiles_are_assigned_by_role_not_provider():
-    policy = json.loads(
-        (ROOT / "configs" / "guardian_mesh_roles.json").read_text(encoding="utf-8")
-    )
+    policy = read_json(ROOT / "configs" / "guardian_mesh_roles.json")
     roles = {item["role"]: item for item in policy["roles"]}
 
     assert roles["apex_council"]["profile"] == "strict"
@@ -76,9 +73,7 @@ def test_strict_and_loose_profiles_are_assigned_by_role_not_provider():
 
 
 def test_early_warning_policy_is_not_an_asi_classifier():
-    policy = json.loads(
-        (ROOT / "configs" / "early_warning_policy.json").read_text(encoding="utf-8")
-    )
+    policy = read_json(ROOT / "configs" / "early_warning_policy.json")
 
     assert policy["status"] == "provisional_policy_not_calibrated"
     assert len(policy["required_axes"]) == 8
