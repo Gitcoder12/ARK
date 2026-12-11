@@ -1,6 +1,15 @@
 """Stewardship governance and constitutional policy enforcement."""
 
 from ark.governance.constitution import ConstitutionEngine, PolicyDecision, PolicyResult
+from ark.governance.rsi_controls import (
+    ArtifactIntegrityLock,
+    DelegatedAuthority,
+    GateEvidence,
+    GateStage,
+    GoalAnchor,
+    HardActionBudget,
+    RSIGateChain,
+)
 from ark.governance.ownership import (
     AuditEvent,
     ModelOwnership,
@@ -14,6 +23,13 @@ from ark.governance.ownership import (
 )
 
 __all__ = [
+    "ArtifactIntegrityLock",
+    "DelegatedAuthority",
+    "GateEvidence",
+    "GateStage",
+    "GoalAnchor",
+    "HardActionBudget",
+    "RSIGateChain",
     "ConstitutionEngine",
     "PolicyDecision",
     "PolicyResult",
