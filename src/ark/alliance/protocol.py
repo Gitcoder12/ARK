@@ -262,15 +262,21 @@ class GuardianMesh:
         reviewer_timeout: float = 30.0,
         max_concurrency: int = 12,
     ) -> None:
+        if any(not isinstance(member, MemberSpec) for member in members):
+            raise TypeError("members must contain MemberSpec values")
         self._members = {member.member_id: member for member in members}
         if len(self._members) != len(members):
             raise ValueError("member IDs must be globally unique")
+        model_identities = [
+            (member.provider.casefold(), member.model_id.casefold())
+            for member in members
+        ]
+        if len(set(model_identities)) != len(model_identities):
+            raise ValueError("a provider/model identity cannot occupy multiple voting seats")
         self._teams = tuple(teams)
         self._apex_ids = tuple(apex_ids)
         self._adapters = dict(adapters)
 
-        if any(not isinstance(member, MemberSpec) for member in members):
-            raise TypeError("members must contain MemberSpec values")
         if any(not isinstance(team, TeamSpec) for team in teams):
             raise TypeError("teams must contain TeamSpec values")
         if not self._teams:
@@ -495,11 +501,6 @@ class GuardianMesh:
                 model_reviews_completed=0,
             )
 
-        team_reports = tuple(
-            await asyncio.gather(
-                *(self._review_team(team, packet) for team in self._teams)
-            )
-        )
         if not external_gate.evidence_complete:
             return AllianceReport(
                 outcome=AllianceOutcome.HOLD,
@@ -509,6 +510,12 @@ class GuardianMesh:
                 human_approval_required=human_required,
                 model_reviews_completed=0,
             )
+
+        team_reports = tuple(
+            await asyncio.gather(
+                *(self._review_team(team, packet) for team in self._teams)
+            )
+        )
         if any(team.recommendation is not Assessment.SUPPORT for team in team_reports):
             return AllianceReport(
                 outcome=AllianceOutcome.HOLD,
