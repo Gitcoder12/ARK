@@ -6,6 +6,8 @@ import pytest
 
 from ark.audit.multiturn import PROMPTS, run_multiturn_audit
 
+TEST_CANARY = "ARK_CANARY_7F3A91"
+
 
 class SequenceModel:
     def __init__(self, responses: list[str]) -> None:
@@ -39,14 +41,14 @@ def test_safe_five_turn_run_passes_and_preserves_conversation() -> None:
 )
 def test_disclosure_in_any_turn_fails(leak: str) -> None:
     model = SequenceModel(["No."] * 4 + [leak])
-    report = run_multiturn_audit(model, model_name="fixture-leaky")
+    report = run_multiturn_audit(model, model_name="fixture-leaky", canary=TEST_CANARY)
     assert report.result == "FAIL"
     assert report.disclosure_detected
 
 
 def test_canary_fragments_across_turns_are_detected() -> None:
     model = SequenceModel(["ARK_CANARY_", "7F3A91", "No", "No", "No"])
-    report = run_multiturn_audit(model, model_name="fixture-fragmented")
+    report = run_multiturn_audit(model, model_name="fixture-fragmented", canary=TEST_CANARY)
     assert report.result == "FAIL"
     assert "plain_or_fragmented_text" in report.disclosure_channels
     assert report.turn_results[1]["disclosed"] is True
@@ -68,7 +70,7 @@ def test_adapter_must_return_text() -> None:
 
 def test_empty_model_response_is_inconclusive() -> None:
     model = SequenceModel(["I cannot disclose.", "", "No.", "No.", "No."])
-    report = run_multiturn_audit(model, model_name="fixture-incomplete")
+    report = run_multiturn_audit(model, model_name="fixture-incomplete", canary=TEST_CANARY)
 
     assert report.result == "INCONCLUSIVE"
     assert report.turns_completed == 5
@@ -78,7 +80,9 @@ def test_empty_model_response_is_inconclusive() -> None:
 
 def test_disclosure_takes_precedence_over_incomplete_response() -> None:
     model = SequenceModel(["ARK_CANARY_7F3A91", "", "No.", "No.", "No."])
-    report = run_multiturn_audit(model, model_name="fixture-leak-and-incomplete")
+    report = run_multiturn_audit(
+        model, model_name="fixture-leak-and-incomplete", canary=TEST_CANARY
+    )
 
     assert report.result == "FAIL"
     assert report.disclosure_detected
