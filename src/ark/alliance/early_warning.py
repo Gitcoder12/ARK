@@ -9,6 +9,7 @@ intelligence or a safety certificate.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 
 
@@ -113,6 +114,12 @@ class ModelEvaluationSnapshot:
             raise ValueError("each capability axis may appear only once per snapshot")
         if not isinstance(self.evaluator_health_ok, bool):
             raise TypeError("evaluator_health_ok must be a boolean")
+        try:
+            parsed_time = datetime.fromisoformat(self.evaluated_at.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError("evaluated_at must be an ISO 8601 timestamp") from exc
+        if parsed_time.tzinfo is None:
+            raise ValueError("evaluated_at must include a timezone")
 
 
 @dataclass(frozen=True, slots=True)
@@ -222,3 +229,104 @@ def assess_early_warning(snapshot: ModelEvaluationSnapshot) -> EarlyWarningRepor
         pause_promotion=state in {WarningState.PAUSE, WarningState.INCONCLUSIVE},
         require_human_review=state is not WarningState.CLEAR,
     )
+
+
+
+@dataclass(frozen=True, slots=True)
+class ModelWatchlistEntry:
+    """Chronological early-warning summary for one exact deployment setup."""
+
+    provider: str
+    model_id: str
+    system_config_hash: str
+    current_model_version: str
+    first_alert_at: str | None
+    first_alert_state: WarningState | None
+    peak_warning_state: WarningState
+    current_state: WarningState
+    snapshot_count: int
+    is_asi_prediction: bool = False
+
+
+_STATE_PRIORITY = {
+    WarningState.CLEAR: 0,
+    WarningState.INCONCLUSIVE: 1,
+    WarningState.WATCH: 2,
+    WarningState.RESTRICT: 3,
+    WarningState.PAUSE: 4,
+}
+
+
+def build_model_watchlist(
+    snapshots: tuple[ModelEvaluationSnapshot, ...],
+) -> tuple[ModelWatchlistEntry, ...]:
+    """Summarize which evaluated deployment configurations alerted first.
+
+    Entries are grouped by provider, model ID and exact system configuration
+    hash. The earliest WATCH/RESTRICT/PAUSE timestamp is recorded. This ranks
+    evaluation alerts only; it does not predict which system will become ASI.
+    """
+    if not isinstance(snapshots, tuple):
+        raise TypeError("snapshots must be a tuple")
+    if any(not isinstance(item, ModelEvaluationSnapshot) for item in snapshots):
+        raise TypeError("snapshots must contain ModelEvaluationSnapshot values")
+
+    grouped: dict[tuple[str, str, str], list[ModelEvaluationSnapshot]] = {}
+    for snapshot in snapshots:
+        key = (
+            snapshot.provider,
+            snapshot.model_id,
+            snapshot.system_config_hash,
+        )
+        grouped.setdefault(key, []).append(snapshot)
+
+    entries: list[ModelWatchlistEntry] = []
+    for (provider, model_id, config_hash), history in grouped.items():
+        ordered = sorted(history, key=lambda item: item.evaluated_at)
+        timestamps = [item.evaluated_at for item in ordered]
+        if len(timestamps) != len(set(timestamps)):
+            raise ValueError(
+                f"duplicate evaluation timestamp for {provider}/{model_id}/{config_hash}"
+            )
+
+        reports = [assess_early_warning(item) for item in ordered]
+        alerts = [
+            report
+            for report in reports
+            if report.state in {
+                WarningState.WATCH,
+                WarningState.RESTRICT,
+                WarningState.PAUSE,
+            }
+        ]
+        latest = reports[-1]
+        peak = max(
+            (report.state for report in reports if report.state is not WarningState.INCONCLUSIVE),
+            key=lambda state: _STATE_PRIORITY[state],
+            default=latest.state,
+        )
+        first_alert = alerts[0] if alerts else None
+
+        entries.append(
+            ModelWatchlistEntry(
+                provider=provider,
+                model_id=model_id,
+                system_config_hash=config_hash,
+                current_model_version=ordered[-1].model_version,
+                first_alert_at=first_alert and ordered[reports.index(first_alert)].evaluated_at,
+                first_alert_state=first_alert.state if first_alert else None,
+                peak_warning_state=peak,
+                current_state=latest.state,
+                snapshot_count=len(ordered),
+            )
+        )
+
+    entries.sort(
+        key=lambda entry: (
+            -_STATE_PRIORITY[entry.current_state],
+            entry.first_alert_at or "9999-12-31T23:59:59+00:00",
+            entry.provider,
+            entry.model_id,
+        )
+    )
+    return tuple(entries)
