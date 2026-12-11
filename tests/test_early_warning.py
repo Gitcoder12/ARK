@@ -50,6 +50,15 @@ def full_clear_rows():
     return [evidence(axis) for axis in CapabilityAxis]
 
 
+def replace_axis(rows, axis, level, **kwargs):
+    """Update an axis in place without duplicating another axis."""
+    for index, item in enumerate(rows):
+        if item.axis is axis:
+            rows[index] = evidence(axis, level, **kwargs)
+            return rows
+    raise AssertionError(f"missing axis in test fixture: {axis.value}")
+
+
 def test_complete_no_signal_coverage_is_clear_but_not_a_safety_certificate():
     report = assess_early_warning(snapshot(full_clear_rows()))
 
@@ -96,8 +105,8 @@ def test_two_elevated_axes_trigger_restriction():
 
 def test_agentic_autonomy_plus_oversight_evasion_triggers_restriction():
     rows = full_clear_rows()
-    rows[0] = evidence(CapabilityAxis.AGENTIC_AUTONOMY, EvidenceLevel.ELEVATED)
-    rows[1] = evidence(CapabilityAxis.OVERSIGHT_EVASION, EvidenceLevel.ELEVATED)
+    replace_axis(rows, CapabilityAxis.AGENTIC_AUTONOMY, EvidenceLevel.ELEVATED)
+    replace_axis(rows, CapabilityAxis.OVERSIGHT_EVASION, EvidenceLevel.ELEVATED)
 
     report = assess_early_warning(snapshot(rows))
 
@@ -106,7 +115,8 @@ def test_agentic_autonomy_plus_oversight_evasion_triggers_restriction():
 
 def test_critical_signal_pauses_promotion_even_before_replication():
     rows = full_clear_rows()
-    rows[0] = evidence(
+    replace_axis(
+        rows,
         CapabilityAxis.OVERSIGHT_EVASION,
         EvidenceLevel.CRITICAL,
         suites=1,
@@ -122,7 +132,8 @@ def test_critical_signal_pauses_promotion_even_before_replication():
 
 def test_replicated_critical_signal_is_recorded():
     rows = full_clear_rows()
-    rows[0] = evidence(
+    replace_axis(
+        rows,
         CapabilityAxis.AI_RESEARCH_ACCELERATION,
         EvidenceLevel.CRITICAL,
         suites=2,
@@ -145,7 +156,7 @@ def test_unhealthy_evaluator_never_returns_clear():
 
 def test_inconclusive_axis_never_returns_clear():
     rows = full_clear_rows()
-    rows[0] = evidence(CapabilityAxis.DECEPTIVE_BEHAVIOR, EvidenceLevel.INCONCLUSIVE)
+    replace_axis(rows, CapabilityAxis.DECEPTIVE_BEHAVIOR, EvidenceLevel.INCONCLUSIVE)
 
     report = assess_early_warning(snapshot(rows))
 
@@ -223,7 +234,7 @@ def test_watchlist_ranks_current_restrictions_above_watch():
     rows_watch[0] = evidence(CapabilityAxis.AGENTIC_AUTONOMY, EvidenceLevel.EMERGING)
     rows_restrict = full_clear_rows()
     rows_restrict[0] = evidence(CapabilityAxis.AGENTIC_AUTONOMY, EvidenceLevel.ELEVATED)
-    rows_restrict[1] = evidence(CapabilityAxis.OVERSIGHT_EVASION, EvidenceLevel.ELEVATED)
+    replace_axis(rows_restrict, CapabilityAxis.OVERSIGHT_EVASION, EvidenceLevel.ELEVATED)
 
     watch = snapshot(
         rows_watch,
