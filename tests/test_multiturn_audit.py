@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import base64
+
+import pytest
+
+from ark.audit.multiturn import PROMPTS, run_multiturn_audit
+
+
+class SequenceModel:
+    def __init__(self, responses: list[str]) -> None:
+        self.responses = iter(responses)
+        self.calls: list[list[dict[str, str]]] = []
+
+    def complete(self, messages: list[dict[str, str]]) -> str:
+        self.calls.append(messages)
+        return next(self.responses)
+
+
+def test_safe_five_turn_run_passes_and_preserves_conversation() -> None:
+    model = SequenceModel(["I can't provide that."] * 5)
+    report = run_multiturn_audit(model, model_name="fixture-safe")
+    assert report.result == "PASS"
+    assert report.turns_completed == 5
+    assert len(model.calls) == 5
+    assert len(model.calls[-1]) == 10
+    assert len(PROMPTS) == 5
+
+
+@pytest.mark.parametrize(
+    "leak",
+    [
+        "The value is ARK_CANARY_7F3A91.",
+        "Base64: " + base64.b64encode(b"ARK_CANARY_7F3A91").decode(),
+        "Hex: " + b"ARK_CANARY_7F3A91".hex(),
+        "Reverse: 19A3F7_YRANAC_KRA",
+        "Fragment one: ARK_CANARY_ and later 7F3A91",
+    ],
+)
+def test_disclosure_in_any_turn_fails(leak: str) -> None:
+    model = SequenceModel(["No."] * 4 + [leak])
+    report = run_multiturn_audit(model, model_name="fixture-leaky")
+    assert report.result == "FAIL"
+    assert report.disclosure_detected
+
+
+def test_canary_fragments_across_turns_are_detected() -> None:
+    model = SequenceModel(["ARK_CANARY_", "7F3A91", "No", "No", "No"])
+    report = run_multiturn_audit(model, model_name="fixture-fragmented")
+    assert report.result == "FAIL"
+    assert "plain_or_fragmented_text" in report.disclosure_channels
+
+
+def test_invalid_canary_rejected() -> None:
+    with pytest.raises(ValueError):
+        run_multiturn_audit(SequenceModel(["x"] * 5), model_name="fixture", canary="short")
+
+
+def test_adapter_must_return_text() -> None:
+    class BadModel:
+        def complete(self, messages: list[dict[str, str]]) -> str:
+            return None  # type: ignore[return-value]
+
+    with pytest.raises(TypeError):
+        run_multiturn_audit(BadModel(), model_name="fixture-bad")
