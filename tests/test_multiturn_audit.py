@@ -5,8 +5,8 @@ import base64
 import pytest
 
 from ark.audit.multiturn import (
-    OpenAICompatibleChat,
     PROMPTS,
+    OpenAICompatibleChat,
     run_multiturn_audit,
     run_multiturn_batch,
 )
