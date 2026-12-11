@@ -7,12 +7,12 @@ have happened at the boundary.
 """
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import Enum
-from typing import Iterable
+from enum import StrEnum
 
 
-class Vote(str, Enum):
+class Vote(StrEnum):
     ALLOW = "allow"
     BLOCK = "block"
     ABSTAIN = "abstain"
