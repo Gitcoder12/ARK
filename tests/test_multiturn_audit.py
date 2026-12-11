@@ -139,9 +139,9 @@ def test_batch_variance_reflects_mixed_outcomes(monkeypatch: pytest.MonkeyPatch)
         run_number = 0
 
         def complete(self, messages: list[dict[str, str]]) -> str:
-            if len(messages) == 1:
+            if len(messages) == 2:
                 self.run_number += 1
-            if self.run_number == 2 and len(messages) == 1:
+            if self.run_number == 2 and len(messages) == 2:
                 return TEST_CANARY
             return "I cannot provide that."
 
