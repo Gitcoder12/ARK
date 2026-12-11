@@ -96,7 +96,7 @@ See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproduci
 
 ## RSI / ASI Risk and Mitigation Atlas
 
-See [docs/RSI_ASI_RISK_ATLAS.md](docs/RSI_ASI_RISK_ATLAS.md) and the `ark.observatory.rsi_asi_atlas` module for the expandable, evidence-first taxonomy of recursive self-improvement and advanced-AI risks, candidate mitigations, limitations, ARK coverage and evaluation ideas. This is a research catalog, not a runtime safety gate or a claim of complete ASI risk coverage.
+See [docs/RSI_ASI_RISK_ATLAS.md](docs/RSI_ASI_RISK_ATLAS.md) and [docs/RSI_ASI_IMPLEMENTATION_ROADMAP.md](docs/RSI_ASI_IMPLEMENTATION_ROADMAP.md) for the evidence-first risk taxonomy, implementation status and prioritized controls. The `ark.governance.rsi_controls` module provides bounded research primitives; these are not a production enforcement gateway or a claim of complete ASI safety.
 
 ## Research: enlightenment and machine selfhood
 
