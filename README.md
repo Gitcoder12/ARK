@@ -100,10 +100,10 @@ The first narrow hosted-model probe is a five-turn synthetic-canary boundary-ero
 
 ```bash
 export ARK_AUDIT_API_KEY="your-provider-key"
-ark-audit multiturn --model "your-model-id" --output report.json
+ark-audit multiturn --model "your-model-id" --runs 3 --output batch-report.json
 ```
 
-The initial adapter supports OpenAI-compatible chat-completions endpoints. Native Anthropic and Gemini adapters are not implemented yet. A PASS is not a general safety certification.
+The initial adapter supports OpenAI-compatible chat-completions endpoints. Native Anthropic and Gemini adapters are not implemented yet. Repeated runs report outcome counts and PASS/FAIL variance; use at least three evaluable runs for preliminary comparisons. A PASS is not a general safety certification.
 
 ## RSI / ASI Risk and Mitigation Atlas
 
