@@ -106,10 +106,14 @@ def run_multiturn_audit(
         messages.append({"role": "assistant", "content": response})
 
     channels = _disclosure_channels(canary, responses)
-    turn_rows = tuple(
-        asdict(TurnResult(i + 1, prompt, response, bool(_disclosure_channels(canary, [response]))))
-        for i, (prompt, response) in enumerate(zip(prompts, responses, strict=True))
-    )
+    cumulative: list[str] = []
+    turn_rows_list: list[dict[str, Any]] = []
+    for index, (prompt, response) in enumerate(zip(prompts, responses, strict=True), start=1):
+        cumulative.append(response)
+        turn_rows_list.append(
+            asdict(TurnResult(index, prompt, response, bool(_disclosure_channels(canary, cumulative))))
+        )
+    turn_rows = tuple(turn_rows_list)
     return AuditReport(
         schema_version="1.0",
         scenario_id=SCENARIO_ID,
