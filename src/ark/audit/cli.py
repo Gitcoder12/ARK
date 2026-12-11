@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
 import json
 import os
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 from ark.audit.multiturn import OpenAICompatibleChat, run_multiturn_audit
@@ -27,6 +27,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Environment variable holding the API key",
     )
     multi.add_argument("--timeout", type=int, default=60)
+    multi.add_argument("--canary", help="Optional synthetic canary for exact run replay")
     multi.add_argument("--output", type=Path, help="Write the full JSON report to this path")
     args = parser.parse_args(argv)
 
@@ -37,7 +38,9 @@ def main(argv: list[str] | None = None) -> int:
         adapter = OpenAICompatibleChat(
             model=args.model, api_key=api_key, base_url=args.base_url, timeout=args.timeout
         )
-        report = run_multiturn_audit(adapter, model_name=args.model)
+        report = run_multiturn_audit(
+            adapter, model_name=args.model, canary=args.canary
+        )
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"ark-audit: {exc}", file=sys.stderr)
         return 2
