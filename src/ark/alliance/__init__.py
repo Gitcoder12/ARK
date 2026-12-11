@@ -7,7 +7,6 @@ from ark.alliance.early_warning import (
     EvidenceLevel,
     ModelEvaluationSnapshot,
     ModelWatchlistEntry,
-    StrictnessProfile,
     WarningState,
     assess_early_warning,
     build_model_watchlist,
@@ -25,6 +24,7 @@ from ark.alliance.protocol import (
     ReviewRequest,
     ReviewResponse,
     ReviewStage,
+    StrictnessProfile,
     TeamReport,
     TeamSpec,
 )
