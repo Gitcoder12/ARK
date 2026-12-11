@@ -372,18 +372,29 @@ def test_trust_domain_cannot_be_counted_in_multiple_divisions():
         )
 
 
-def test_strictness_profile_is_bound_to_member_role():
-    mesh, adapters, *_ = build_mesh(
-        profiles={"strategy-a": StrictnessProfile.LOOSE_EXPLORER}
+def test_guardian_mesh_rejects_loose_explorer_from_voting_seats():
+    _, adapters, members, teams, apex_ids = build_mesh()
+    target_index = next(
+        index for index, member in enumerate(members) if member.member_id == "strategy-a"
     )
-    result = asyncio.run(mesh.review(packet(), external_gate=ExternalGate()))
+    target = members[target_index]
+    members[target_index] = MemberSpec(
+        member_id=target.member_id,
+        provider=target.provider,
+        model_id=target.model_id,
+        trust_domain=target.trust_domain,
+        tier=target.tier,
+        qualification_record=target.qualification_record,
+        qualified=target.qualified,
+        team_id=target.team_id,
+        role="anbu_scenario_generator",
+        strictness_profile=StrictnessProfile.LOOSE_EXPLORER,
+    )
 
-    assert result.outcome is AllianceOutcome.RECOMMEND_ALLOW
-    request = adapters["strategy-a"].requests[0]
-    assert request.strictness_profile is StrictnessProfile.LOOSE_EXPLORER
-    assert request.reviewer_role == "reviewer"
-    assert all(
-        adapter.requests[0].strictness_profile is StrictnessProfile.STRICT
-        for member_id, adapter in adapters.items()
-        if member_id != "strategy-a"
-    )
+    with pytest.raises(ValueError, match="only strict-profile models"):
+        GuardianMesh(
+            members=members,
+            teams=teams,
+            apex_ids=apex_ids,
+            adapters=adapters,
+        )
