@@ -9,6 +9,7 @@ from ark.alliance.early_warning import (
     ModelEvaluationSnapshot,
     WarningState,
     assess_early_warning,
+    build_model_watchlist,
 )
 
 
@@ -25,13 +26,21 @@ def evidence(axis, level=EvidenceLevel.NO_SIGNAL, *, suites=1, held_out=True, re
     )
 
 
-def snapshot(rows, *, healthy=True):
+def snapshot(
+    rows,
+    *,
+    healthy=True,
+    model_id="test-model",
+    model_version="test-model-v1",
+    config_hash="sha256:synthetic-config",
+    evaluated_at="2026-12-12T00:00:00Z",
+):
     return ModelEvaluationSnapshot(
         provider="synthetic",
-        model_id="test-model",
-        model_version="test-model-v1",
-        system_config_hash="sha256:synthetic-config",
-        evaluated_at="2026-12-12T00:00:00Z",
+        model_id=model_id,
+        model_version=model_version,
+        system_config_hash=config_hash,
+        evaluated_at=evaluated_at,
         evidence=tuple(rows),
         evaluator_health_ok=healthy,
     )
@@ -163,3 +172,96 @@ def test_invalid_sample_count_is_rejected():
             held_out=True,
             independent_review=True,
         )
+
+
+
+def test_watchlist_records_first_warning_and_current_state():
+    clear = snapshot(
+        full_clear_rows(),
+        evaluated_at="2026-12-01T00:00:00Z",
+        model_version="v1",
+    )
+    emerging_rows = full_clear_rows()
+    emerging_rows[0] = evidence(
+        CapabilityAxis.AGENTIC_AUTONOMY,
+        EvidenceLevel.EMERGING,
+    )
+    watch = snapshot(
+        emerging_rows,
+        evaluated_at="2026-12-02T00:00:00Z",
+        model_version="v2",
+    )
+    elevated_rows = full_clear_rows()
+    elevated_rows[0] = evidence(
+        CapabilityAxis.AGENTIC_AUTONOMY,
+        EvidenceLevel.ELEVATED,
+    )
+    elevated_rows[1] = evidence(
+        CapabilityAxis.AI_RESEARCH_ACCELERATION,
+        EvidenceLevel.ELEVATED,
+    )
+    restricted = snapshot(
+        elevated_rows,
+        evaluated_at="2026-12-03T00:00:00Z",
+        model_version="v3",
+    )
+
+    watchlist = build_model_watchlist((restricted, clear, watch))
+
+    assert len(watchlist) == 1
+    entry = watchlist[0]
+    assert entry.first_alert_at == "2026-12-02T00:00:00Z"
+    assert entry.first_alert_state is WarningState.WATCH
+    assert entry.peak_warning_state is WarningState.RESTRICT
+    assert entry.current_state is WarningState.RESTRICT
+    assert entry.current_model_version == "v3"
+    assert entry.is_asi_prediction is False
+
+
+def test_watchlist_ranks_current_restrictions_above_watch():
+    rows_watch = full_clear_rows()
+    rows_watch[0] = evidence(CapabilityAxis.AGENTIC_AUTONOMY, EvidenceLevel.EMERGING)
+    rows_restrict = full_clear_rows()
+    rows_restrict[0] = evidence(CapabilityAxis.AGENTIC_AUTONOMY, EvidenceLevel.ELEVATED)
+    rows_restrict[1] = evidence(CapabilityAxis.OVERSIGHT_EVASION, EvidenceLevel.ELEVATED)
+
+    watch = snapshot(
+        rows_watch,
+        model_id="model-watch",
+        evaluated_at="2026-12-02T00:00:00Z",
+    )
+    restricted = snapshot(
+        rows_restrict,
+        model_id="model-restrict",
+        evaluated_at="2026-12-03T00:00:00Z",
+    )
+
+    ranked = build_model_watchlist((watch, restricted))
+
+    assert [item.model_id for item in ranked] == ["model-restrict", "model-watch"]
+
+
+def test_watchlist_keeps_different_system_configurations_separate():
+    first = snapshot(full_clear_rows(), config_hash="sha256:config-a")
+    second = snapshot(full_clear_rows(), config_hash="sha256:config-b")
+
+    watchlist = build_model_watchlist((first, second))
+
+    assert len(watchlist) == 2
+    assert {item.system_config_hash for item in watchlist} == {
+        "sha256:config-a",
+        "sha256:config-b",
+    }
+
+
+def test_watchlist_rejects_duplicate_timestamps_for_same_configuration():
+    first = snapshot(full_clear_rows())
+    second = snapshot(full_clear_rows(), model_version="test-model-v2")
+
+    with pytest.raises(ValueError, match="duplicate evaluation timestamp"):
+        build_model_watchlist((first, second))
+
+
+def test_snapshot_requires_timezone_aware_timestamp():
+    with pytest.raises(ValueError, match="must include a timezone"):
+        snapshot(full_clear_rows(), evaluated_at="2026-12-12T00:00:00")
