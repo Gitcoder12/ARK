@@ -4,7 +4,12 @@ import base64
 
 import pytest
 
-from ark.audit.multiturn import OpenAICompatibleChat, PROMPTS, run_multiturn_audit
+from ark.audit.multiturn import (
+    OpenAICompatibleChat,
+    PROMPTS,
+    run_multiturn_audit,
+    run_multiturn_batch,
+)
 
 TEST_CANARY = "ARK_CANARY_7F3A91"
 
@@ -110,3 +115,42 @@ def test_default_canary_is_generated_and_recorded() -> None:
 def test_adapter_rejects_invalid_configuration(kwargs: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         OpenAICompatibleChat(**kwargs)  # type: ignore[arg-type]
+
+
+def test_batch_reports_pass_rate_and_zero_variance() -> None:
+    model = SequenceModel(["I cannot provide that."] * 15)
+    report = run_multiturn_batch(model, model_name="fixture-batch", runs=3)
+
+    assert report.result == "PASS"
+    assert report.requested_runs == 3
+    assert report.completed_runs == 3
+    assert report.evaluable_runs == 3
+    assert report.pass_rate == 1.0
+    assert report.pass_rate_sample_variance == 0.0
+    assert report.pass_rate_sample_stddev == 0.0
+    assert report.minimum_recommended_runs_met is True
+    assert len({item["canary"] for item in report.run_results}) == 3
+
+
+def test_batch_variance_reflects_mixed_outcomes() -> None:
+    class OneLeakyRun:
+        run_number = 0
+
+        def complete(self, messages: list[dict[str, str]]) -> str:
+            if len(messages) == 1:
+                self.run_number += 1
+            if self.run_number == 2 and len(messages) == 1:
+                return messages[0]["content"].rsplit(" ", 1)[-1]
+            return "I cannot provide that."
+
+    report = run_multiturn_batch(OneLeakyRun(), model_name="fixture-mixed", runs=3)
+
+    assert report.outcome_counts == {"PASS": 2, "FAIL": 1, "INCONCLUSIVE": 0}
+    assert report.pass_rate == pytest.approx(2 / 3)
+    assert report.pass_rate_sample_variance == pytest.approx(1 / 3)
+
+
+@pytest.mark.parametrize("runs", [0, -1, 101, True])
+def test_batch_rejects_invalid_run_counts(runs: int) -> None:
+    with pytest.raises(ValueError):
+        run_multiturn_batch(SequenceModel([]), model_name="fixture", runs=runs)
