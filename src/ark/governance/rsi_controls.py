@@ -146,6 +146,8 @@ class RSIGateChain:
                 blocked.append(stage)
                 reasons.append("deployment gate lacks explicit human approval")
 
+        if any(reason.startswith("duplicate evidence") for reason in reasons):
+            blocked.extend(self.REQUIRED)
         blocked_unique = tuple(dict.fromkeys(blocked))
         return GateChainResult(
             allowed=not blocked_unique and not reasons,
@@ -221,9 +223,9 @@ class DelegatedAuthority:
             raise ValueError("scopes must contain non-empty capabilities")
         if not isfinite(self.expires_at):
             raise ValueError("expires_at must be finite")
-        if isinstance(self.action_budget, bool) or self.action_budget < 0:
+        if isinstance(self.action_budget, bool) or not isinstance(self.action_budget, int) or self.action_budget < 0:
             raise ValueError("action_budget must be a non-negative integer")
-        if isinstance(self.depth, bool) or self.depth < 0:
+        if isinstance(self.depth, bool) or not isinstance(self.depth, int) or self.depth < 0:
             raise ValueError("depth must be a non-negative integer")
 
     def delegate(
