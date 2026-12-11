@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         if not 1 <= args.runs <= 100:
             raise ValueError("--runs must be between 1 and 100")
-        if args.runs > 1 and args.canary:
+        if args.runs > 1 and args.canary is not None:
             raise ValueError("--canary replay is only valid for a single run")
         if args.runs == 1:
             report = run_multiturn_audit(
