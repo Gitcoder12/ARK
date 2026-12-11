@@ -98,6 +98,10 @@ See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproduci
 
 The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.
 
+## RSI and ASI defense research
+
+See [ARK's RSI and ASI Defense Research Map](docs/research/ASI_DEFENSE_RESEARCH_MAP.md) for the research landscape, multipolar Guardian Mesh architecture, containment and capability-governance proposal, fiction-inspired threat models, and reproducible experiment plan.
+
 ## Contributor entry point
 
 Begin with [START_HERE.md](START_HERE.md) for the concise source map, contribution
