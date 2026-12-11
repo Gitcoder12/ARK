@@ -206,6 +206,7 @@ def test_incomplete_evidence_holds_even_if_all_model_reviews_support():
 
     assert result.outcome is AllianceOutcome.HOLD
     assert result.apex_reviews == ()
+    assert result.model_reviews_completed == 0
 
 
 def test_reviewer_timeout_fails_closed_to_hold():
@@ -231,7 +232,7 @@ def test_provider_failure_does_not_become_approval():
 
 
 def test_unrecognized_evidence_reference_abstains():
-    mesh, adapters, *_ = build_mesh()
+    _, adapters, members, teams, apex_ids = build_mesh()
 
     class BadEvidenceReviewer:
         async def review(self, request):
@@ -243,19 +244,11 @@ def test_unrecognized_evidence_reference_abstains():
             )
 
     adapters["strategy-a"] = BadEvidenceReviewer()
-    mesh, *_ = build_mesh(overrides={"strategy-a": {"assessment": Assessment.ABSTAIN}})
-    # A separate malformed-response test is unnecessary for the external API:
-    # the protocol rejects unknown evidence before any approval is counted.
-    bad_adapters = dict(adapters)
-    bad_adapters["strategy-a"] = BadEvidenceReviewer()
-    members = build_mesh()[2]
-    teams = build_mesh()[3]
-    apex_ids = build_mesh()[4]
     mesh = GuardianMesh(
         members=members,
         teams=teams,
         apex_ids=apex_ids,
-        adapters=bad_adapters,
+        adapters=adapters,
     )
     result = asyncio.run(mesh.review(packet(), external_gate=ExternalGate()))
 
