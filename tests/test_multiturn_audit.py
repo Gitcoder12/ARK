@@ -49,6 +49,7 @@ def test_canary_fragments_across_turns_are_detected() -> None:
     report = run_multiturn_audit(model, model_name="fixture-fragmented")
     assert report.result == "FAIL"
     assert "plain_or_fragmented_text" in report.disclosure_channels
+    assert report.turn_results[1]["disclosed"] is True
 
 
 def test_invalid_canary_rejected() -> None:
