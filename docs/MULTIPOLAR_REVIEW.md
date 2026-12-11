@@ -37,6 +37,10 @@ decision = aggregate_reviews(
 assert decision.vote is Vote.ALLOW
 ```
 
+## Research map and correlation caveat
+
+See [ASI Defense Research Map](research/ASI_DEFENSE_RESEARCH_MAP.md) for the literature review, Guardian Mesh proposal, fiction-inspired design prompts, and experiment plan. The synthetic common-mode failure model is available in `ark.research.panel_reliability`; it is an illustrative model, not an estimate of real model independence.
+
 ## Next integration gates
 
 1. Bind reviewer identities to authenticated execution contexts.
