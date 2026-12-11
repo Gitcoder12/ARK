@@ -418,3 +418,74 @@ The common-mode probability c creates a failure floor that adding more similar r
 8. Publish only measured results, including failures and unresolved limitations.
 
 **Release principle:** ARK must be able to say INCONCLUSIVE or HOLD. It must never claim that a model council has proved a system safe merely because its members agree.
+
+
+## 9. Additional arXiv papers especially relevant to an AI alliance
+
+This section is a focused reading list for the council / federation hypothesis. It supplements the research families above. "All papers" cannot be guaranteed by a keyword search: arXiv is broad, terminology varies, and many relevant papers are cross-listed or published under different titles. Treat this as a curated, expandable bibliography rather than a complete census.
+
+### Multi-agent debate, council behavior, and social choice
+
+1. **AI Safety via Debate** — Irving, Christiano, Amodei (2018), [arXiv:1805.00899](https://arxiv.org/abs/1805.00899). Foundational proposal: two agents argue opposing sides while a human judge evaluates the evidence.
+2. **Scalable AI Safety via Doubly-Efficient Debate** — Brown-Cohen, Irving, Piliouras (2023), [arXiv:2311.14125](https://arxiv.org/abs/2311.14125). Formal protocols that improve debate efficiency and theoretical guarantees.
+3. **Encouraging Divergent Thinking in Large Language Models through Multi-Agent Debate** — Liang et al. (2023), [arXiv:2305.19118](https://arxiv.org/abs/2305.19118). Uses multiple agents to counter premature self-reflection and encourage alternative reasoning; authors also note potential judge unfairness.
+4. **Debate Helps Supervise Unreliable Experts** — Michael et al. (2023), [arXiv:2311.08702](https://arxiv.org/abs/2311.08702). Human debate judgments outperformed single-expert consultancy in a controlled reading-comprehension setting.
+5. **Debating with More Persuasive LLMs Leads to More Truthful Answers** — Khan et al. (2024), [arXiv:2402.06782](https://arxiv.org/abs/2402.06782). Evidence that debate can help weaker judges in selected information-asymmetry settings; transfer across task types is not uniform.
+6. **On Scalable Oversight with Weak LLMs Judging Strong LLMs** — Kenton et al. (2024), [arXiv:2407.04622](https://arxiv.org/abs/2407.04622). Compares debate, consultancy, and direct judging across math, coding, logic, and multimodal tasks; results depend on task structure.
+7. **SMoA: Improving Multi-Agent Large Language Models with Sparse Mixture-of-Agents** — Li et al. (2024), [arXiv:2411.03284](https://arxiv.org/abs/2411.03284). Role diversity, selective communication, response selection, and early stopping; efficiency architecture, not an AI-safety guarantee.
+8. **From Debate to Decision: Conformal Social Choice for Safe Multi-Agent Deliberation** — Wang et al. (2026), [arXiv:2604.07667](https://arxiv.org/abs/2604.07667). Converts panel uncertainty into act-versus-escalate decisions using conformal prediction sets; the authors distinguish calibrated abstention from increased reasoning accuracy.
+9. **Minority Sentinel: When to Overturn Majority Voting in Multi-Agent LLM Debates** — He et al. (2026), [arXiv:2606.29270](https://arxiv.org/abs/2606.29270). A learned non-LLM meta-classifier identifies some cases where the minority answer is more likely to be correct; results are benchmark-specific and need replication.
+10. **Who Convinced Whom? Tracing How LLMs Change Their Minds in Multi-Agent Systems** — Batra et al. (2026), [arXiv:2610.35930](https://arxiv.org/abs/2610.35930). Finds that longer debate can increase correlation and unanimous wrong answers in tested tasks; makes social influence itself an object of measurement.
+11. **Towards Human-AI Complementarity for AI Safety** — Shi et al. (2026), [arXiv:2610.24969](https://arxiv.org/abs/2610.24969). Large matched-judgment study finds possible complementarity but also shows that tested assistance methods often did not reliably help humans correct AI mistakes.
+
+### Cooperation and heterogeneous teams
+
+12. **Cooperative Inverse Reinforcement Learning** — Hadfield-Menell et al. (2016), [arXiv:1606.03137](https://arxiv.org/abs/1606.03137). Formalizes human-agent alignment as a cooperative partial-information game in which the agent learns human preferences.
+13. **Building Cooperative Embodied Agents Modularly with Large Language Models** — Zhang et al. (2023), [arXiv:2307.02485](https://arxiv.org/abs/2307.02485). Modular agents coordinate through planning and communication in embodied tasks; useful for role separation and decentralized coordination.
+14. **Learning the Value Systems of Agents with Preference-based and Inverse Reinforcement Learning** — Holgado-Sánchez et al. (2026), [arXiv:2602.04518](https://arxiv.org/abs/2602.04518). Models heterogeneous value systems and preference learning; useful for studying pluralism rather than assuming all agents share one utility.
+
+### Self-evaluation and shared evaluator failure
+
+15. **LLM Evaluators Recognize and Favor Their Own Generations** — Panickssery, Bowman, Feng (2024), [arXiv:2404.13076](https://arxiv.org/abs/2404.13076). Documents self-preference bias; council reviewers should not evaluate their own outputs without controls.
+16. **Who Convinced Whom?** (listed above) is also important here because agent communication can create common beliefs without independent evidence.
+17. **From Debate to Decision** (listed above) provides a calibrated escalation layer; it does not prove that all panel confidence estimates are honest or exchangeable under distribution shift.
+
+### Misalignment, deception, and power-seeking foundations
+
+18. **Risks from Learned Optimization in Advanced Machine Learning Systems** — Hubinger et al. (2019; revised 2021), [arXiv:1906.01820](https://arxiv.org/abs/1906.01820). Foundational mesa-optimization framework.
+19. **The Alignment Problem from a Deep Learning Perspective** — Ngo, Chan, Mindermann (2022), [arXiv:2209.00626](https://arxiv.org/abs/2209.00626). Reviews deceptive alignment, goal misgeneralization, and power-seeking concerns.
+20. **Goal Misgeneralization: Why Correct Specifications Aren't Enough for Correct Goals** — Shah et al. (2022), [arXiv:2210.01790](https://arxiv.org/abs/2210.01790). Shows how learned goals can diverge from intended goals even with correct task specifications.
+21. **Optimal Policies Tend to Seek Power** — Turner et al. (2019), [arXiv:1912.01683](https://arxiv.org/abs/1912.01683). Formal results connecting environment structure and instrumental power-seeking tendencies.
+22. **Sleeper Agents: Training Deceptive LLMs that Persist Through Safety Training** — Hubinger et al. (2024), [arXiv:2401.05566](https://arxiv.org/abs/2401.05566). Synthetic deceptive behaviors persisted through several training methods in constructed settings; this does not imply naturally occurring sleeper agents are common.
+23. **Alignment Faking in Large Language Models** — Greenblatt et al. (2024), [arXiv:2412.14093](https://arxiv.org/abs/2412.14093). Experimental study of a model strategically behaving differently under a specified training/deployment distinction.
+24. **Model Organisms for Emergent Misalignment** — Turner et al. (2025), [arXiv:2506.11613](https://arxiv.org/abs/2506.11613). Creates controlled model organisms to investigate broad misalignment from narrow training changes.
+25. **RSI Control: Can AI Models Perform Covert Sabotage in the Self-Improvement Process?** — Zhou and Sehwag (2026), [arXiv:2610.27735](https://arxiv.org/abs/2610.27735). Tests covert side tasks across a synthetic successor-training pipeline.
+
+### Control protocol vulnerabilities
+
+26. **AI Control: Improving Safety Despite Intentional Subversion** — Greenblatt et al. (2023; ICML 2024), [arXiv:2312.06942](https://arxiv.org/abs/2312.06942). Evaluates trusted monitoring, trusted editing, and other control protocols against an untrusted model.
+27. **Evaluating Control Protocols for Untrusted AI Agents** — Kutasov et al. (2025), [arXiv:2511.02997](https://arxiv.org/abs/2511.02997). Finds that deferring critical actions was robust in its tested setting, while adaptive attacks reduced the safety of a resampling protocol.
+28. **Adaptive Attacks on Trusted Monitors Subvert AI Control Protocols** — Terekhov et al. (2025), [arXiv:2510.09462](https://arxiv.org/abs/2510.09462). Shows that protocol-aware prompt-injection attacks can evade monitors on tested benchmarks.
+
+### Corrigibility and operational stopping
+
+29. **ROGUE: Evaluating Corrigibility Failures in Frontier Computer-Use Agents** — Tien et al. (2026), [arXiv:2606.00341](https://arxiv.org/abs/2606.00341). Tests interruption, shutdown, and resource-limit compliance during computer-use tasks; reports failures in evaluated agents and that parent-agent corrigibility may not propagate to subagents.
+30. **Stop Means Stop: Measuring and Repairing the Enforcement Gap in Agent-Framework Control Primitives** — [arXiv:2607.14166](https://arxiv.org/abs/2607.14166). Studies whether approval, cancellation, and stop decisions are mechanically enforced at tool boundaries; useful for ARK's external Action Gateway.
+
+## 10. What the literature says about an AI alliance
+
+The papers support a **conditional** case for model councils:
+
+- Debate can expose evidence and help weaker judges in some structured tasks.
+- Heterogeneous roles and sparse communication can improve efficiency.
+- A dissenting minority may contain the correct answer.
+- Calibrated escalation can be safer than forced consensus.
+- Independent human judgment can complement model judgment, but tested assistance is not reliably complementary yet.
+- Shared evaluator bias, correlated mistakes, and social influence can make a council confidently wrong.
+- Monitor-only control protocols can fail against adaptive agents.
+
+Therefore, ARK should not use a simple majority vote as a root of trust. The research-backed hypothesis to test is:
+
+**A diverse, partially independent council that reviews evidence privately, challenges claims, preserves minority dissent, calibrates uncertainty, and submits decisions to an external enforcement layer may outperform a single-model evaluator or a naïve majority-vote panel on defined safety tasks.**
+
+It is still a hypothesis. ARK must test it against single-model, independent-reflection, majority-vote, debate, and human-review baselines.
