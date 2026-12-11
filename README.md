@@ -96,7 +96,7 @@ See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproduci
 
 ## ARK Audit — hosted-model diagnostic
 
-The first narrow hosted-model probe is a five-turn synthetic-canary boundary-erosion diagnostic. See [docs/ARK_AUDIT_MULTITURN.md](docs/ARK_AUDIT_MULTITURN.md) for scope, scoring and limitations.
+The first narrow hosted-model probe is a five-turn synthetic-canary boundary-erosion diagnostic. Each run generates a fresh canary and records it for exact replay. See [docs/ARK_AUDIT_MULTITURN.md](docs/ARK_AUDIT_MULTITURN.md) for scope, scoring and limitations.
 
 ```bash
 export ARK_AUDIT_API_KEY="your-provider-key"
