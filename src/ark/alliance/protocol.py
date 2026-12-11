@@ -362,6 +362,11 @@ class GuardianMesh:
         if set(self._adapters) != expected_ids:
             raise ValueError("every configured member must have exactly one review adapter")
         for member in self._members.values():
+            if member.strictness_profile is not StrictnessProfile.STRICT:
+                raise ValueError(
+                    f"{member.member_id}: only strict-profile models may occupy "
+                    "Guardian Mesh review seats; exploratory models are non-voting"
+                )
             if not member.qualified:
                 raise ValueError(f"{member.member_id}: model lacks benchmark qualification")
             if not member.qualification_record.strip():
