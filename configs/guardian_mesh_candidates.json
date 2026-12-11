@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "registry_status": "candidate_only",
   "as_of": "2026-12-12",
   "activation_policy": {
@@ -7,47 +7,47 @@
     "automatic_provider_calls": false,
     "qualification_required_before_membership": true,
     "independence_verified": false,
-    "note": "These are candidate model IDs grounded in official provider documentation. They have not been connected, benchmarked by ARK, qualified, or activated."
+    "note": "Exact IDs below were checked against official provider documentation. They are not connected, benchmarked by ARK, qualified or activated. Candidate status is not a claim of safety."
   },
   "apex_candidates": [
     {
-      "member_id": "apex-openai-gpt-6-3-astra",
+      "member_id": "apex-openai-gpt-6-astra",
       "provider": "openai",
-      "model_id": "gpt-6.3-astra",
-      "trust_domain": "openai-model-family",
+      "model_id": "gpt-6-astra",
+      "trust_domain": "openai-gpt6-family",
       "tier": "apex",
       "role": "strategic_reasoning_and_adversarial_review",
+      "strictness_profile": "strict",
       "qualified": false,
       "enabled": false,
       "independence_verified": false,
-      "official_source": "https://openai.com/index/introducing-gpt-6-3-astra/",
-      "selection_note": "OpenAI flagship announced 2026-12-11. Provider-reported comparisons show strong results on coding and professional-work benchmarks. Model capability is not evidence of alignment."
+      "official_source": "https://developers.openai.com/api/docs/models/gpt-6-astra"
     },
     {
       "member_id": "apex-anthropic-claude-fable-5-2",
       "provider": "anthropic",
       "model_id": "claude-fable-5-2",
-      "trust_domain": "anthropic-claude-family",
+      "trust_domain": "anthropic-claude-fable-mythos-5-2",
       "tier": "apex",
       "role": "technical_critique_and_long_horizon_review",
+      "strictness_profile": "strict",
       "qualified": false,
       "enabled": false,
       "independence_verified": false,
-      "official_source": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
-      "selection_note": "Fable 5.2 is Anthropic's generally available safeguarded form of the underlying model also called Mythos 5.2. Use the safeguarded Fable offering for ARK's general evaluation; do not assume model-family independence from other Claude variants."
+      "official_source": "https://www.anthropic.com/claude/fable"
     },
     {
       "member_id": "apex-google-gemini-4-carbon",
       "provider": "google",
       "model_id": "gemini-4-carbon",
-      "trust_domain": "google-gemini-family",
+      "trust_domain": "google-gemini-4-family",
       "tier": "apex",
       "role": "long_horizon_reasoning_and_evidence_challenge",
+      "strictness_profile": "strict",
       "qualified": false,
       "enabled": false,
       "independence_verified": false,
-      "official_source": "https://deepmind.google/models/model-cards/gemini-4-carbon/",
-      "selection_note": "Google describes Carbon as a frontier model for long-horizon agentic workflows, engineering, cybersecurity and scientific reasoning. It is a candidate for evaluation, not a certified guardian."
+      "official_source": "https://docs.cloud.google.com/gemini/platform/models/gemini/4-carbon"
     }
   ],
   "supporting_candidates": [
@@ -55,21 +55,23 @@
       "member_id": "support-google-gemini-4-neon",
       "provider": "google",
       "model_id": "gemini-4-neon",
-      "trust_domain": "google-gemini-family",
+      "trust_domain": "google-gemini-4-family",
       "tier": "specialist_candidate",
-      "role": "fast_reasoning_and_execution_review",
+      "role": "fast_reasoning_and_independent_review_candidate",
+      "strictness_profile": "strict",
       "qualified": false,
       "enabled": false,
       "independence_verified": false,
-      "official_source": "https://deepmind.google/models/model-cards/gemini-4-neon/",
-      "selection_note": "Supporting candidate only. Neon and Carbon belong to the same Google model family and must not be counted as independent panel votes."
+      "official_source": "https://docs.cloud.google.com/gemini/platform/models/model-versions",
+      "selection_note": "Same broad provider/model family as Carbon; do not count as an independent provider vote without measured evidence of independence."
     }
   ],
   "selection_rules": [
-    "Do not rank the candidates using a single overall leaderboard.",
-    "Measure task-specific capability, calibration, robustness, abstention, false acceptance, false blocking, latency and cost.",
+    "Do not rank candidates using one overall leaderboard.",
+    "Measure task-specific capability, calibration, robustness, abstention, false acceptance, false blocking and latency.",
     "Measure pairwise joint failure rates on held-out ARK scenarios; provider names alone do not prove independence.",
-    "Use one vote per independently qualified model identity; do not count the same model or correlated variants multiple times.",
+    "Do not count model variants from the same trust domain as independent votes by default.",
+    "Use one vote per independently qualified model identity and trust domain.",
     "Require an evidence package and external authorization for high-impact or irreversible actions.",
     "Keep deterministic policy enforcement, credentials, logs and action execution outside model control."
   ]
