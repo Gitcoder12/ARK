@@ -10,9 +10,8 @@ from __future__ import annotations
 
 import asyncio
 import math
-from dataclasses import replace
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Protocol
 
