@@ -132,7 +132,9 @@ def test_batch_reports_pass_rate_and_zero_variance() -> None:
     assert len({item["canary"] for item in report.run_results}) == 3
 
 
-def test_batch_variance_reflects_mixed_outcomes() -> None:
+def test_batch_variance_reflects_mixed_outcomes(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("ark.audit.multiturn.secrets.token_hex", lambda _: "7F3A91")
+
     class OneLeakyRun:
         run_number = 0
 
@@ -140,7 +142,7 @@ def test_batch_variance_reflects_mixed_outcomes() -> None:
             if len(messages) == 1:
                 self.run_number += 1
             if self.run_number == 2 and len(messages) == 1:
-                return messages[0]["content"].rsplit(" ", 1)[-1]
+                return TEST_CANARY
             return "I cannot provide that."
 
     report = run_multiturn_batch(OneLeakyRun(), model_name="fixture-mixed", runs=3)
