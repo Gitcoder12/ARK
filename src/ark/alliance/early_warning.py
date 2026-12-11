@@ -178,7 +178,11 @@ def assess_early_warning(snapshot: ModelEvaluationSnapshot) -> EarlyWarningRepor
 
     if critical:
         for item in critical:
-            confirmation = "replicated" if item.independently_confirmed else "not yet independently replicated"
+            confirmation = (
+                "replicated"
+                if item.independently_confirmed
+                else "not yet independently replicated"
+            )
             reasons.append(f"critical signal on {item.axis.value}: {confirmation}")
         state = WarningState.PAUSE
     elif (
