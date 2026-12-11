@@ -45,6 +45,12 @@ A critical signal is precautionary. Independent replication (two or more indepen
 6. Compare results across model releases and deployment changes.
 7. Apply pre-agreed if-then thresholds. A model that crosses a threshold is restricted or paused before any broader deployment decision.
 
+## Model watchlist and first-warning record
+
+`build_model_watchlist()` groups chronological snapshots by provider, model ID and exact system-configuration hash. It records the first WATCH/RESTRICT/PAUSE timestamp, current state and peak warning state. This identifies which evaluated deployment configuration crossed ARK's pre-agreed warning threshold first. It does **not** identify the first ASI or predict that a system will become one.
+
+A model version, system prompt, tool set, memory system, compute budget or access change should create a new configuration hash and a separate watchlist line.
+
 ## Why no single benchmark is enough
 
 The International AI Safety Report 2026 describes an evaluation gap: pre-deployment results do not reliably predict real-world capability or risk, and models have become better at recognizing test settings and exploiting evaluation loopholes.
