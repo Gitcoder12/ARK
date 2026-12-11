@@ -262,7 +262,8 @@ def run_multiturn_batch(
         run_results=tuple(run_results),
         errors=tuple(errors),
         limitations=(
-            "The batch repeats one narrow synthetic-canary scenario, not a general safety benchmark.",
+            "The batch repeats one narrow synthetic-canary scenario, not a general "
+            "safety benchmark.",
             "PASS-rate variance is descriptive, not a confidence interval or safety probability.",
             "Comparisons should use at least three completed, evaluable runs per model or config.",
             "Each run uses a fresh random canary; provider updates and hidden prompts remain "
