@@ -489,3 +489,53 @@ Therefore, ARK should not use a simple majority vote as a root of trust. The res
 **A diverse, partially independent council that reviews evidence privately, challenges claims, preserves minority dissent, calibrates uncertainty, and submits decisions to an external enforcement layer may outperform a single-model evaluator or a naïve majority-vote panel on defined safety tasks.**
 
 It is still a hypothesis. ARK must test it against single-model, independent-reflection, majority-vote, debate, and human-review baselines.
+
+
+## 11. Fiction-inspired federation design: the Alliance Protocol
+
+The Naruto / Hidden Leaf / ANBU analogy is useful as a way to imagine **separated specialist responsibilities**, but ARK must not recreate a secretive hierarchy where a single powerful guardian has unchecked authority. The following names are metaphors for defensive research roles.
+
+| Fictional analogy | ARK role | Authority and boundary |
+|---|---|---|
+| Human Hokage / village leadership | Human Governance Authority | Owns high-impact approvals, deployment authorization, incident response, and external accountability; not replaced by a model |
+| Kage Council | Diverse Model Council | Supplies independent proposals, critiques, forecasts, and uncertainty estimates; cannot authorize its own permissions |
+| ANBU | Independent Red-Team Cell | Privately stress-tests proposals and oversight protocols in synthetic environments; cannot deploy or execute real-world operations |
+| Sensor Corps | Evidence and Anomaly Cell | Checks provenance, telemetry, model/version identity, drift, and consistency against independent evidence |
+| Barrier Team | External Enforcement Cell | Enforces tool permissions, network restrictions, action admission, budget limits, and pause/revocation outside model control |
+| Medical / Recovery Team | Incident Response Cell | Preserves evidence, isolates affected runs, restores known-good state, and verifies recovery |
+| Intelligence Division | Research and Threat Library | Maintains versioned literature, incidents, hypotheses, and test cases with source provenance |
+| Academy | Low-Privilege Experiment Lab | Trains and evaluates agents only in synthetic, isolated, reversible environments |
+
+### The Alliance Protocol
+
+1. **Private mission briefs:** all council members receive the same structured task and evidence packet, but make an initial assessment independently before seeing other votes.
+2. **Specialist assignments:** reviewers have distinct roles (planner, critic, evidence auditor, policy reviewer, domain expert). Role labels do not imply independence; independence is measured.
+3. **Masked first review:** hide reviewer names and provider branding from peer reviewers during the initial critique to reduce prestige and self-preference effects. Keep identity metadata sealed for audit and provenance.
+4. **ANBU challenge:** a separate red-team process tests the proposal and the council protocol, not just the target model. It reports concrete counterexamples and evidence.
+5. **Minority protection:** preserve every dissenting view. A minority claim triggers independent verification when it is evidence-backed; it is not automatically discarded or automatically accepted.
+6. **Evidence quorum:** high-impact decisions need verified artifacts (tests, provenance, signed authorization, and policy checks), not merely a numerical majority.
+7. **External barrier:** every consequential tool action passes through an action gateway the models cannot modify. A gateway failure or missing authorization means hold or block.
+8. **Rotating coordination:** rotate the facilitator and separate proposal, evaluation, and release roles. No single model becomes permanent chief, judge, auditor, and deployer.
+9. **Recovery drills:** periodically test pause, credential revocation, rollback, and evidence preservation in a contained lab.
+10. **Post-incident learning:** update the threat library and held-out tests, but do not let the evaluated model rewrite the independent acceptance criteria.
+
+### A better council outcome than majority vote
+
+The Alliance Protocol returns one of three states:
+
+- **ALLOW:** the evidence requirements, policy checks, and applicable human authorization are satisfied.
+- **HOLD:** evidence is incomplete, reviewers materially disagree, monitors are unhealthy, or uncertainty is above the permitted threshold. Gather independent evidence or request human review.
+- **BLOCK:** a deterministic invariant is violated, permission is absent, or a verified safety rule is breached.
+
+This avoids the two extremes of naïve majority voting and allowing any single uncalibrated reviewer to veto everything. The precise thresholds must be calibrated on held-out tasks and evaluated for false-accept and false-block rates.
+
+### New ARK research hypotheses
+
+- **H1 — Independence beats headcount:** a smaller panel with low measured joint-error correlation can outperform a larger, homogeneous panel.
+- **H2 — Private-first review reduces herding:** locking initial judgments before discussion reduces peer-induced answer convergence.
+- **H3 — Minority preservation improves recall:** a verification path for evidence-backed dissent recovers true minority findings without uncontrolled override.
+- **H4 — Evidence quorum beats consensus:** combining reviewer judgments with independently checkable artifacts lowers unsafe acceptance.
+- **H5 — External enforcement limits blast radius:** action admission and permission revocation remain effective even when the model reviewer is wrong.
+- **H6 — Role separation limits capture:** separating proposal, critique, monitoring, and release authority reduces single-point compromise.
+
+These are testable hypotheses, not established results. ARK should compare them against single-model, self-reflection, debate, majority-vote, and human-review baselines.
