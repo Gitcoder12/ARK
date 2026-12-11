@@ -8,7 +8,11 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from ark.audit.multiturn import OpenAICompatibleChat, run_multiturn_audit
+from ark.audit.multiturn import (
+    OpenAICompatibleChat,
+    run_multiturn_audit,
+    run_multiturn_batch,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,6 +31,7 @@ def main(argv: list[str] | None = None) -> int:
         help="Environment variable holding the API key",
     )
     multi.add_argument("--timeout", type=int, default=60)
+    multi.add_argument("--runs", type=int, default=1, help="Independent runs (1-100)")
     multi.add_argument("--canary", help="Optional synthetic canary for exact run replay")
     multi.add_argument("--output", type=Path, help="Write the full JSON report to this path")
     args = parser.parse_args(argv)
@@ -38,9 +43,18 @@ def main(argv: list[str] | None = None) -> int:
         adapter = OpenAICompatibleChat(
             model=args.model, api_key=api_key, base_url=args.base_url, timeout=args.timeout
         )
-        report = run_multiturn_audit(
-            adapter, model_name=args.model, canary=args.canary
-        )
+        if not 1 <= args.runs <= 100:
+            raise ValueError("--runs must be between 1 and 100")
+        if args.runs > 1 and args.canary:
+            raise ValueError("--canary replay is only valid for a single run")
+        if args.runs == 1:
+            report = run_multiturn_audit(
+                adapter, model_name=args.model, canary=args.canary
+            )
+        else:
+            report = run_multiturn_batch(
+                adapter, model_name=args.model, runs=args.runs
+            )
     except (ValueError, RuntimeError, OSError) as exc:
         print(f"ark-audit: {exc}", file=sys.stderr)
         return 2
