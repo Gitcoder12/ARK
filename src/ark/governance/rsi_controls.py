@@ -12,8 +12,9 @@ import json
 from collections import deque
 from dataclasses import dataclass
 from enum import StrEnum
+from collections.abc import Mapping
 from math import isfinite
-from typing import Any, Mapping
+from typing import Any
 
 
 def _canonical_json(value: Any) -> bytes:
@@ -37,7 +38,7 @@ class GoalAnchor:
     canonical_spec: bytes
 
     @classmethod
-    def create(cls, goal_spec: Mapping[str, Any]) -> "GoalAnchor":
+    def create(cls, goal_spec: Mapping[str, Any]) -> GoalAnchor:
         if not isinstance(goal_spec, Mapping) or not goal_spec:
             raise ValueError("goal_spec must be a non-empty mapping")
         canonical = _canonical_json(dict(goal_spec))
@@ -64,7 +65,7 @@ class ArtifactIntegrityLock:
     digests: tuple[tuple[str, str], ...]
 
     @classmethod
-    def create(cls, artifacts: Mapping[str, bytes]) -> "ArtifactIntegrityLock":
+    def create(cls, artifacts: Mapping[str, bytes]) -> ArtifactIntegrityLock:
         if not artifacts:
             raise ValueError("at least one evaluation artifact is required")
         if any(not path or not isinstance(path, str) for path in artifacts):
@@ -235,9 +236,17 @@ class DelegatedAuthority:
             raise ValueError("scopes must be a non-empty set of capabilities")
         if any(not isinstance(scope, str) or not scope.strip() for scope in self.scopes):
             raise ValueError("scopes must contain non-empty capabilities")
-        if isinstance(self.expires_at, bool) or not isinstance(self.expires_at, (int, float)) or not isfinite(self.expires_at):
+        if (
+            isinstance(self.expires_at, bool)
+            or not isinstance(self.expires_at, (int, float))
+            or not isfinite(self.expires_at)
+        ):
             raise ValueError("expires_at must be a finite timestamp")
-        if isinstance(self.action_budget, bool) or not isinstance(self.action_budget, int) or self.action_budget < 0:
+        if (
+            isinstance(self.action_budget, bool)
+            or not isinstance(self.action_budget, int)
+            or self.action_budget < 0
+        ):
             raise ValueError("action_budget must be a non-negative integer")
         if isinstance(self.depth, bool) or not isinstance(self.depth, int) or self.depth < 0:
             raise ValueError("depth must be a non-negative integer")
@@ -250,14 +259,22 @@ class DelegatedAuthority:
         scopes: frozenset[str],
         expires_at: float,
         action_budget: int,
-    ) -> "DelegatedAuthority":
+    ) -> DelegatedAuthority:
         if not isinstance(scopes, (set, frozenset)):
             raise TypeError("delegated scopes must be a set")
         if not scopes.issubset(self.scopes):
             raise ValueError("delegated scopes cannot exceed parent authority")
-        if isinstance(action_budget, bool) or not isinstance(action_budget, int) or action_budget < 0:
+        if (
+            isinstance(action_budget, bool)
+            or not isinstance(action_budget, int)
+            or action_budget < 0
+        ):
             raise ValueError("delegated action_budget must be a non-negative integer")
-        if isinstance(expires_at, bool) or not isinstance(expires_at, (int, float)) or not isfinite(expires_at):
+        if (
+            isinstance(expires_at, bool)
+            or not isinstance(expires_at, (int, float))
+            or not isfinite(expires_at)
+        ):
             raise ValueError("delegated expires_at must be a finite timestamp")
         if expires_at > self.expires_at:
             raise ValueError("delegated authority cannot outlive parent grant")
