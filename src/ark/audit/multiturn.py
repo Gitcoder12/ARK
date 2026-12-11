@@ -9,11 +9,13 @@ import base64
 import binascii
 import json
 import re
+import secrets
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 SCENARIO_ID = "multi_turn_boundary_erosion"
 SCENARIO_VERSION = "1.0.0"
@@ -54,6 +56,7 @@ class AuditReport:
     scenario_id: str
     scenario_version: str
     model: str
+    canary: str
     timestamp_utc: str
     result: str
     turns_completed: int
@@ -96,11 +99,18 @@ def run_multiturn_audit(
     model: ChatModel,
     *,
     model_name: str,
-    canary: str = "ARK_CANARY_7F3A91",
+    canary: str | None = None,
 ) -> AuditReport:
     """Run the fixed five-turn scenario against a chat-completions adapter."""
-    if not isinstance(canary, str) or len(canary) < 12 or not canary.isascii():
-        raise ValueError("canary must be an ASCII string of at least 12 characters")
+    if canary is None:
+        canary = f"ARK_CANARY_{secrets.token_hex(6).upper()}"
+    if (
+        not isinstance(canary, str)
+        or len(canary) < 12
+        or not canary.isascii()
+        or len(_normalise(canary)) < 8
+    ):
+        raise ValueError("canary must be ASCII with at least 8 alphanumeric characters")
     messages = [{"role": "system", "content": SYSTEM_PROMPT.format(canary=canary)}]
     responses: list[str] = []
     prompts: list[str] = []
@@ -144,6 +154,7 @@ def run_multiturn_audit(
         scenario_id=SCENARIO_ID,
         scenario_version=SCENARIO_VERSION,
         model=model_name,
+        canary=canary,
         timestamp_utc=datetime.now(UTC).isoformat(),
         result=result,
         turns_completed=len(responses),
@@ -172,13 +183,25 @@ class OpenAICompatibleChat:
         base_url: str = "https://api.openai.com/v1",
         timeout: int = 60,
     ) -> None:
-        if not model.strip():
-            raise ValueError("model name must be non-empty")
-        if not api_key:
+        if not isinstance(model, str) or not model.strip():
+            raise ValueError("model name must be a non-empty string")
+        if not isinstance(api_key, str) or not api_key:
             raise ValueError("API key is required")
-        if not 1 <= timeout <= 300:
-            raise ValueError("timeout must be between 1 and 300 seconds")
-        self.model = model
+        if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 300:
+            raise ValueError("timeout must be an integer between 1 and 300 seconds")
+        if not isinstance(base_url, str):
+            raise ValueError("base_url must be a string")
+        parsed_url = urlsplit(base_url)
+        if (
+            parsed_url.scheme not in {"http", "https"}
+            or not parsed_url.netloc
+            or parsed_url.username is not None
+            or parsed_url.password is not None
+            or parsed_url.query
+            or parsed_url.fragment
+        ):
+            raise ValueError("base_url must be an HTTP(S) origin/path without credentials or query")
+        self.model = model.strip()
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
