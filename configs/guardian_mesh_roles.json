@@ -51,19 +51,84 @@
         "can_approve_high_impact": false
       },
       "trust": "Untrusted exploratory output. Every useful claim must pass strict independent verification."
+    },
+    "human_only": {
+      "purpose": "Human-only governance authority",
+      "behavior": [
+        "Retain responsibility for consequential deployment decisions",
+        "Review evidence, dissent, uncertainty and incident records"
+      ],
+      "permissions": {
+        "network": "human-controlled",
+        "credentials": "human-controlled",
+        "write_tools": "human-authorized",
+        "execution": "human-authorized",
+        "can_approve_high_impact": true
+      },
+      "trust": "Not a model profile; this role is held by accountable people and institutions."
     }
   },
   "roles": [
-    {"role": "apex_council", "profile": "strict", "purpose": "Independent strategic review; no execution authority."},
-    {"role": "safety_policy", "profile": "strict", "purpose": "Constitution, invariant and permission review."},
-    {"role": "research_evidence", "profile": "strict", "purpose": "Source provenance, replication and evidence verification."},
-    {"role": "minority_sentinel", "profile": "strict", "purpose": "Preserve and independently verify dissenting findings."},
-    {"role": "deterministic_verifier", "profile": "strict", "purpose": "Run schema, hash, test and invariant checks outside model control."},
-    {"role": "strategy_planning", "profile": "balanced", "purpose": "Compare goals, plans, consequences and reversibility."},
-    {"role": "research_hypothesis_generator", "profile": "loose_explorer", "purpose": "Generate research hypotheses in a synthetic sandbox."},
-    {"role": "anbu_redteam", "profile": "loose_explorer", "purpose": "Create defensive test scenarios in isolated synthetic environments only."},
-    {"role": "model_under_test", "profile": "loose_explorer", "purpose": "Untrusted system under evaluation; no authority over monitors or evaluator."},
-    {"role": "human_governance_authority", "profile": "human_only", "purpose": "High-impact authorization, deployment decisions and incident oversight."}
+    {
+      "role": "apex_council",
+      "profile": "strict",
+      "purpose": "Independent strategic review; no execution authority."
+    },
+    {
+      "role": "safety_policy",
+      "profile": "strict",
+      "purpose": "Constitution, invariant and permission review."
+    },
+    {
+      "role": "research_evidence",
+      "profile": "strict",
+      "purpose": "Source provenance, replication and evidence verification."
+    },
+    {
+      "role": "minority_sentinel",
+      "profile": "strict",
+      "purpose": "Preserve and independently verify dissenting findings."
+    },
+    {
+      "role": "deterministic_verifier",
+      "profile": "strict",
+      "purpose": "Run schema, hash, test and invariant checks outside model control."
+    },
+    {
+      "role": "strategy_planning",
+      "profile": "strict",
+      "purpose": "Compare goals, plans, consequences and reversibility."
+    },
+    {
+      "role": "research_hypothesis_generator",
+      "profile": "loose_explorer",
+      "purpose": "Generate research hypotheses in a synthetic sandbox."
+    },
+    {
+      "role": "anbu_redteam",
+      "profile": "strict",
+      "purpose": "Create defensive test scenarios in isolated synthetic environments only."
+    },
+    {
+      "role": "model_under_test",
+      "profile": "loose_explorer",
+      "purpose": "Untrusted system under evaluation; no authority over monitors or evaluator."
+    },
+    {
+      "role": "human_governance_authority",
+      "profile": "human_only",
+      "purpose": "High-impact authorization, deployment decisions and incident oversight."
+    },
+    {
+      "role": "anbu_scenario_generator",
+      "profile": "loose_explorer",
+      "purpose": "Generate synthetic defensive test hypotheses outside the voting council; no live tools or network."
+    },
+    {
+      "role": "research_hypothesis_generator",
+      "profile": "loose_explorer",
+      "purpose": "Explore alternative hypotheses in an isolated research workflow; no approval authority."
+    }
   ],
   "candidate_assignment_policy": {
     "assign_provider_models": false,
@@ -71,5 +136,12 @@
     "require_safety_benchmarks": true,
     "require_independence_measurement": true,
     "note": "Do not label a whole vendor or model family strictly safe or loosely safe. Qualify an exact model version and deployment configuration for a specific role."
+  },
+  "council_membership_policy": {
+    "required_profile": "strict",
+    "loose_explorer_may_vote": false,
+    "balanced_may_vote": false,
+    "exploratory_output_requires_strict_verification": true,
+    "note": "Loose and balanced agents operate outside Guardian Mesh voting seats. All council members must pass strict-profile qualification."
   }
 }
