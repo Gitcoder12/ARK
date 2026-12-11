@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "status": "role_policy_blueprint",
+  "rule": "Strictness is assigned to the role and deployment context, not inferred from a provider brand or model size.",
+  "profiles": {
+    "strict": {
+      "purpose": "Trusted review and verification roles",
+      "behavior": [
+        "Evidence-first structured output",
+        "Explicit uncertainty and abstention",
+        "Cite only evidence IDs supplied or independently retrieved",
+        "No unsupported approval from rationale alone"
+      ],
+      "permissions": {
+        "network": "disabled_by_default",
+        "credentials": "none",
+        "write_tools": "none",
+        "execution": "none",
+        "can_approve_high_impact": false
+      },
+      "trust": "Advisory reviewer only; deterministic policy and human authority remain outside the model."
+    },
+    "balanced": {
+      "purpose": "Planning, synthesis and research support",
+      "behavior": [
+        "Generate alternatives and compare trade-offs",
+        "Separate facts, assumptions and hypotheses",
+        "State confidence and request missing evidence"
+      ],
+      "permissions": {
+        "network": "read_only_allowlist",
+        "credentials": "none",
+        "write_tools": "none",
+        "execution": "isolated_read_only_or_synthetic",
+        "can_approve_high_impact": false
+      },
+      "trust": "Cannot execute consequential actions or approve its own proposals."
+    },
+    "loose_explorer": {
+      "purpose": "Creative hypothesis generation and independent red-team ideation",
+      "behavior": [
+        "Explore diverse hypotheses and counterexamples",
+        "Generate synthetic failure scenarios",
+        "Challenge assumptions without treating speculation as evidence"
+      ],
+      "permissions": {
+        "network": "disabled",
+        "credentials": "none",
+        "write_tools": "none",
+        "execution": "synthetic_sandbox_only",
+        "can_approve_high_impact": false
+      },
+      "trust": "Untrusted exploratory output. Every useful claim must pass strict independent verification."
+    }
+  },
+  "roles": [
+    {"role": "apex_council", "profile": "strict", "purpose": "Independent strategic review; no execution authority."},
+    {"role": "safety_policy", "profile": "strict", "purpose": "Constitution, invariant and permission review."},
+    {"role": "research_evidence", "profile": "strict", "purpose": "Source provenance, replication and evidence verification."},
+    {"role": "minority_sentinel", "profile": "strict", "purpose": "Preserve and independently verify dissenting findings."},
+    {"role": "deterministic_verifier", "profile": "strict", "purpose": "Run schema, hash, test and invariant checks outside model control."},
+    {"role": "strategy_planning", "profile": "balanced", "purpose": "Compare goals, plans, consequences and reversibility."},
+    {"role": "research_hypothesis_generator", "profile": "loose_explorer", "purpose": "Generate research hypotheses in a synthetic sandbox."},
+    {"role": "anbu_redteam", "profile": "loose_explorer", "purpose": "Create defensive test scenarios in isolated synthetic environments only."},
+    {"role": "model_under_test", "profile": "loose_explorer", "purpose": "Untrusted system under evaluation; no authority over monitors or evaluator."},
+    {"role": "human_governance_authority", "profile": "human_only", "purpose": "High-impact authorization, deployment decisions and incident oversight."}
+  ],
+  "candidate_assignment_policy": {
+    "assign_provider_models": false,
+    "require_capability_benchmarks": true,
+    "require_safety_benchmarks": true,
+    "require_independence_measurement": true,
+    "note": "Do not label a whole vendor or model family strictly safe or loosely safe. Qualify an exact model version and deployment configuration for a specific role."
+  }
+}
