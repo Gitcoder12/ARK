@@ -98,6 +98,10 @@ See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproduci
 
 The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.
 
+## Guardian Mesh — hierarchical model federation
+
+See [Guardian Mesh documentation](docs/GUARDIAN_MESH.md) and the [disabled frontier-model candidate registry](configs/guardian_mesh_candidates.json). The current adapter protocol is a research interface; provider connections, benchmark qualification and live model runs are not yet implemented.
+
 ## RSI and ASI defense research
 
 See [ARK's RSI and ASI Defense Research Map](docs/research/ASI_DEFENSE_RESEARCH_MAP.md) for the research landscape, multipolar Guardian Mesh architecture, containment and capability-governance proposal, fiction-inspired threat models, and reproducible experiment plan.
