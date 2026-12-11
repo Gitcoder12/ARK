@@ -6,6 +6,7 @@ from ark.alliance.early_warning import (
     EarlyWarningReport,
     EvidenceLevel,
     ModelEvaluationSnapshot,
+    StrictnessProfile,
     WarningState,
     assess_early_warning,
 )
@@ -33,6 +34,7 @@ __all__ = [
     "EarlyWarningReport",
     "EvidenceLevel",
     "ModelEvaluationSnapshot",
+    "StrictnessProfile",
     "WarningState",
     "assess_early_warning",
     "AllianceOutcome",
