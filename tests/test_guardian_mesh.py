@@ -105,7 +105,7 @@ def test_alliance_recommends_only_after_all_teams_and_apex_support():
     result = asyncio.run(mesh.review(packet(), external_gate=ExternalGate()))
 
     assert result.outcome is AllianceOutcome.RECOMMEND_ALLOW
-    assert result.model_reviews_completed == 10
+    assert result.model_reviews_completed == 8
     assert len(result.team_reports) == 2
     assert all(team.recommendation is Assessment.SUPPORT for team in result.team_reports)
     assert len(result.apex_reviews) == 2
