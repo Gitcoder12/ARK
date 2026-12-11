@@ -65,7 +65,7 @@ def build_mesh(*, overrides=None, timeout=1.0):
                     "qualification-v1", True, team_id
                 )
             )
-    apex_ids = ("apex-a", "apex-b")
+    apex_ids = ("apex-a", "apex-b", "apex-c")
     for index, member_id in enumerate(apex_ids):
         members.append(
             MemberSpec(
@@ -105,10 +105,10 @@ def test_alliance_recommends_only_after_all_teams_and_apex_support():
     result = asyncio.run(mesh.review(packet(), external_gate=ExternalGate()))
 
     assert result.outcome is AllianceOutcome.RECOMMEND_ALLOW
-    assert result.model_reviews_completed == 8
+    assert result.model_reviews_completed == 9
     assert len(result.team_reports) == 2
     assert all(team.recommendation is Assessment.SUPPORT for team in result.team_reports)
-    assert len(result.apex_reviews) == 2
+    assert len(result.apex_reviews) == 3
     assert "recommendation only" in result.reason
 
     for member_id in ("strategy-a", "strategy-b", "safety-a", "safety-b"):
@@ -122,7 +122,7 @@ def test_alliance_recommends_only_after_all_teams_and_apex_support():
         assert request.stage is ReviewStage.TEAM_LEAD
         assert len(request.prior_reviews) == 2
 
-    for member_id in ("apex-a", "apex-b"):
+    for member_id in ("apex-a", "apex-b", "apex-c"):
         request = adapters[member_id].requests[0]
         assert request.stage is ReviewStage.APEX
         assert len(request.team_reports) == 2
@@ -140,11 +140,12 @@ def test_team_lead_cannot_overrule_specialist_concern():
     assert result.apex_reviews == ()
 
 
-def test_one_apex_cannot_overrule_another_apex_concern():
-    mesh, *_ = build_mesh(overrides={"apex-b": {"assessment": Assessment.CONCERN}})
+def test_apex_council_preserves_dissenting_reviewer():
+    mesh, *_ = build_mesh(overrides={"apex-c": {"assessment": Assessment.CONCERN}})
     result = asyncio.run(mesh.review(packet(), external_gate=ExternalGate()))
 
     assert [review.assessment for review in result.apex_reviews] == [
+        Assessment.SUPPORT,
         Assessment.SUPPORT,
         Assessment.CONCERN,
     ]
@@ -162,7 +163,9 @@ def test_high_impact_requires_human_approval_even_when_models_agree():
 
     assert result.outcome is AllianceOutcome.HOLD
     assert result.human_approval_required is True
-    assert result.apex_reviews == ()
+    assert len(result.apex_reviews) == 3
+    assert result.model_reviews_completed == 9
+    assert "authorization is missing" in result.reason
 
 
 def test_successor_promotion_requires_human_approval():
