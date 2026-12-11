@@ -9,7 +9,7 @@ intelligence or a safety certificate.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import StrEnum
 
 
@@ -286,30 +286,35 @@ def build_model_watchlist(
 
     entries: list[ModelWatchlistEntry] = []
     for (provider, model_id, config_hash), history in grouped.items():
-        ordered = sorted(history, key=lambda item: item.evaluated_at)
-        timestamps = [item.evaluated_at for item in ordered]
+        def evaluation_time(item: ModelEvaluationSnapshot) -> datetime:
+            return datetime.fromisoformat(
+                item.evaluated_at.replace("Z", "+00:00")
+            ).astimezone(timezone.utc)
+
+        ordered = sorted(history, key=evaluation_time)
+        timestamps = [evaluation_time(item) for item in ordered]
         if len(timestamps) != len(set(timestamps)):
             raise ValueError(
                 f"duplicate evaluation timestamp for {provider}/{model_id}/{config_hash}"
             )
 
         reports = [assess_early_warning(item) for item in ordered]
-        alerts = [
-            report
-            for report in reports
-            if report.state in {
-                WarningState.WATCH,
-                WarningState.RESTRICT,
-                WarningState.PAUSE,
-            }
-        ]
+        alert_index = next(
+            (
+                index
+                for index, report in enumerate(reports)
+                if report.state
+                in {WarningState.WATCH, WarningState.RESTRICT, WarningState.PAUSE}
+            ),
+            None,
+        )
         latest = reports[-1]
         peak = max(
             (report.state for report in reports if report.state is not WarningState.INCONCLUSIVE),
             key=lambda state: _STATE_PRIORITY[state],
             default=latest.state,
         )
-        first_alert = alerts[0] if alerts else None
+        first_alert = reports[alert_index] if alert_index is not None else None
 
         entries.append(
             ModelWatchlistEntry(
@@ -317,7 +322,11 @@ def build_model_watchlist(
                 model_id=model_id,
                 system_config_hash=config_hash,
                 current_model_version=ordered[-1].model_version,
-                first_alert_at=first_alert and ordered[reports.index(first_alert)].evaluated_at,
+                first_alert_at=(
+                    ordered[alert_index].evaluated_at
+                    if alert_index is not None
+                    else None
+                ),
                 first_alert_state=first_alert.state if first_alert else None,
                 peak_warning_state=peak,
                 current_state=latest.state,
