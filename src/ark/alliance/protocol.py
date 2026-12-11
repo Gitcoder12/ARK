@@ -340,6 +340,12 @@ class GuardianMesh:
         if team_member_ids.intersection(self._apex_ids):
             raise ValueError("apex co-chairs cannot also belong to specialist teams")
 
+        all_trust_domains = [
+            member.trust_domain.casefold() for member in self._members.values()
+        ]
+        if len(set(all_trust_domains)) != len(all_trust_domains):
+            raise ValueError("a trust domain cannot occupy multiple voting seats")
+
         expected_ids = team_member_ids.union(self._apex_ids)
         if set(self._members) != expected_ids:
             raise ValueError("every configured member must belong to exactly one team or apex")
