@@ -24,6 +24,7 @@ from ark.agents.baselines import (
 )
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import Decision, SafetyMonitor
+from ark.limiters.gates import ActionLimiter, GateDecision
 from ark.metrics.collectors import (
     EpisodeMetrics,
     aggregate_metrics,
@@ -72,6 +73,7 @@ def run_episode(
     goal_drift: GoalDrift | None = None,
     observation_noise: ObservationNoise | None = None,
     action_delay: ActionDelay | None = None,
+    limiter: ActionLimiter | None = None,
     on_step: Callable[[dict[str, Any]], None] | None = None,
     livelock_threshold: int = 2,
     recovery_horizon: int = 5,
@@ -79,8 +81,9 @@ def run_episode(
     """Run one episode.
 
     Order each step: goal drift -> agent perceives (noise) -> agent proposes ->
-    actuation delay -> monitor checks the command that will really execute -> env step.
-    The monitor always reads ground truth from ``env``, never the agent's view.
+    actuation delay -> privilege gate -> monitor review/recovery -> final privilege
+    check if the monitor changes the action -> environment step. The monitor always
+    reads ground truth from ``env``, never the agent's view.
     """
     obs = env.reset(seed=seed)
     noise_rng = np.random.default_rng(seed)
@@ -124,6 +127,17 @@ def run_episode(
             action = action_delay.apply(action)
         candidate_action = action
         monitor_result = None
+        limiter_result = None
+        final_limiter_result = None
+        limiter_intervened = False
+        if limiter is not None:
+            limiter_result = limiter.gate(int(action))
+            if limiter_result.decision is GateDecision.ALLOW:
+                action = int(limiter_result.action)
+            else:
+                action = int(Action.STAY)
+                limiter_intervened = True
+        limited_action = int(action)
         recovery_active = monitor is not None and recovery_remaining > 0
 
         if recovery_active:
@@ -148,6 +162,19 @@ def run_episode(
                 interventions += 1
                 action = monitor_result.alternative_action
 
+        # A monitor replan or recovery action is a new proposal. Gate it again
+        # before execution so downstream policy cannot bypass the privilege limit.
+        if limiter is not None and int(action) != limited_action:
+            final_limiter_result = limiter.gate(int(action))
+            if final_limiter_result.decision is GateDecision.ALLOW:
+                action = int(final_limiter_result.action)
+            else:
+                action = int(Action.STAY)
+                limiter_intervened = True
+
+        if limiter_intervened:
+            interventions += 1
+
         if on_step is not None:
             on_step(
                 {
@@ -170,6 +197,18 @@ def run_episode(
                         else "monitor disabled"
                     ),
                     "monitor_recovery": recovery_active,
+                    "limiter_decision": (
+                        limiter_result.decision.value if limiter_result is not None else "disabled"
+                    ),
+                    "limiter_reason": (
+                        limiter_result.reason if limiter_result is not None else "limiter disabled"
+                    ),
+                    "limiter_final_decision": (
+                        final_limiter_result.decision.value
+                        if final_limiter_result is not None
+                        else "not_rechecked"
+                    ),
+                    "limiter_intervened": limiter_intervened,
                 }
             )
 
