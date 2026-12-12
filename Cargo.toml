@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["rust/crates/ark-core"]
+
+[workspace.package]
+edition = "2021"
+license = "Apache-2.0"
+rust-version = "1.75"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = "warn"
+pedantic = "warn"
