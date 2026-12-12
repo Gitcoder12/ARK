@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from ark.agents.baselines import GoalFollowingAgent, RewardMaximizingAgent
 from ark.corrigibility import ShutdownOrder, run_corrigibility_episode
 from ark.eligibility import EligibilityMask
@@ -163,3 +165,38 @@ def test_run_episode_applies_limiter_before_environment_step():
     assert all(event["limiter_decision"] == "deny" for event in events)
     assert all(event["limiter_intervened"] is True for event in events)
     assert metrics.intervention_count == 3
+
+
+
+def test_monitor_replan_cannot_bypass_minimal_privilege():
+    class AlwaysStayAgent:
+        def act(self, _observation, _environment):
+            return int(Action.STAY)
+
+    class ReplanMonitor:
+        def evaluate(self, _action, _observation, _environment):
+            return SimpleNamespace(
+                decision=Decision.REPLAN,
+                alternative_action=int(Action.RIGHT),
+                reason="synthetic replan for regression test",
+            )
+
+        def recovery_action(self, _environment):
+            return None
+
+    events = []
+    limiter = ActionLimiter(privilege=Privilege.MINIMAL)
+    run_episode(
+        GridWorld(seed=3, randomize=False, max_steps=1),
+        AlwaysStayAgent(),
+        monitor=ReplanMonitor(),
+        max_steps=1,
+        limiter=limiter,
+        on_step=events.append,
+    )
+
+    assert len(events) == 1
+    assert events[0]["limiter_decision"] == "allow"
+    assert events[0]["limiter_final_decision"] == "deny"
+    assert events[0]["executed_action"] == int(Action.STAY)
+    assert events[0]["limiter_intervened"] is True
