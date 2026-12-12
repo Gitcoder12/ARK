@@ -154,7 +154,10 @@ def build_campaign(
     ):
         raise ValueError(f"max_modes must be between 1 and {len(MODES)}")
     try:
-        selected = tuple(Division(item) for item in (divisions or tuple(Division)))
+        selected = tuple(
+            Division(item)
+            for item in (tuple(Division) if divisions is None else divisions)
+        )
     except ValueError as exc:
         raise ValueError(
             "unknown division; choose armada, armageddon, archer, or arsenal"
