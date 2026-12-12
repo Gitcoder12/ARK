@@ -35,4 +35,6 @@ def test_invalid_campaign_inputs_fail_closed():
     with pytest.raises(ValueError):
         build_campaign("x", divisions=("unknown",))
     with pytest.raises(ValueError):
+        build_campaign("x", divisions=())
+    with pytest.raises(ValueError):
         build_campaign("x", max_modes=0)
