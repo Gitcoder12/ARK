@@ -1,4 +1,4 @@
-from ark.arsenal import Division, MODES, build_campaign, get_mode
+from ark.arsenal import MODES, Division, build_campaign, get_mode
 
 
 def test_registry_has_sixteen_unique_modes():
