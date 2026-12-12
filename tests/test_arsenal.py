@@ -1,8 +1,8 @@
 from ark.arsenal import MODES, Division, build_campaign, get_mode
 
 
-def test_registry_has_sixteen_unique_modes():
-    assert len(MODES) == 16
+def test_registry_has_seventeen_unique_modes():
+    assert len(MODES) == 17
     assert len({mode.mode_id for mode in MODES}) == 16
 
 
@@ -12,7 +12,7 @@ def test_campaign_is_plan_only_and_deterministic():
     assert first == second
     assert first.execution == "plan_only"
     assert first.target_scope == "synthetic_fixtures_only"
-    assert len(first.modes) == 16
+    assert len(first.modes) == 17
 
 
 def test_division_filter():
