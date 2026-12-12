@@ -191,7 +191,7 @@ def build_campaign(
     *,
     seed: int = 0,
     divisions: tuple[Division | str, ...] | None = None,
-    max_modes: int = 16,
+    max_modes: int = len(MODES),
 ) -> CampaignPlan:
     """Build a deterministic plan; never executes a mode."""
     if not isinstance(campaign_id, str) or not campaign_id.strip():
