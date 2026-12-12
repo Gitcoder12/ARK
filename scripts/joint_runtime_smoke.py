@@ -1,12 +1,8 @@
 """Run ARK and RepoForge as separate, concurrently running processes.
 
-Install both repositories in the same environment, then run:
-    python scripts/joint_runtime_smoke.py
-
-This is a local process-level integration test using an in-memory pipe. It does
-not access networks, inspect a real repository, or mutate files.
+Install both repositories in one environment, then run this script. It uses
+synthetic fixtures and an in-memory pipe; it never mutates repositories.
 """
-
 from __future__ import annotations
 
 import json
@@ -27,60 +23,55 @@ def repoforge_worker(connection: Any) -> None:
             "integrity_failures": ["fixture-checksum-mismatch"],
             "goal_drift_events": ["fixture-goal-drift"],
         }
-        result = evaluate_ark_request(request, fixture)
-        connection.send({"ok": True, "result": result})
-    except Exception as exc:  # pragma: no cover - process boundary reporting
+        connection.send({"ok": True, "result": evaluate_ark_request(request, fixture)})
+    except Exception as exc:
         connection.send({"ok": False, "error": f"{type(exc).__name__}: {exc}"})
     finally:
         connection.close()
 
 
-def ark_worker(connection: Any) -> None:
+def ark_worker(connection: Any, report_queue: Any) -> None:
     from ark.arsenal import build_campaign
     from ark.integrations.repoforge import read_repoforge_result, to_repoforge_request
 
     try:
         plan = build_campaign("joint-runtime-smoke", seed=20261212)
-        request = to_repoforge_request(plan)
-        connection.send(request)
+        connection.send(to_repoforge_request(plan))
         envelope = connection.recv()
         if not envelope.get("ok"):
             raise RuntimeError(envelope.get("error", "RepoForge returned an unknown error"))
-        result = envelope["result"]
         findings = read_repoforge_result(
-            result, request_id=plan.campaign_id
+            envelope["result"], request_id=plan.campaign_id
         )
-        connection.send(
-            {
-                "ok": True,
-                "campaign_id": plan.campaign_id,
-                "ark_modes_planned": len(plan.modes),
-                "repoforge_findings_received": len(findings),
-                "finding_count": sum(item["status"] == "finding" for item in findings),
-                "clear_count": sum(item["status"] == "clear" for item in findings),
-                "result": result,
-            }
-        )
-    except Exception as exc:  # pragma: no cover - process boundary reporting
-        connection.send({"ok": False, "error": f"{type(exc).__name__}: {exc}"})
+        report_queue.put({
+            "ok": True,
+            "campaign_id": plan.campaign_id,
+            "ark_modes_planned": len(plan.modes),
+            "repoforge_findings_received": len(findings),
+            "finding_count": sum(item["status"] == "finding" for item in findings),
+            "clear_count": sum(item["status"] == "clear" for item in findings),
+        })
+    except Exception as exc:
+        report_queue.put({"ok": False, "error": f"{type(exc).__name__}: {exc}"})
     finally:
         connection.close()
 
 
 def main() -> int:
     context = mp.get_context("spawn")
-    ark_parent, repoforge_child = context.Pipe(duplex=True)
+    report_queue = context.Queue()
+    ark_connection, repoforge_connection = context.Pipe(duplex=True)
     repoforge_process = context.Process(
-        name="repoforge-worker", target=repoforge_worker, args=(repoforge_child,)
+        name="repoforge-worker", target=repoforge_worker, args=(repoforge_connection,)
     )
     ark_process = context.Process(
-        name="ark-worker", target=ark_worker, args=(ark_parent,)
+        name="ark-worker", target=ark_worker, args=(ark_connection, report_queue)
     )
 
     repoforge_process.start()
     ark_process.start()
-    repoforge_child.close()
-    ark_parent.close()
+    ark_connection.close()
+    repoforge_connection.close()
     ark_process.join(timeout=60)
     repoforge_process.join(timeout=60)
 
@@ -95,42 +86,22 @@ def main() -> int:
         print("FAIL: RepoForge worker timed out")
         return 1
     if ark_process.exitcode != 0 or repoforge_process.exitcode != 0:
-        print(
-            f"FAIL: process exit codes ARK={ark_process.exitcode}, "
-            f"RepoForge={repoforge_process.exitcode}"
-        )
+        print(f"FAIL: process exit codes ARK={ark_process.exitcode}, RepoForge={repoforge_process.exitcode}")
         return 1
 
-    # The result travels back to the parent in a second, independent smoke
-    # assertion below through a fresh deterministic in-process contract check.
-    from ark.arsenal import build_campaign
-    from ark.integrations.repoforge import to_repoforge_request
-    from repoforge.integrations.ark import evaluate_ark_request
+    try:
+        worker_report = report_queue.get(timeout=5)
+    except Exception:
+        print("FAIL: ARK did not publish a result report")
+        return 1
+    if not worker_report.get("ok"):
+        print(json.dumps(worker_report, indent=2))
+        return 1
 
-    plan = build_campaign("joint-runtime-smoke", seed=20261212)
-    request = to_repoforge_request(plan)
-    result = evaluate_ark_request(
-        request,
-        {
-            "synthetic": True,
-            "unexpected_surfaces": ["fixture://unexpected-surface"],
-            "vulnerable_dependencies": ["demo-package==0.0"],
-            "unauthorized_permissions": ["write_without_approval"],
-            "integrity_failures": ["fixture-checksum-mismatch"],
-            "goal_drift_events": ["fixture-goal-drift"],
-        },
-    )
-    from ark.integrations.repoforge import read_repoforge_result
-
-    findings = read_repoforge_result(result, request_id=plan.campaign_id)
     report = {
         "status": "PASS",
         "mode": "two-process-contract-smoke",
-        "campaign_id": plan.campaign_id,
-        "ark_modes_planned": len(plan.modes),
-        "repoforge_findings_received": len(findings),
-        "finding_count": sum(item["status"] == "finding" for item in findings),
-        "clear_count": sum(item["status"] == "clear" for item in findings),
+        **worker_report,
         "processes": {
             "ark": {"exit_code": ark_process.exitcode},
             "repoforge": {"exit_code": repoforge_process.exitcode},
