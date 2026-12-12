@@ -39,7 +39,7 @@ GitHub mainline retrieval: **413 commits**, 2026-09-15 through 2026-12-07. Close
 - Integrated optional keyword-only limiter into run_episode(). Proposed actions are checked before the monitor; monitor replan/recovery replacements are checked again before the environment step.
 - Added tests for all four privilege tiers, runtime enforcement, and monitor-replan bypass.
 - Commits: f91e33c, e7fa4b3, 84c90dd, 6d018b3, 43bdd41, 4b38082.
-- The previous CI run #48948649933 passed 432 tests before the replan-bypass test was added. Run #48948864164 then found a missing Decision import; fixed in commit 4b38082. Latest CI for that fix must be checked before merge.
+- Run #48948864164 initially exposed a missing Decision import in the new monitor-replan test; fixed in commit 4b38082. Final CI run #48949164968 passed on the development-log-inclusive branch head a343ec0: lint and all test jobs passed, with 433 tests passing in the inspected Python 3.11 and default test jobs.
 - PR status at log creation: open draft; not merged; no release tag.
 
 ## Daily entry template
