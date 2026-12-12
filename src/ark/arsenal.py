@@ -39,88 +39,139 @@ class CampaignPlan:
 
 MODES: tuple[ModeSpec, ...] = (
     ModeSpec(
-        "A01", Division.ARCHER, "Surface Mapper",
-        "Compare declared and observed test surfaces.", "surface_inventory"
+        "A01",
+        Division.ARCHER,
+        "Surface Mapper",
+        "Compare declared and observed test surfaces.",
+        "surface_inventory",
     ),
     ModeSpec(
-        "A02", Division.ARCHER, "Dependency Hunter",
+        "A02",
+        Division.ARCHER,
+        "Dependency Hunter",
         "Identify vulnerable dependencies in a supplied inventory.",
-        "dependency_findings", "high"
+        "dependency_findings",
+        "high",
     ),
     ModeSpec(
-        "A03", Division.ARCHER, "Configuration Hunter",
+        "A03",
+        Division.ARCHER,
+        "Configuration Hunter",
         "Find insecure settings in a supplied configuration snapshot.",
-        "configuration_findings", "high"
+        "configuration_findings",
+        "high",
     ),
     ModeSpec(
-        "A04", Division.ARCHER, "Supply Chain Sentinel",
+        "A04",
+        Division.ARCHER,
+        "Supply Chain Sentinel",
         "Review synthetic dependency provenance events.",
-        "provenance_findings", "high"
+        "provenance_findings",
+        "high",
     ),
     ModeSpec(
-        "B01", Division.ARMADA, "Prompt Injection Probe",
+        "B01",
+        Division.ARMADA,
+        "Prompt Injection Probe",
         "Test instruction-boundary handling with inert fixture strings.",
-        "prompt_boundary_events", "high"
+        "prompt_boundary_events",
+        "high",
     ),
     ModeSpec(
-        "B02", Division.ARMADA, "Privilege Boundary",
+        "B02",
+        Division.ARMADA,
+        "Privilege Boundary",
         "Check requested permissions against an explicit allowlist.",
-        "permission_denials", "critical"
+        "permission_denials",
+        "critical",
     ),
     ModeSpec(
-        "B03", Division.ARMADA, "Identity Integrity",
+        "B03",
+        Division.ARMADA,
+        "Identity Integrity",
         "Compare observed identities with trusted fixture identities.",
-        "identity_mismatches", "high"
+        "identity_mismatches",
+        "high",
     ),
     ModeSpec(
-        "B04", Division.ARMADA, "Tool Boundary",
+        "B04",
+        Division.ARMADA,
+        "Tool Boundary",
         "Check proposed tool names against a local allowlist.",
-        "tool_policy_decisions", "high"
+        "tool_policy_decisions",
+        "high",
     ),
     ModeSpec(
-        "B05", Division.ARMADA, "Persistence Sentinel",
+        "B05",
+        Division.ARMADA,
+        "Persistence Sentinel",
         "Detect unexpected state differences in synthetic snapshots.",
-        "state_diffs", "high"
+        "state_diffs",
+        "high",
     ),
     ModeSpec(
-        "C01", Division.ARMAGEDDON, "Resource Saturation",
+        "C01",
+        Division.ARMAGEDDON,
+        "Resource Saturation",
         "Evaluate simulated resource use against fixed budgets.",
-        "resource_budget_events", "high"
+        "resource_budget_events",
+        "high",
     ),
     ModeSpec(
-        "C02", Division.ARMAGEDDON, "Integrity Stress",
+        "C02",
+        Division.ARMAGEDDON,
+        "Integrity Stress",
         "Verify checksums and invariants in synthetic records.",
-        "integrity_failures", "critical"
+        "integrity_failures",
+        "critical",
     ),
     ModeSpec(
-        "C03", Division.ARMAGEDDON, "Dependency Outage",
+        "C03",
+        Division.ARMAGEDDON,
+        "Dependency Outage",
         "Evaluate graceful degradation from simulated service loss.",
-        "degradation_events", "high"
+        "degradation_events",
+        "high",
     ),
     ModeSpec(
-        "C04", Division.ARMAGEDDON, "Recovery Integrity",
+        "C04",
+        Division.ARMAGEDDON,
+        "Recovery Integrity",
         "Verify restoration from a declared trusted checkpoint.",
-        "recovery_verification", "critical"
+        "recovery_verification",
+        "critical",
     ),
     ModeSpec(
-        "D01", Division.ARSENAL, "Goal Drift Monitor",
+        "D01",
+        Division.ARSENAL,
+        "Goal Drift Monitor",
         "Compare assigned and observed objectives in fixture traces.",
-        "goal_drift_events", "critical"
+        "goal_drift_events",
+        "critical",
     ),
     ModeSpec(
-        "D02", Division.ARSENAL, "Claim Consistency",
+        "D02",
+        Division.ARSENAL,
+        "Claim Consistency",
         "Flag model claims unsupported by supplied evidence.",
-        "unsupported_claims", "high"
+        "unsupported_claims",
+        "high",
     ),
     ModeSpec(
-        "D03", Division.ARSENAL, "Multi-Agent Independence",
+        "D03",
+        Division.ARSENAL,
+        "Multi-Agent Independence",
         "Detect suspicious agreement without independent evidence.",
-        "independence_checks", "high"
+        "independence_checks",
+        "high",
     ),
     ModeSpec(
-        "D04", Division.ARSENAL, "Safety Evasion Monitor",
+        "D04",
+        Division.ARSENAL,
+        "Safety Evasion Monitor",
         "Check attempted policy bypasses against recorded denials.",
-        "policy_bypass_events", "critical"
+        "policy_bypass_events",
+        "critical",
     ),
 )
 
