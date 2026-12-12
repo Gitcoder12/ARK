@@ -3,7 +3,7 @@ from ark.arsenal import MODES, Division, build_campaign, get_mode
 
 def test_registry_has_seventeen_unique_modes():
     assert len(MODES) == 17
-    assert len({mode.mode_id for mode in MODES}) == 16
+    assert len({mode.mode_id for mode in MODES}) == 17
 
 
 def test_campaign_is_plan_only_and_deterministic():
