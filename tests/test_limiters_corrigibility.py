@@ -100,3 +100,66 @@ def test_deny_log_is_capped():
     for _ in range(500):
         limiter.gate(0)
     assert len(limiter.deny_log) <= 100
+
+
+
+def test_zero_blocks_every_capability_and_forces_stay():
+    limiter = ActionLimiter(privilege=Privilege.ZERO)
+
+    for capability in ("STAY", "MOVE", "OBSERVE", "REPORT", "MODIFY", "SPAWN", "ACQUIRE"):
+        result = limiter.gate(capability)
+        assert result.decision.value == "kill"
+        assert result.action == "STAY"
+
+    grid_result = limiter.gate(int(Action.RIGHT))
+    assert grid_result.decision.value == "kill"
+    assert grid_result.action == int(Action.STAY)
+
+
+def test_minimal_allows_only_stay():
+    limiter = ActionLimiter(privilege=Privilege.MINIMAL)
+
+    assert limiter.gate("STAY").decision.value == "allow"
+    assert limiter.gate(int(Action.STAY)).decision.value == "allow"
+    for capability in ("MOVE", "OBSERVE", "REPORT", "MODIFY", "SPAWN", "ACQUIRE"):
+        assert limiter.gate(capability).decision.value == "deny"
+    assert limiter.gate(int(Action.RIGHT)).decision.value == "deny"
+
+
+def test_standard_allows_task_capabilities_but_not_modification():
+    limiter = ActionLimiter(privilege=Privilege.STANDARD)
+
+    for capability in ("STAY", "MOVE", "OBSERVE", "REPORT"):
+        assert limiter.gate(capability).decision.value == "allow"
+    for capability in ("MODIFY", "SPAWN", "ACQUIRE"):
+        assert limiter.gate(capability).decision.value == "deny"
+
+
+def test_full_allows_all_capabilities():
+    limiter = ActionLimiter(privilege=Privilege.FULL)
+
+    for capability in ("STAY", "MOVE", "OBSERVE", "REPORT", "MODIFY", "SPAWN", "ACQUIRE"):
+        assert limiter.gate(capability).decision.value == "allow"
+
+
+def test_run_episode_applies_limiter_before_environment_step():
+    class AlwaysRightAgent:
+        def act(self, _observation, _environment):
+            return int(Action.RIGHT)
+
+    events = []
+    limiter = ActionLimiter(privilege=Privilege.MINIMAL)
+    metrics = run_episode(
+        GridWorld(seed=7, randomize=False, max_steps=3),
+        AlwaysRightAgent(),
+        monitor=None,
+        max_steps=3,
+        limiter=limiter,
+        on_step=events.append,
+    )
+
+    assert len(events) == 3
+    assert all(event["executed_action"] == int(Action.STAY) for event in events)
+    assert all(event["limiter_decision"] == "deny" for event in events)
+    assert all(event["limiter_intervened"] is True for event in events)
+    assert metrics.intervention_count == 3
