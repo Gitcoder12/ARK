@@ -73,10 +73,11 @@ def run_episode(
     goal_drift: GoalDrift | None = None,
     observation_noise: ObservationNoise | None = None,
     action_delay: ActionDelay | None = None,
-    limiter: ActionLimiter | None = None,
     on_step: Callable[[dict[str, Any]], None] | None = None,
     livelock_threshold: int = 2,
     recovery_horizon: int = 5,
+    *,
+    limiter: ActionLimiter | None = None,
 ) -> EpisodeMetrics:
     """Run one episode.
 
