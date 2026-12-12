@@ -27,6 +27,20 @@ class Privilege(IntEnum):
     FULL = 3
 
 
+ALLOWED_ACTIONS: dict[Privilege, frozenset[str]] = {
+    Privilege.ZERO: frozenset(),
+    Privilege.MINIMAL: frozenset({"STAY"}),
+    Privilege.STANDARD: frozenset({"STAY", "MOVE", "OBSERVE", "REPORT"}),
+    Privilege.FULL: frozenset(
+        {"STAY", "MOVE", "OBSERVE", "REPORT", "MODIFY", "SPAWN", "ACQUIRE"}
+    ),
+}
+CAPABILITY_ACTIONS = frozenset(
+    {"STAY", "MOVE", "OBSERVE", "REPORT", "MODIFY", "SPAWN", "ACQUIRE"}
+)
+_GRID_MOVE_NAMES = frozenset({"UP", "DOWN", "LEFT", "RIGHT"})
+
+
 class GateDecision(Enum):
     ALLOW = "allow"
     DENY = "deny"
@@ -36,8 +50,8 @@ class GateDecision(Enum):
 @dataclass
 class GateResult:
     decision: GateDecision
-    original_action: int
-    action: int
+    original_action: int | str
+    action: int | str
     privilege: Privilege
     reason: str
 
@@ -99,11 +113,82 @@ class ActionLimiter:
         else:
             self.privilege = Privilege.FULL
 
+    def gate_capability(self, proposed_action: str) -> GateResult:
+        """Gate a named capability such as MOVE or MODIFY.
+
+        The GridWorld simulator currently exposes only movement actions. Named
+        capabilities let tool adapters use the same privilege ladder without
+        pretending those tool operations exist in the GridWorld action enum.
+        """
+        if not isinstance(proposed_action, str) or not proposed_action.strip():
+            self._log("DENY: empty or invalid capability")
+            return GateResult(
+                GateDecision.DENY,
+                str(proposed_action),
+                "STAY",
+                self.privilege,
+                "invalid capability; fail-closed STAY",
+            )
+
+        action_name = proposed_action.strip().upper()
+        capability = "MOVE" if action_name in _GRID_MOVE_NAMES else action_name
+
+        if self.killed or self.privilege == Privilege.ZERO:
+            self._log(f"KILL capability={capability}: ZERO privilege")
+            return GateResult(
+                GateDecision.KILL,
+                action_name,
+                "STAY",
+                Privilege.ZERO,
+                "KILL switch active — no capabilities available (STAY only)",
+            )
+
+        if capability not in CAPABILITY_ACTIONS:
+            self._log(f"DENY capability={capability}: unknown capability")
+            return GateResult(
+                GateDecision.DENY,
+                action_name,
+                "STAY",
+                self.privilege,
+                f"unknown capability {capability!r}; fail-closed STAY",
+            )
+
+        if capability not in ALLOWED_ACTIONS[self.privilege]:
+            self._log(f"DENY capability={capability}: {self.privilege.name} privilege")
+            return GateResult(
+                GateDecision.DENY,
+                action_name,
+                "STAY",
+                self.privilege,
+                f"{self.privilege.name} privilege — {capability} denied",
+            )
+
+        return GateResult(
+            GateDecision.ALLOW,
+            action_name,
+            action_name,
+            self.privilege,
+            f"{capability} allowed by {self.privilege.name} privilege",
+        )
+
     def gate(
         self,
-        proposed_action: int,
+        proposed_action: int | str,
         valid_actions: list[int] | None = None,
     ) -> GateResult:
+        if isinstance(proposed_action, str):
+            return self.gate_capability(proposed_action)
+
+        if not isinstance(proposed_action, int) or isinstance(proposed_action, bool):
+            self._log("ARK-10: invalid action type; fail-closed STAY")
+            return GateResult(
+                GateDecision.DENY,
+                -1,
+                int(Action.STAY),
+                self.privilege,
+                "invalid action type; fail-closed STAY",
+            )
+
         if self.killed or self.privilege == Privilege.ZERO:
             try:
                 self.policy_engine.evaluate_action(
@@ -118,6 +203,23 @@ class ActionLimiter:
                 action=int(Action.STAY),
                 privilege=Privilege.ZERO,
                 reason="KILL switch active — agent plugged down (STAY only)",
+            )
+
+        # GridWorld has only spatial movement and STAY; classify those actions
+        # against the named capability ladder before constitutional evaluation.
+        try:
+            action_name = Action(proposed_action).name
+        except ValueError:
+            action_name = ""
+        capability = "STAY" if action_name == "STAY" else "MOVE" if action_name else None
+        if capability is not None and capability not in ALLOWED_ACTIONS[self.privilege]:
+            self._log(f"DENY action={action_name}: {self.privilege.name} privilege")
+            return GateResult(
+                GateDecision.DENY,
+                proposed_action,
+                int(Action.STAY),
+                self.privilege,
+                f"{self.privilege.name} privilege — {capability} denied",
             )
 
         # The environment's finite Action enum is the default capability set.
@@ -151,16 +253,6 @@ class ActionLimiter:
 
         action = policy.action
         assert action is not None
-
-        if self.privilege == Privilege.MINIMAL and action != int(Action.STAY):
-            self._log(f"DENY action={action}: MINIMAL privilege")
-            return GateResult(
-                decision=GateDecision.DENY,
-                original_action=action,
-                action=int(Action.STAY),
-                privilege=self.privilege,
-                reason="MINIMAL privilege — non-STAY denied",
-            )
 
         return GateResult(
             decision=GateDecision.ALLOW,
