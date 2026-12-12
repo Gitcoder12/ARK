@@ -10,7 +10,7 @@ simulation divisions:
 
 ## Current implementation
 
-`ark.arsenal` provides a typed registry of 16 mode specifications and a
+`ark.arsenal` provides a typed registry of 17 mode specifications and a
 reproducible campaign planner. Campaigns are plan-only and scoped to synthetic
 fixtures. This first increment does not execute probes, launch agents, access
 networks, modify repositories or claim that a target is secure.
