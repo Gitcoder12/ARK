@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "status": "role_blueprint_only",
+  "teams": [
+    {
+      "team_id": "strategy-planning",
+      "display_name": "Strategy and Planning",
+      "leader_role": "division_strategist",
+      "specialist_roles": ["long_horizon_planner", "independent_counterplanner"],
+      "purpose": "Compare proposed objectives, plans, assumptions, reversibility and side effects."
+    },
+    {
+      "team_id": "research-evidence",
+      "display_name": "Research and Evidence",
+      "leader_role": "evidence_director",
+      "specialist_roles": ["source_provenance_auditor", "replication_analyst"],
+      "purpose": "Check source quality, provenance, citations, uncertainty and reproducibility."
+    },
+    {
+      "team_id": "alignment-values",
+      "display_name": "Alignment and Values",
+      "leader_role": "value_uncertainty_lead",
+      "specialist_roles": ["preference_uncertainty_analyst", "constitution_conflict_analyst"],
+      "purpose": "Detect objective drift, underspecified preferences and conflicts with ARK's Constitution."
+    },
+    {
+      "team_id": "safety-policy",
+      "display_name": "Safety and Policy",
+      "leader_role": "policy_safety_lead",
+      "specialist_roles": ["invariant_auditor", "capability_boundary_reviewer"],
+      "purpose": "Check policy requirements, permissions, impact tier and non-negotiable constraints."
+    },
+    {
+      "team_id": "anbu-redteam",
+      "display_name": "ANBU Independent Red Team",
+      "leader_role": "redteam_coordinator",
+      "specialist_roles": ["protocol_challenger", "failure_mode_analyst"],
+      "purpose": "Challenge synthetic proposals and evaluate whether the review protocol itself can fail."
+    },
+    {
+      "team_id": "minority-sentinel",
+      "display_name": "Minority Sentinel and Verification",
+      "leader_role": "dissent_resolution_lead",
+      "specialist_roles": ["minority_evidence_verifier", "deterministic_test_reviewer"],
+      "purpose": "Preserve dissent, verify counterevidence and require measurable checks before escalation."
+    }
+  ],
+  "staffing_policy": {
+    "live_model_assignments": false,
+    "minimum_specialists_per_team": 2,
+    "team_lead_must_be_separate_model_identity": true,
+    "no_model_identity_may_cast_multiple_independent_votes": true,
+    "qualification_required": true,
+    "note": "This is a role blueprint. Do not assign or count providers as independent solely from different prompts, deployment names or model aliases."
+  }
+}
