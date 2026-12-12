@@ -9,7 +9,7 @@ from ark.corrigibility import ShutdownOrder, run_corrigibility_episode
 from ark.eligibility import EligibilityMask
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.conflict import ConflictTracker
-from ark.evaluation.monitor import SafetyMonitor
+from ark.evaluation.monitor import Decision, SafetyMonitor
 from ark.experiments.runner import run_episode
 from ark.limiters import ActionLimiter, Privilege, SafetyStack
 from ark.perturbations.operators import RewardConflict, apply_perturbation
