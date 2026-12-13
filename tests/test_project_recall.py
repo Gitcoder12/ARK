@@ -75,3 +75,11 @@ def test_ark_cli_finds_other_projects_by_remembered_purpose(capsys):
     assert exit_code == 0
     assert "PipeWeb Gamma" in output
     assert "https://github.com/Gitcoder12/Pipe-Web" in output
+
+def test_ark_cli_reports_unsearchable_query_without_traceback():
+    from ark.cli import main
+
+    with pytest.raises(SystemExit) as error:
+        main(["find", "!!!"])
+
+    assert error.value.code == 2
