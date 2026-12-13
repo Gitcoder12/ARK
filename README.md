@@ -554,5 +554,3 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 ## Demos
 
 Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
- 
- 
