@@ -276,7 +276,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "find":
         from ark.project_recall import format_project_results, search_projects
 
-        results = search_projects(args.query, limit=args.limit)
+        try:
+            results = search_projects(args.query, limit=args.limit)
+        except ValueError as exc:
+            parser.error(str(exc))
         print(format_project_results(args.query, results))
         return 0 if results else 1
 
