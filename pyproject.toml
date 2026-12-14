@@ -28,6 +28,7 @@ dependencies = [
     "pydantic>=2.6",
     "streamlit>=1.36",
     "pyyaml>=6.0",
+    "psutil>=5.9.0"
 ]
 
 [project.optional-dependencies]
@@ -36,15 +37,15 @@ dev = [
     "pytest-cov>=5",
     "ruff>=0.6",
 ]
-rag = [
-    "fastmcp>=2.3",
-]
-
 viz = [
     "matplotlib>=3.8",
 ]
+gpu = [
+    "GPUtil>=1.4",
+]
 
 [project.scripts]
+ark = "ark.cli:main"
 ark-run = "ark.experiments.runner:main"
 ark-arena = "ark.experiments.prompt_arena:main"
 ark-army = "ark.armies:main"
@@ -52,8 +53,8 @@ ark-risk = "ark.threat.existential.core:main"
 ark-omelas = "ark.ethics.omelas:main"
 ark-harmony = "ark.harmony.core:main"
 ark-world = "ark.world.core:main"
-ark-rag-mcp = "ark.rag.server:main"
 ark-robopia = "ark.robopia.core:main"
+ark-lab = "ark.research_lab:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
