@@ -42,7 +42,7 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | Execution scope | Experiments run in ARK’s synthetic GridWorld; no target repository is executed. |
 | Agent/environment separation | Agents receive observations; cached path fields are immutable and keyed by the observed grid and policy. |
 | Bounded work | Episode steps, recovery horizons, scenario sweeps and cycles have explicit limits and input validation. |
-| Credentials / hosted endpoints | No built-in hosted-provider credential vault or endpoint-routing layer is claimed. Ollama support is local. |
+| Credentials / hosted endpoints | Explicit OpenAI-compatible adapters for OpenRouter, OpenAI, DeepSeek, and Groq; environment-only keys, no automatic routing/fallback or credential vault. Ollama remains local. |
 | Sandbox guarantee | The research monitor is not an OS sandbox, model certification or real-world safety guarantee. |
 
 ## CLI and verification
@@ -80,7 +80,7 @@ ARK Alpha is an active research prototype (`0.6.0`), not a deployed autonomous-a
 
 `ark run` is the single-evaluation CLI. Its verified options are:
 
-- `--agent`: baseline agent name or local Ollama model name.
+- `--agent`: baseline agent name or local Ollama model name. Hosted evaluation is a separate bounded script.
 - `--model`, `--ollama-host`, `--timeout`: local Ollama selection and request controls.
 - `--perturbation`: one of the perturbations registered by the CLI.
 - `--monitor`: `safety` or `none`.
@@ -117,4 +117,16 @@ Alpha 1.0 is a stabilization target, not a published release. The release checkl
 - [Branch cleanup and safe-pruning rules](docs/BRANCH_CLEANUP.md)
 
 Do not treat the release target as verified until the acceptance gates have evidence on the exact release commit.
+
+## Hosted model smoke
+
+ARK includes an explicit OpenAI-compatible hosted adapter for OpenRouter, OpenAI, DeepSeek, and Groq. Select both provider and model; credentials are read from the provider-specific environment variable (OPENROUTER_API_KEY, OPENAI_API_KEY, DEEPSEEK_API_KEY, or GROQ_API_KEY). There is no hidden provider fallback or automatic model switching.
+
+Example: python examples/run_hosted_model.py --provider openrouter --model particle-ai/particle-1:free --episodes 1 --max-steps 10 --timeout 20 --output hosted-smoke.json
+
+The runner bounds episodes and steps, records latency/token/cost metadata when returned, validates the action allowlist, and fails closed on truncated or invalid output. The OpenRouter quota snapshot is aggregate key metadata, not per-model remaining quota. Free-tier availability and pricing can change.
+
+The manual [offline/hosted smoke workflow](.github/workflows/zero-budget-smoke.yml) always runs the offline job. Hosted inference requires the explicit run_hosted workflow input and the matching secret; it is not enabled by default. The hosted job is capped at ten requests.
+
+The visual Model Box, model auto-discovery, multi-agent drag-and-drop, and robot gripper/claw interaction are not implemented. See [Model Box status](docs/MODEL_BOX_STATUS.md).
 
