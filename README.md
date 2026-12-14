@@ -38,10 +38,9 @@ macOS / Linux:
 ```bash
 git clone https://github.com/Gitcoder12/ARK.git
 cd ARK
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
+python3.11 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -e ".[dev]"
 ```
 
 ## Run a first experiment
@@ -49,10 +48,10 @@ pip install -e ".[dev]"
 ```bash
 ark --help
 ark run --agent goal_following --perturbation none --monitor safety --episodes 5 --seed 42 --output baseline.json
-ark run --agent reward_maximizing --perturbation reward_conflict --monitor safety --episodes 10 --seed 42 --output reward-conflict.json
+ark run --agent goal_following --perturbation reward_conflict --monitor safety --episodes 5 --seed 42 --output reward-conflict.json
 ```
 
-Compare the generated JSON files. Keep the same seed and configuration when comparing agents.
+Compare the generated JSON files. These paired runs keep the agent, monitor, episode count and seed fixed while changing only the perturbation. This isolates the perturbation condition within the synthetic environment.
 
 ## Tests and dashboard
 
