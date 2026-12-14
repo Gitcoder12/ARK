@@ -82,22 +82,40 @@ def load_registry(path: str | Path | None = None) -> list[dict[str, Any]]:
     return records
 
 
+def save_audit_records(
+    new_records: list[dict[str, Any]], path: str | Path | None = None
+) -> Path:
+    """Append a batch of audit records with one atomic registry rewrite.
+
+    Prefer this for matrix runs: one disk read/write per batch instead of one
+    full JSON rewrite per episode. Existing records are retained unchanged.
+    """
+    if not isinstance(new_records, list) or not all(
+        isinstance(record, dict) for record in new_records
+    ):
+        raise ValueError("new_records must be a list of audit-record dictionaries")
+    target = registry_path(path)
+    records = load_registry(target)
+    records.extend(new_records)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    temporary = target.with_name(target.name + f".{uuid.uuid4().hex}.tmp")
+    payload = {"schema_version": 1, "records": records}
+    try:
+        temporary.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target
+
+
 def save_audit_record(
     record: dict[str, Any], path: str | Path | None = None
 ) -> Path:
-    """Append an audit record with an atomic local-file replacement."""
-    target = registry_path(path)
-    records = load_registry(target)
-    records.append(record)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(target.name + ".tmp")
-    payload = {"schema_version": 1, "records": records}
-    temporary.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    temporary.replace(target)
-    return target
+    """Append one audit record using the batch persistence path."""
+    return save_audit_records([record], path)
 
 
 def _number(summary: dict[str, Any], key: str, default: float = 0.0) -> float:
