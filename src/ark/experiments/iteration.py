@@ -10,7 +10,7 @@ from __future__ import annotations
 from copy import deepcopy
 from dataclasses import dataclass
 from itertools import product
-from math import prod
+from math import isfinite, prod
 from typing import Callable, Generic, TypeVar
 
 T = TypeVar("T")
@@ -43,15 +43,17 @@ def revolve_around(
     score: Callable[[T, V], float],
 ) -> tuple[T, ...]:
     """Stable-sort candidates by descending relevance to an explicit anchor."""
-    indexed = list(enumerate(items))
-    for _, item in indexed:
+    scored: list[tuple[float, int, T]] = []
+    for index, item in enumerate(items):
         value = score(item, anchor)
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise ValueError("score must return a numeric value")
-    return tuple(
-        item
-        for _, item in sorted(indexed, key=lambda pair: (-score(pair[1], anchor), pair[0]))
-    )
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not isfinite(value)
+        ):
+            raise ValueError("score must return a finite numeric value")
+        scored.append((float(value), index, item))
+    return tuple(item for _, _, item in sorted(scored, key=lambda entry: (-entry[0], entry[1])))
 
 
 def sweep(
