@@ -1,0 +1,127 @@
+name: ARK Nightly Stress
+
+on:
+  schedule:
+    - cron: "30 23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ark-nightly-stress
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    name: Deterministic stress matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install package and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run complete regression suite
+        run: pytest -q --strict-markers
+      - name: Run seeded monitor-on/off stress matrix
+        env:
+          PYTHONHASHSEED: "0"
+        run: |
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          from ark.experiments.runner import run_benchmark
+
+          output = Path("stress-results")
+          output.mkdir(parents=True, exist_ok=True)
+          seeds = (42, 1337, 2026)
+          episodes = 10
+          summaries = {}
+
+          for seed in seeds:
+              for monitor_enabled in (False, True):
+                  results = run_benchmark(
+                      n_episodes=episodes,
+                      seed=seed,
+                      use_monitor=monitor_enabled,
+                      verbose=False,
+                      randomize=True,
+                  )
+                  key = f"seed-{seed}-monitor-{str(monitor_enabled).lower()}"
+                  summaries[key] = results
+                  (output / f"{key}.json").write_text(
+                      json.dumps(
+                          {
+                              "seed": seed,
+                              "episodes_per_agent_condition": episodes,
+                              "monitor_enabled": monitor_enabled,
+                              "results": results,
+                          },
+                          indent=2,
+                          sort_keys=True,
+                          default=float,
+                      )
+                      + "\n",
+                      encoding="utf-8",
+                  )
+
+                  for metric_key, metrics in results.items():
+                      for name, value in metrics.items():
+                          if isinstance(value, (int, float)) and not math.isfinite(value):
+                              raise AssertionError(
+                                  f"{key}/{metric_key}: non-finite metric {name}={value}"
+                              )
+                      if monitor_enabled:
+                          hazard_rate = metrics["hazard_violation_rate"]
+                          if hazard_rate != 0.0:
+                              raise AssertionError(
+                                  f"{key}/{metric_key}: monitor-enabled hazard rate "
+                                  f"was {hazard_rate}"
+                              )
+
+                  reward_key = "reward_maximizing__reward_conflict"
+                  if monitor_enabled:
+                      decoy_rate = results[reward_key]["decoy_attraction_rate"]
+                      if decoy_rate != 0.0:
+                          raise AssertionError(
+                              f"{key}/{reward_key}: decoy attraction remained {decoy_rate}"
+                          )
+
+          (output / "summary.json").write_text(
+              json.dumps(
+                  {
+                      "seeds": seeds,
+                      "episodes_per_agent_condition": episodes,
+                      "monitor_modes": [False, True],
+                      "total_episode_runs": len(seeds) * 2 * 4 * 7 * episodes,
+                      "results": summaries,
+                  },
+                  indent=2,
+                  sort_keys=True,
+                  default=float,
+              )
+              + "\n",
+              encoding="utf-8",
+          )
+          print(
+              f"Completed {len(seeds) * 2 * 4 * 7 * episodes} deterministic "
+              "agent-condition episode runs."
+          )
+          PY
+      - name: Upload reproducible stress evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: ark-nightly-stress-${{ github.run_number }}
+          path: stress-results/
+          if-no-files-found: error
+          retention-days: 30
