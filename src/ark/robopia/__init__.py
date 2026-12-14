@@ -1,4 +1,4 @@
-"""Backward-compatible Robopia imports for the ARKWorld digital commons."""
+"""ARK Robopia digital commons simulation."""
 
 from ark.robopia.core import (
     Agent,

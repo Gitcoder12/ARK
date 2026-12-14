@@ -1,6 +1,5 @@
-"""Stewardship governance and constitutional policy enforcement."""
+"""Stewardship governance for human and team accountability."""
 
-from ark.governance.constitution import ConstitutionEngine, PolicyDecision, PolicyResult
 from ark.governance.ownership import (
     AuditEvent,
     ModelOwnership,
@@ -14,9 +13,6 @@ from ark.governance.ownership import (
 )
 
 __all__ = [
-    "ConstitutionEngine",
-    "PolicyDecision",
-    "PolicyResult",
     "AuditEvent",
     "ModelOwnership",
     "OwnershipError",
