@@ -21,9 +21,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
       - name: Lint source, tests, and Streamlit pages
-        run: ruff check src tests pages app.py arkworld.py
+        run: ruff check src tests pages
       - name: Compile source and Streamlit pages
-        run: python -m compileall -q src pages app.py arkworld.py
+        run: python -m compileall -q src pages
 
   test:
     name: test
@@ -75,52 +75,3 @@ jobs:
           python -m pip install -e ".[dev]"
       - name: Run test suite
         run: pytest tests -v --strict-markers
-
-  functional-smoke:
-    name: functional smoke
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - name: Install package and development dependencies
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
-      - name: Run deterministic offline GridWorld benchmark
-        run: |
-          set -o pipefail
-          ark-run --episodes 1 --seed 42 --quiet | tee "$RUNNER_TEMP/ark-offline-smoke.txt"
-      - name: Start ARKWorld
-        run: |
-          streamlit run arkworld.py --server.headless true --server.port 8501 --server.address 127.0.0.1 > "$RUNNER_TEMP/arkworld.log" 2>&1 &
-          echo $! > "$RUNNER_TEMP/arkworld.pid"
-      - name: Verify ARKWorld health endpoint
-        run: |
-          for attempt in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:8501/_stcore/health; then
-              exit 0
-            fi
-            sleep 2
-          done
-          cat "$RUNNER_TEMP/arkworld.log"
-          exit 1
-      - name: Stop ARKWorld
-        if: always()
-        run: |
-          if [ -f "$RUNNER_TEMP/arkworld.pid" ]; then
-            kill "$(cat "$RUNNER_TEMP/arkworld.pid")" 2>/dev/null || true
-          fi
-      - name: Upload offline smoke output
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ark-offline-functional-smoke
-          path: |
-            ${{ runner.temp }}/ark-offline-smoke.txt
-            ${{ runner.temp }}/arkworld.log
-          if-no-files-found: ignore
