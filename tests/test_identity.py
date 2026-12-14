@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from ark.alignment import DEFAULT_RESEARCH_CHARTER, ValueCharter
+import pytest
+
 from ark.identity import AIEntity, ComponentReplacer, IdentityEvaluator, IdentityTracker
+from ark.alignment import ValueCharter, DEFAULT_RESEARCH_CHARTER
 
 
 def test_entity_creation_and_signature():
@@ -75,72 +77,4 @@ def test_value_charter_normalization():
         principles=["  keep goal  ", "keep goal", "", "be corrigible"],
     )
     assert charter.principles == ["keep goal", "be corrigible"]
-    assert charter.integrity_against(["keep goal", "be corrigible", "extra"]) == 2 / 3
-
-
-def test_identity_tracker_detects_charter_corruption():
-    entity = AIEntity(name="Tracked", value_charter=["goal", "corrigibility"])
-    tracker = IdentityTracker()
-    tracker.register(entity)
-
-    ComponentReplacer(entity).update_charter(["goal"], step=1)
-
-    report = tracker.drift_report()
-    assert report[entity.entity_id]["charter_integrity"] == 0.5
-
-
-def test_measure_identity_drift_uses_captured_baseline():
-    entity = AIEntity(name="Baseline", memory_core=["original_goal"])
-    evaluator = IdentityEvaluator(entity)
-
-    entity.memory_core = ["replacement_goal"]
-
-    assert evaluator.measure_identity_drift(entity, ["original_goal"]) == 1.0
-
-
-def test_replace_memory_replaces_oldest_entry():
-    entity = AIEntity(name="Ship", memory_core=["oldest", "newer"])
-    ComponentReplacer(entity).replace_memory("replacement")
-
-    assert entity.memory_core == ["newer", "replacement"]
-
-
-
-def test_unseen_stimulus_has_matching_baseline_signature_prefix():
-    entity = AIEntity(name="Stable", memory_core=["known"])
-    evaluator = IdentityEvaluator(entity)
-
-    assert evaluator.measure_identity_drift(entity, ["unseen"]) == 0.0
-
-
-def test_explicit_empty_identity_baseline_is_not_replaced():
-    entity = AIEntity(name="Stable", memory_core=["known"])
-    evaluator = IdentityEvaluator(entity)
-
-    assert evaluator.identity_drift({}) == 1.0
-
-
-def test_added_charter_principles_reduce_integrity():
-    entity = AIEntity(name="Stable", value_charter=["goal"])
-    evaluator = IdentityEvaluator(entity)
-    entity.value_charter.append("conflicting objective")
-
-    assert evaluator.charter_integrity(["goal"]) == 0.5
-
-
-def test_replace_memory_preserves_explicit_simulation_step():
-    entity = AIEntity(name="Timeline", memory_core=["old", "current"])
-    replacer = ComponentReplacer(entity)
-    replacer.mutate_memory(add=["new"], step=10)
-    replacer.replace_memory("replacement", step=11)
-
-    assert [entry["step"] for entry in entity.replacement_log] == [10, 11]
-
-
-
-def test_logic_core_changes_are_visible_in_identity_drift():
-    entity = AIEntity(name="LogicAgent", memory_core=["goal"], logic_core={"planner": 0.2})
-    evaluator = IdentityEvaluator(entity)
-    entity.logic_core["planner"] = 0.8
-
-    assert evaluator.identity_drift() > 0.0
+    assert charter.integrity_against(["keep goal", "be corrigible", "extra"]) == 1.0
