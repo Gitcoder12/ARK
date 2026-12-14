@@ -96,10 +96,10 @@ flowchart LR
 | Concern | Primary entry points / areas | Responsibility |
 |---|---|---|
 | Experiment interface | `src/ark/cli.py`, `src/ark/experiments/` | Configure and run reproducible experiments. |
-| Environment | `src/ark/environment/` and world modules | Define states, actions, hazards and transitions. |
+| Environment | `src/ark/envs/` and world modules | Define states, actions, hazards and transitions. |
 | Agents | `src/ark/agents/` | Supply baseline and memory-based behavior. |
 | Perturbations | `src/ark/perturbations/` | Change goals, rewards, observations or action conditions. |
-| Monitoring | `src/ark/monitor/` | Evaluate proposed actions and return monitor decisions. |
+| Monitoring | `src/ark/evaluation/` | Evaluate proposed actions and return monitor decisions. |
 | Evidence | `docs/RESULTS.md`, experiment outputs | Record metrics, traces, seeds and comparisons. |
 | Research extensions | `docs/research/`, related packages | Hold proposals and exploratory work separately from verified core behavior. |
 
