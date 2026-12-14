@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
-from itertools import product
+from itertools import islice, product
 from math import isfinite, prod
 from typing import Generic, TypeVar
 
@@ -67,10 +67,37 @@ def sweep(
         raise ValueError("dimensions must be a non-empty mapping")
     if isinstance(max_cases, bool) or not isinstance(max_cases, int) or max_cases < 1:
         raise ValueError("max_cases must be a positive integer")
+
     names = tuple(dimensions)
-    values = tuple(tuple(dimensions[name]) for name in names)
-    if any(not name or not choices for name, choices in zip(names, values, strict=True)):
-        raise ValueError("dimension names and choices must be non-empty")
+    values: list[tuple[T, ...]] = []
+    sizes: list[int] = []
+    for name in names:
+        if not name:
+            raise ValueError("dimension names and choices must be non-empty")
+        choices = dimensions[name]
+        try:
+            size = len(choices)
+        except TypeError:
+            # Bound unsized iterables too; never consume an unbounded dimension.
+            materialized = tuple(islice(choices, max_cases + 1))
+            size = len(materialized)
+            if size > max_cases:
+                raise ValueError(
+                    f"scenario sweep exceeds the {max_cases} case limit"
+                ) from None
+        else:
+            materialized = ()
+
+        if size == 0:
+            raise ValueError("dimension names and choices must be non-empty")
+        sizes.append(size)
+        count = prod(sizes)
+        if count > max_cases:
+            raise ValueError(f"scenario sweep has more than {max_cases} cases; limit is {max_cases}")
+        values.append(
+            materialized if materialized else tuple(choices)
+        )
+
     count = prod(len(choices) for choices in values)
     if count > max_cases:
         raise ValueError(f"scenario sweep has {count} cases; limit is {max_cases}")
@@ -96,8 +123,6 @@ def cycle(
             break
         state = operation(state, iterations)
         iterations += 1
-    if stop_when is not None and iterations < max_cycles and stop_when(state):
-        stopped_early = True
     return CycleResult(state=state, iterations=iterations, stopped_early=stopped_early)
 
 
