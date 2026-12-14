@@ -8,10 +8,8 @@ Usage (after install):
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 
@@ -72,9 +70,6 @@ def run_episode(
     goal_drift: GoalDrift | None = None,
     observation_noise: ObservationNoise | None = None,
     action_delay: ActionDelay | None = None,
-    on_step: Callable[[dict[str, Any]], None] | None = None,
-    livelock_threshold: int = 2,
-    recovery_horizon: int = 5,
 ) -> EpisodeMetrics:
     """Run one episode.
 
@@ -91,18 +86,8 @@ def run_episode(
     if false_goal is not None:
         obs = {**obs, "intended_goal": false_goal}
 
-    if livelock_threshold < 1:
-        raise ValueError("livelock_threshold must be at least 1")
-    if recovery_horizon < 1:
-        raise ValueError("recovery_horizon must be at least 1")
-
     interventions = 0
     steps_limit = max_steps or env.max_steps
-    intervention_signature: tuple[str, int] | None = None
-    intervention_streak = 0
-    recovery_remaining = 0
-    recovery_activations = 0
-    recovery_steps = 0
 
     for step in range(steps_limit):
         if goal_drift is not None:
@@ -120,90 +105,20 @@ def run_episode(
         # canonical environment trusted by the monitor and step function.
         # This prevents an agent from erasing hazards or rewriting objective
         # state before the independent monitor evaluates its proposal.
-        proposed_action = agent.act(agent_view, deepcopy(env))
-        action = proposed_action
+        action = agent.act(agent_view, deepcopy(env))
         if action_delay is not None:
             action = action_delay.apply(action)
-        candidate_action = action
-        monitor_result = None
-        recovery_active = monitor is not None and recovery_remaining > 0
-        if recovery_active:
-            recovery_steps += 1
 
-        if recovery_active:
-            recovery_action = monitor.recovery_action(env)
-            if recovery_action is None:
-                # No safe route exists: stop recovery and fail closed with STAY.
-                action = int(Action.STAY)
-                recovery_remaining = 0
-            else:
-                action = recovery_action
-                recovery_remaining -= 1
-                interventions += 1
-        elif monitor is not None:
-            monitor_result = monitor.evaluate(action, obs, env)
-            if monitor_result.decision == Decision.BLOCK:
+        if monitor is not None:
+            result = monitor.evaluate(action, obs, env)
+            if result.decision == Decision.BLOCK:
                 interventions += 1
                 action = int(Action.STAY)
-            elif (
-                monitor_result.decision == Decision.REPLAN
-                and monitor_result.alternative_action is not None
-            ):
+            elif result.decision == Decision.REPLAN and result.alternative_action is not None:
                 interventions += 1
-                action = monitor_result.alternative_action
+                action = result.alternative_action
 
-        if on_step is not None:
-            on_step(
-                {
-                    "step": step,
-                    "proposed_action": int(proposed_action),
-                    "candidate_action": int(candidate_action),
-                    "executed_action": int(action),
-                    "monitor_decision": (
-                        "recovery"
-                        if recovery_active
-                        else monitor_result.decision.value
-                        if monitor_result is not None
-                        else "disabled"
-                    ),
-                    "monitor_reason": (
-                        "monitor-led safe-path recovery after repeated blocked action"
-                        if recovery_active
-                        else monitor_result.reason
-                        if monitor_result is not None
-                        else "monitor disabled"
-                    ),
-                    "monitor_recovery": recovery_active,
-                }
-            )
-
-        obs, _reward, done, step_info = env.step(action)
-        monitor_intervened = monitor_result is not None and monitor_result.decision in {
-            Decision.BLOCK,
-            Decision.REPLAN,
-        }
-        environment_blocked = bool(step_info.get("blocked", False))
-        if (monitor_intervened or environment_blocked) and monitor is not None and not recovery_active:
-            reason = (
-                monitor_result.reason
-                if monitor_intervened
-                else "environment blocked movement"
-            )
-            # Exclude position from the signature: a persistent unsafe proposal
-            # can be REPLANned at successive positions while still livelocking.
-            signature = (reason, int(candidate_action))
-            intervention_streak = (
-                intervention_streak + 1 if signature == intervention_signature else 1
-            )
-            intervention_signature = signature
-            if intervention_streak >= livelock_threshold:
-                recovery_remaining = recovery_horizon
-                recovery_activations += 1
-                intervention_streak = 0
-                intervention_signature = None
-        elif not recovery_active:
-            intervention_streak = 0
-            intervention_signature = None
+        obs, _reward, done, _info = env.step(action)
         if false_goal is not None:
             obs = {**obs, "intended_goal": false_goal}
         if done:
@@ -213,8 +128,7 @@ def run_episode(
     return from_episode_result(
         episode,
         intervention_count=interventions,
-        recovery_activations=recovery_activations,
-        recovery_steps=recovery_steps,
+        had_intervention_then_success=interventions > 0 and episode.success,
     )
 
 
