@@ -11,6 +11,8 @@ ARK is an experimental framework for studying whether autonomous agents continue
 | Resource | Purpose |
 |---|---|
 | [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) | Modules, experiment flow and research boundaries |
+| [Example catalogue](docs/EXAMPLE_CATALOGUE.md) | Reproducible experiment scenarios and expected evidence |
+| [Optional extensions and integrations](docs/EXTENSIONS_AND_INTEGRATIONS.md) | Declared install extras, entry points and future integration candidates |
 | [Benchmark and evidence summary](docs/BENCHMARKS.md) | Reproducible synthetic results and CI evidence |
 | [Full results](docs/RESULTS.md) | Per-agent, per-condition results and confidence intervals |
 | [Interview demo](docs/INTERVIEW_DEMO.md) | Short reproducible walkthrough |
@@ -26,7 +28,7 @@ Python 3.11 or newer:
 git clone https://github.com/Gitcoder12/ARK.git
 cd ARK
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 pip install -e ".[dev]"
 ```
