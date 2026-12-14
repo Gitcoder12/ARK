@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 from dataclasses import asdict
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -28,41 +27,16 @@ def key_snapshot(provider: str, api_key: str) -> dict:
     try:
         with urlopen(request, timeout=15) as response:
             payload = json.loads(response.read().decode("utf-8"))
-        if not isinstance(payload, dict):
-            return {"status": "invalid_quota_metadata"}
         data = payload.get("data", {})
-        if not isinstance(data, dict):
-            return {"status": "invalid_quota_metadata"}
-        numeric_fields = ("limit", "limit_remaining", "usage", "usage_daily", "usage_monthly")
-        for field in numeric_fields:
-            value = data.get(field)
-            if value is not None:
-                if isinstance(value, bool) or not isinstance(value, (int, float)):
-                    return {"status": "invalid_quota_metadata"}
-                try:
-                    numeric_value = float(value)
-                except (OverflowError, ValueError):
-                    return {"status": "invalid_quota_metadata"}
-                if not math.isfinite(numeric_value) or (
-                    field != "limit_remaining" and numeric_value < 0
-                ):
-                    return {"status": "invalid_quota_metadata"}
-        limit_reset = data.get("limit_reset")
-        expires_at = data.get("expires_at")
-        for value in (limit_reset, expires_at):
-            if value is not None and not isinstance(value, (str, int, float)):
-                return {"status": "invalid_quota_metadata"}
-            if isinstance(value, float) and not math.isfinite(value):
-                return {"status": "invalid_quota_metadata"}
         return {
             "status": "available",
             "limit": data.get("limit"),
             "limit_remaining": data.get("limit_remaining"),
-            "limit_reset": limit_reset,
+            "limit_reset": data.get("limit_reset"),
             "usage": data.get("usage"),
             "usage_daily": data.get("usage_daily"),
             "usage_monthly": data.get("usage_monthly"),
-            "expires_at": expires_at,
+            "expires_at": data.get("expires_at"),
         }
     except HTTPError as exc:
         return {"status": "http_error", "http_status": exc.code}
