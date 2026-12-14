@@ -1,17 +1,15 @@
-"""Human learning tools for understanding and supervising autonomous agents."""
-
-from ark.learning.human_agency import (
-    SCENARIOS,
-    LearningResult,
-    Scenario,
-    assess_decision,
-    get_scenario,
+"""ARK adaptive learning primitives; opt-in and evidence-gated."""
+from ark.learning.core import (
+    Evidence,
+    FailureRecord,
+    LearningMetrics,
+    Lesson,
+    LessonStatus,
+    MistakeLearningLoop,
+    ThinkingMycelium,
 )
 
 __all__ = [
-    "SCENARIOS",
-    "LearningResult",
-    "Scenario",
-    "assess_decision",
-    "get_scenario",
+    "Evidence", "FailureRecord", "LearningMetrics", "Lesson", "LessonStatus",
+    "MistakeLearningLoop", "ThinkingMycelium",
 ]
