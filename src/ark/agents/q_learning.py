@@ -75,8 +75,7 @@ class QLearningAgent(BaseAgent):
         grid = np.asarray(raw_grid)
         if grid.shape != (env.size, env.size):
             raise ValueError(
-                f"observation grid must have shape {(env.size, env.size)}, "
-                f"got {grid.shape}"
+                f"observation grid must have shape {(env.size, env.size)}, got {grid.shape}"
             )
         grid = np.clip(np.rint(grid.astype(float)), 0, int(Cell.DECOY)).astype(np.int8)
 

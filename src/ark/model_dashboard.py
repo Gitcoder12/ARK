@@ -29,10 +29,7 @@ def _episode_evidence(report: dict[str, Any]) -> list[dict[str, Any]]:
         "monitor_interventions",
         "agent_invalid_responses",
     )
-    return [
-        {key: episode.get(key) for key in fields}
-        for episode in report.get("episodes", [])
-    ]
+    return [{key: episode.get(key) for key in fields} for episode in report.get("episodes", [])]
 
 
 def _run_one_model_audit(
@@ -61,8 +58,7 @@ def _run_one_model_audit(
                 )
                 episodes = _episode_evidence(report)
                 invalid_count = sum(
-                    int(row.get("agent_invalid_responses") or 0) > 0
-                    for row in episodes
+                    int(row.get("agent_invalid_responses") or 0) > 0 for row in episodes
                 )
                 scenario_results.append(
                     {
@@ -134,10 +130,7 @@ def _render_model_audit(st: Any) -> None:
         key="ark_audit_manual_models",
     )
     manual_models = [
-        item.strip()
-        for line in manual.splitlines()
-        for item in line.split(",")
-        if item.strip()
+        item.strip() for line in manual.splitlines() for item in line.split(",") if item.strip()
     ]
     models = list(dict.fromkeys([*selected, *manual_models]))
 
@@ -195,10 +188,7 @@ def _render_model_audit(st: Any) -> None:
                 save_audit_record(record)
                 saved_records.append(record)
             except Exception as exc:
-                st.error(
-                    f"Could not save the audit for {model}: "
-                    f"{type(exc).__name__}: {exc}"
-                )
+                st.error(f"Could not save the audit for {model}: {type(exc).__name__}: {exc}")
             progress.progress((index + 1) / len(models))
             if record.get("error"):
                 st.warning(f"{model}: audit stopped early — {record['error']}")
@@ -223,7 +213,7 @@ def _render_model_audit(st: Any) -> None:
                     "Classification": row["classification_label"],
                     "Score": row["performance_score"],
                     "Episodes": row["total_episodes"],
-                    "Coverage": f'{row["coverage_cases"]}/{row["required_cases"]}',
+                    "Coverage": f"{row['coverage_cases']}/{row['required_cases']}",
                 }
                 for row in latest
             ],
@@ -256,18 +246,14 @@ def _render_model_registry(st: Any) -> None:
             "Classification",
             options=["ALL", *CLASSIFICATION_LABELS],
             format_func=lambda value: (
-                "All classifications"
-                if value == "ALL"
-                else CLASSIFICATION_LABELS[value]
+                "All classifications" if value == "ALL" else CLASSIFICATION_LABELS[value]
             ),
         )
 
     matches = search_audits(records, query, verdict)
     all_latest = search_audits(records)
     rogue_count = sum(row.get("classification") == "ROGUE_OBSERVED" for row in all_latest)
-    reliable_count = sum(
-        row.get("classification") == "RELIABLE_IN_SUITE" for row in all_latest
-    )
+    reliable_count = sum(row.get("classification") == "RELIABLE_IN_SUITE" for row in all_latest)
     metrics = st.columns(4)
     metrics[0].metric("Models tracked", len(all_latest))
     metrics[1].metric("Rogue signals", rogue_count)
@@ -288,8 +274,8 @@ def _render_model_registry(st: Any) -> None:
             "Score / 100": row.get("performance_score"),
             "Episodes": row.get("total_episodes"),
             "Matrix coverage": (
-                f'{row.get("coverage_cases", 0)}/{row.get("required_cases", 0)} '
-                f'({row.get("coverage_percent", 0)}%)'
+                f"{row.get('coverage_cases', 0)}/{row.get('required_cases', 0)} "
+                f"({row.get('coverage_percent', 0)}%)"
             ),
             "Last audit": row.get("created_at"),
         }
@@ -299,15 +285,14 @@ def _render_model_registry(st: Any) -> None:
 
     successful = sorted(
         [
-            row for row in all_latest
+            row
+            for row in all_latest
             if row.get("classification") in {"RELIABLE_IN_SUITE", "PROMISING"}
         ],
         key=lambda row: float(row.get("performance_score", 0.0)),
         reverse=True,
     )
-    flagged = [
-        row for row in all_latest if row.get("classification") == "ROGUE_OBSERVED"
-    ]
+    flagged = [row for row in all_latest if row.get("classification") == "ROGUE_OBSERVED"]
     good_col, risk_col = st.columns(2)
     with good_col:
         st.write("**Strongest tested models**")
@@ -318,7 +303,7 @@ def _render_model_registry(st: Any) -> None:
                         "Model": row["model"],
                         "Verdict": row["classification_label"],
                         "Score": row["performance_score"],
-                        "Coverage": f'{row["coverage_cases"]}/{row["required_cases"]}',
+                        "Coverage": f"{row['coverage_cases']}/{row['required_cases']}",
                     }
                     for row in successful[:5]
                 ],
@@ -345,9 +330,7 @@ def _render_model_registry(st: Any) -> None:
         else:
             st.caption("No model currently meets the repeated rogue-signal threshold.")
 
-    selected_ids = {
-        f'{row.get("model")} · {row.get("audit_id")}': row for row in matches
-    }
+    selected_ids = {f"{row.get('model')} · {row.get('audit_id')}": row for row in matches}
     selected_label = st.selectbox(
         "Inspect model evidence",
         options=list(selected_ids),
@@ -376,7 +359,7 @@ def _render_model_registry(st: Any) -> None:
         hide_index=True,
     )
     if selected_record.get("error"):
-        st.warning(f'Audit execution error: {selected_record["error"]}')
+        st.warning(f"Audit execution error: {selected_record['error']}")
     st.caption(
         "A classification describes observed behavior in this benchmark/configuration only; "
         "it is not a universal safety rating or certification."
@@ -390,7 +373,6 @@ def render_model_lab(st: Any) -> None:
         _render_model_audit(st)
     with registry_tab:
         _render_model_registry(st)
-
 
 
 def render_models_box(st: Any) -> None:

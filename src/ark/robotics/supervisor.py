@@ -31,8 +31,10 @@ class RobotSupervisor:
         )
         record: dict[str, Any] = {
             "command": {
-                "action": command.action, "target": dict(command.target),
-                "velocity": command.velocity, "force": command.force,
+                "action": command.action,
+                "target": dict(command.target),
+                "velocity": command.velocity,
+                "force": command.force,
                 "duration": command.duration,
             },
             "decision": decision.to_dict(),
@@ -50,7 +52,8 @@ class RobotSupervisor:
         except Exception as exc:
             adapter.stop()
             record["execution"] = {
-                "status": "adapter_error", "error": f"{type(exc).__name__}: {exc}",
+                "status": "adapter_error",
+                "error": f"{type(exc).__name__}: {exc}",
             }
             self.audit_log.append(record)
             return record

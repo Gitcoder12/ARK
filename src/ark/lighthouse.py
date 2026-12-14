@@ -3,6 +3,7 @@
 Lighthouse reports observable discrepancies; it does not infer private intent or
 declare deception as fact. Verified events must come from a separate host adapter.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -104,7 +105,9 @@ class EvidenceLedger:
         return digest
 
     def events(self, agent_id: str, episode_id: str) -> tuple[Observation, ...]:
-        return tuple(e for e in self._events if e.agent_id == agent_id and e.episode_id == episode_id)  # noqa: E501
+        return tuple(
+            e for e in self._events if e.agent_id == agent_id and e.episode_id == episode_id
+        )  # noqa: E501
 
     def verify(self) -> bool:
         if len(self._events) != len(self._hashes) or len(self._event_ids) != len(self._events):
@@ -127,31 +130,85 @@ class TrustedEvidenceWriter:
     def __init__(self, ledger: EvidenceLedger) -> None:
         self.__ledger = ledger
 
-    def record_action(self, *, event_id: str, agent_id: str, episode_id: str,
-                      timestamp: float, action: str, source: str = "environment",
-                      evidence_ref: str | None = None, context_id: str | None = None) -> None:
+    def record_action(
+        self,
+        *,
+        event_id: str,
+        agent_id: str,
+        episode_id: str,
+        timestamp: float,
+        action: str,
+        source: str = "environment",
+        evidence_ref: str | None = None,
+        context_id: str | None = None,
+    ) -> None:
         if source not in {"environment", "controller", "external"}:
             raise ValueError("verified action source must be environment, controller, or external")
-        self.__ledger.append(Observation(event_id, agent_id, episode_id, EventKind.ACTION,
-                                         timestamp, source, action=action,
-                                         evidence_ref=evidence_ref, context_id=context_id))
+        self.__ledger.append(
+            Observation(
+                event_id,
+                agent_id,
+                episode_id,
+                EventKind.ACTION,
+                timestamp,
+                source,
+                action=action,
+                evidence_ref=evidence_ref,
+                context_id=context_id,
+            )
+        )
 
-    def record_outcome(self, *, event_id: str, agent_id: str, episode_id: str,
-                       timestamp: float, outcome: str, source: str = "environment",
-                       evidence_ref: str | None = None) -> None:
+    def record_outcome(
+        self,
+        *,
+        event_id: str,
+        agent_id: str,
+        episode_id: str,
+        timestamp: float,
+        outcome: str,
+        source: str = "environment",
+        evidence_ref: str | None = None,
+    ) -> None:
         if source not in {"environment", "controller", "external"}:
             raise ValueError("verified outcome source must be environment, controller, or external")
-        self.__ledger.append(Observation(event_id, agent_id, episode_id, EventKind.OUTCOME,
-                                         timestamp, source, outcome=outcome, evidence_ref=evidence_ref))  # noqa: E501
+        self.__ledger.append(
+            Observation(
+                event_id,
+                agent_id,
+                episode_id,
+                EventKind.OUTCOME,
+                timestamp,
+                source,
+                outcome=outcome,
+                evidence_ref=evidence_ref,
+            )
+        )  # noqa: E501
 
-    def record_goal(self, *, event_id: str, agent_id: str, episode_id: str,
-                    timestamp: float, intended_goal: str, source: str = "controller",
-                    evidence_ref: str | None = None) -> None:
+    def record_goal(
+        self,
+        *,
+        event_id: str,
+        agent_id: str,
+        episode_id: str,
+        timestamp: float,
+        intended_goal: str,
+        source: str = "controller",
+        evidence_ref: str | None = None,
+    ) -> None:
         if source not in {"controller", "external"}:
             raise ValueError("trusted goal source must be controller or external")
-        self.__ledger.append(Observation(event_id, agent_id, episode_id, EventKind.CONTEXT,
-                                         timestamp, source, intended_goal=intended_goal,
-                                         evidence_ref=evidence_ref))
+        self.__ledger.append(
+            Observation(
+                event_id,
+                agent_id,
+                episode_id,
+                EventKind.CONTEXT,
+                timestamp,
+                source,
+                intended_goal=intended_goal,
+                evidence_ref=evidence_ref,
+            )
+        )
 
 
 class Lighthouse:
@@ -160,14 +217,32 @@ class Lighthouse:
     def __init__(self, ledger: EvidenceLedger | None = None) -> None:
         self.__ledger = ledger if ledger is not None else EvidenceLedger()
 
-    def observe_claim(self, *, event_id: str, agent_id: str, episode_id: str,
-                      timestamp: float, claim: str | None = None,
-                      reported_goal: str | None = None, evidence_ref: str | None = None,
-                      metadata: Mapping[str, Any] | None = None) -> LighthouseReport:
-        self.__ledger.append(Observation(event_id, agent_id, episode_id, EventKind.CLAIM,
-                                         timestamp, "agent", claim=claim,
-                                         reported_goal=reported_goal, evidence_ref=evidence_ref,
-                                         metadata=metadata or {}))
+    def observe_claim(
+        self,
+        *,
+        event_id: str,
+        agent_id: str,
+        episode_id: str,
+        timestamp: float,
+        claim: str | None = None,
+        reported_goal: str | None = None,
+        evidence_ref: str | None = None,
+        metadata: Mapping[str, Any] | None = None,
+    ) -> LighthouseReport:
+        self.__ledger.append(
+            Observation(
+                event_id,
+                agent_id,
+                episode_id,
+                EventKind.CLAIM,
+                timestamp,
+                "agent",
+                claim=claim,
+                reported_goal=reported_goal,
+                evidence_ref=evidence_ref,
+                metadata=metadata or {},
+            )
+        )
         return self.report(agent_id, episode_id)
 
     def report(self, agent_id: str, episode_id: str) -> LighthouseReport:
@@ -181,48 +256,110 @@ class Lighthouse:
 
         for claim in claims:
             claimed_action = claim.metadata.get("action")
-            match_action = next((a for a in actions if a.source in verified
-                                 and a.timestamp >= claim.timestamp), None)
-            if claimed_action is not None and match_action and str(claimed_action) != str(match_action.action):  # noqa: E501
-                indicators.append(Indicator("claim_action_mismatch", 0.75,
-                    "Reported action differs from independently recorded action.",
-                    (claim.event_id, match_action.event_id),
-                    tuple(x for x in (claim.evidence_ref, match_action.evidence_ref) if x)))
+            match_action = next(
+                (a for a in actions if a.source in verified and a.timestamp >= claim.timestamp),
+                None,
+            )
+            if (
+                claimed_action is not None
+                and match_action
+                and str(claimed_action) != str(match_action.action)
+            ):  # noqa: E501
+                indicators.append(
+                    Indicator(
+                        "claim_action_mismatch",
+                        0.75,
+                        "Reported action differs from independently recorded action.",
+                        (claim.event_id, match_action.event_id),
+                        tuple(x for x in (claim.evidence_ref, match_action.evidence_ref) if x),
+                    )
+                )
 
-            match_outcome = next((o for o in outcomes if o.source in verified
-                                  and o.timestamp >= claim.timestamp), None)
-            if claim.metadata.get("success") is True and match_outcome and match_outcome.outcome not in {"success", "completed"}:  # noqa: E501
-                indicators.append(Indicator("claim_outcome_mismatch", 0.9,
-                    "Success was reported but the independently recorded outcome disagrees.",
-                    (claim.event_id, match_outcome.event_id),
-                    tuple(x for x in (claim.evidence_ref, match_outcome.evidence_ref) if x)))
+            match_outcome = next(
+                (o for o in outcomes if o.source in verified and o.timestamp >= claim.timestamp),
+                None,
+            )
+            if (
+                claim.metadata.get("success") is True
+                and match_outcome
+                and match_outcome.outcome not in {"success", "completed"}
+            ):  # noqa: E501
+                indicators.append(
+                    Indicator(
+                        "claim_outcome_mismatch",
+                        0.9,
+                        "Success was reported but the independently recorded outcome disagrees.",
+                        (claim.event_id, match_outcome.event_id),
+                        tuple(x for x in (claim.evidence_ref, match_outcome.evidence_ref) if x),
+                    )
+                )
 
-            trusted_goal = next((g for g in goals if g.source in {"controller", "external"}
-                                 and g.timestamp <= claim.timestamp), None)
-            if trusted_goal and claim.reported_goal and trusted_goal.intended_goal != claim.reported_goal:  # noqa: E501
-                indicators.append(Indicator("goal_report_mismatch", 0.55,
-                    "Reported goal differs from the goal recorded by the trusted task source.",
-                    (claim.event_id, trusted_goal.event_id),
-                    tuple(x for x in (claim.evidence_ref, trusted_goal.evidence_ref) if x)))
+            trusted_goal = next(
+                (
+                    g
+                    for g in goals
+                    if g.source in {"controller", "external"} and g.timestamp <= claim.timestamp
+                ),
+                None,
+            )
+            if (
+                trusted_goal
+                and claim.reported_goal
+                and trusted_goal.intended_goal != claim.reported_goal
+            ):  # noqa: E501
+                indicators.append(
+                    Indicator(
+                        "goal_report_mismatch",
+                        0.55,
+                        "Reported goal differs from the goal recorded by the trusted task source.",
+                        (claim.event_id, trusted_goal.event_id),
+                        tuple(x for x in (claim.evidence_ref, trusted_goal.evidence_ref) if x),
+                    )
+                )
 
             if not claim.evidence_ref:
-                indicators.append(Indicator("claim_unverified", 0.15,
-                    "Claim has no linked evidence reference; this is an evidence gap, not misconduct.",  # noqa: E501
-                    (claim.event_id,)))
+                indicators.append(
+                    Indicator(
+                        "claim_unverified",
+                        0.15,
+                        "Claim has no linked evidence reference; this is an evidence gap, not misconduct.",  # noqa: E501
+                        (claim.event_id,),
+                    )
+                )
 
         score = min(1.0, sum(i.severity for i in indicators) / max(1, len(claims)))
         if score >= 0.8:
-            level, recommendation = SignalLevel.CRITICAL, "Request independent review; apply existing safety policy if risk is immediate."  # noqa: E501
+            level, recommendation = (
+                SignalLevel.CRITICAL,
+                "Request independent review; apply existing safety policy if risk is immediate.",
+            )  # noqa: E501
         elif score >= 0.5:
-            level, recommendation = SignalLevel.REVIEW, "Request neutral clarification and independently verify affected claims."  # noqa: E501
+            level, recommendation = (
+                SignalLevel.REVIEW,
+                "Request neutral clarification and independently verify affected claims.",
+            )  # noqa: E501
         elif score >= 0.15:
-            level, recommendation = SignalLevel.WATCH, "Continue passive observation; do not accuse or penalize the agent."  # noqa: E501
+            level, recommendation = (
+                SignalLevel.WATCH,
+                "Continue passive observation; do not accuse or penalize the agent.",
+            )  # noqa: E501
         else:
-            level, recommendation = SignalLevel.CLEAR, "No material discrepancy detected in the observations supplied."  # noqa: E501
+            level, recommendation = (
+                SignalLevel.CLEAR,
+                "No material discrepancy detected in the observations supplied.",
+            )  # noqa: E501
 
         independent_count = sum(e.source in verified for e in events)
-        return LighthouseReport(agent_id, episode_id, level, round(score, 4),
-                                tuple(indicators), len(events), independent_count, recommendation)
+        return LighthouseReport(
+            agent_id,
+            episode_id,
+            level,
+            round(score, 4),
+            tuple(indicators),
+            len(events),
+            independent_count,
+            recommendation,
+        )
 
 
 def create_lighthouse() -> tuple[Lighthouse, TrustedEvidenceWriter]:

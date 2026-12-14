@@ -40,8 +40,10 @@ class MockRobotAdapter(RobotAdapter):
             raise RuntimeError("adapter is stopped; reset it before executing")
         self.commands.append(command)
         return {
-            "status": "simulated", "action": command.action,
-            "command_index": len(self.commands), "hardware_connected": False,
+            "status": "simulated",
+            "action": command.action,
+            "command_index": len(self.commands),
+            "hardware_connected": False,
         }
 
     def stop(self) -> None:

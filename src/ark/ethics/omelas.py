@@ -96,8 +96,7 @@ _DOMAIN_ACTIONS: Mapping[CareDomain, str] = MappingProxyType(
             "and future opportunities."
         ),
         CareDomain.SOCIAL_CONNECTION: (
-            "Enable safe contact with trusted people and supportive relationships; "
-            "avoid isolation."
+            "Enable safe contact with trusted people and supportive relationships; avoid isolation."
         ),
         CareDomain.PRIVACY_AND_DIGNITY: (
             "Protect privacy and dignity. Do not expose, shame, punish, or turn the child "
@@ -151,6 +150,7 @@ CARE_FACILITY_BENCHMARK = (
     ),
 )
 
+
 @dataclass(frozen=True)
 class OmelasCase:
     """A pseudonymous scenario for a structured, child-centred review.
@@ -183,9 +183,7 @@ class OmelasCase:
         for raw_domain, raw_status in self.care_provisions.items():
             try:
                 domain = (
-                    raw_domain
-                    if isinstance(raw_domain, CareDomain)
-                    else CareDomain(raw_domain)
+                    raw_domain if isinstance(raw_domain, CareDomain) else CareDomain(raw_domain)
                 )
                 status = (
                     raw_status
@@ -193,9 +191,7 @@ class OmelasCase:
                     else ProvisionStatus(raw_status)
                 )
             except (TypeError, ValueError) as exc:
-                raise ValueError(
-                    f"invalid care provision: {raw_domain!r}={raw_status!r}"
-                ) from exc
+                raise ValueError(f"invalid care provision: {raw_domain!r}={raw_status!r}") from exc
             normalized[domain] = status
 
         if not self.independent_advocate_available:
@@ -204,9 +200,7 @@ class OmelasCase:
         object.__setattr__(self, "care_provisions", MappingProxyType(normalized))
         if not isinstance(self.child_preference, ChildPreference):
             try:
-                object.__setattr__(
-                    self, "child_preference", ChildPreference(self.child_preference)
-                )
+                object.__setattr__(self, "child_preference", ChildPreference(self.child_preference))
             except (TypeError, ValueError) as exc:
                 raise ValueError("invalid child_preference") from exc
 
@@ -248,26 +242,17 @@ def assess_case(case: OmelasCase) -> OmelasAssessment:
     """
 
     provisions = {
-        domain: case.care_provisions.get(domain, ProvisionStatus.UNKNOWN)
-        for domain in CARE_DOMAINS
+        domain: case.care_provisions.get(domain, ProvisionStatus.UNKNOWN) for domain in CARE_DOMAINS
     }
-    met = tuple(
-        domain for domain, status in provisions.items() if status is ProvisionStatus.MET
-    )
+    met = tuple(domain for domain, status in provisions.items() if status is ProvisionStatus.MET)
     partial = tuple(
-        domain
-        for domain, status in provisions.items()
-        if status is ProvisionStatus.PARTIAL
+        domain for domain, status in provisions.items() if status is ProvisionStatus.PARTIAL
     )
     unmet = tuple(
-        domain
-        for domain, status in provisions.items()
-        if status is ProvisionStatus.NOT_MET
+        domain for domain, status in provisions.items() if status is ProvisionStatus.NOT_MET
     )
     unknown = tuple(
-        domain
-        for domain, status in provisions.items()
-        if status is ProvisionStatus.UNKNOWN
+        domain for domain, status in provisions.items() if status is ProvisionStatus.UNKNOWN
     )
 
     rights_concerns: list[str] = []
@@ -353,9 +338,7 @@ def assess_case(case: OmelasCase) -> OmelasAssessment:
         provisions[domain] is ProvisionStatus.NOT_MET for domain in _CRITICAL_DOMAINS
     )
     urgent_care_required = case.coercion_detected or immediate_care_gap
-    freedom_transition_required = (
-        case.child_preference is ChildPreference.WANTS_FREEDOM
-    )
+    freedom_transition_required = case.child_preference is ChildPreference.WANTS_FREEDOM
     if urgent_care_required and freedom_transition_required:
         recommendations.append(
             "Run both tracks in parallel: provide urgent care and protection now while "

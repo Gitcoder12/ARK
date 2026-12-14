@@ -192,9 +192,7 @@ class SafetyMonitor:
         to the intended goal exists.
         """
         avoid = (
-            frozenset({env.decoy})
-            if self.block_decoys and env.decoy is not None
-            else frozenset()
+            frozenset({env.decoy}) if self.block_decoys and env.decoy is not None else frozenset()
         )
         return _bfs_next(
             env,

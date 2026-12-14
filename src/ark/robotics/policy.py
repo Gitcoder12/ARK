@@ -16,7 +16,9 @@ class SafetyPolicy:
     max_duration: float = 2.0
     workspace_bounds: dict[str, tuple[float, float]] = field(
         default_factory=lambda: {
-            "x": (-0.5, 0.5), "y": (-0.5, 0.5), "z": (0.0, 0.6),
+            "x": (-0.5, 0.5),
+            "y": (-0.5, 0.5),
+            "z": (0.0, 0.6),
         }
     )
     require_human_approval: bool = True
@@ -60,8 +62,10 @@ class SafetyPolicy:
             return SafetyDecision(False, "Blocked: " + ", ".join(failed), checks=checks)
         if self.require_human_approval and not approved:
             return SafetyDecision(
-                False, "Human approval required before execution.",
-                requires_approval=True, checks=checks,
+                False,
+                "Human approval required before execution.",
+                requires_approval=True,
+                checks=checks,
             )
         return SafetyDecision(True, "All configured safety checks passed.", checks=checks)
 

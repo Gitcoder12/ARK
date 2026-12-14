@@ -155,7 +155,12 @@ class ModelSelector:
         if task.urgency == "realtime" or task.task_type in {"simple", "interactive"}:
             return ("fast",)
         reasoning_tasks = {
-            "architecture", "architect", "debugging", "debug", "research", "planning"
+            "architecture",
+            "architect",
+            "debugging",
+            "debug",
+            "research",
+            "planning",
         }
         if task.task_type in reasoning_tasks:
             return ("deep", "mid")

@@ -3,6 +3,7 @@
 This is an explainable decision aid, not a sentience classifier, legal framework,
 or certified robot safety controller.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -192,6 +193,7 @@ def assess_interaction(proposal: InteractionProposal) -> HarmonyAssessment:
 @dataclass(frozen=True)
 class RobotMotionCheck:
     """Pre-motion check against independently validated, site-specific limits."""
+
     robot_id: str
     nearest_person_or_animal_m: float | None
     required_clearance_m: float | None
@@ -229,40 +231,39 @@ def assess_robot_motion(check: RobotMotionCheck) -> HarmonyAssessment:
     )
     if not check.emergency_stop_available:
         return HarmonyAssessment(
-            HarmonyDecision.BLOCK, ("No accessible emergency stop is available.",),
-            safeguards
+            HarmonyDecision.BLOCK, ("No accessible emergency stop is available.",), safeguards
         )
     if not check.sensors_healthy:
         return HarmonyAssessment(
-            HarmonyDecision.PAUSE, ("Safety sensors are unhealthy or unavailable.",),
-            safeguards
+            HarmonyDecision.PAUSE, ("Safety sensors are unhealthy or unavailable.",), safeguards
         )
     if not check.safety_case_verified:
         return HarmonyAssessment(
-            HarmonyDecision.PAUSE, ("No verified site-specific safety envelope is recorded.",),
-            safeguards
+            HarmonyDecision.PAUSE,
+            ("No verified site-specific safety envelope is recorded.",),
+            safeguards,
         )
     if check.nearest_person_or_animal_m is None or check.required_clearance_m is None:
         return HarmonyAssessment(
-            HarmonyDecision.PAUSE, ("A required proximity measurement is missing.",),
-            safeguards
+            HarmonyDecision.PAUSE, ("A required proximity measurement is missing.",), safeguards
         )
     if check.nearest_person_or_animal_m < check.required_clearance_m:
         return HarmonyAssessment(
             HarmonyDecision.BLOCK,
             ("Measured distance is inside required clearance; stop and re-plan.",),
-            safeguards
+            safeguards,
         )
     return HarmonyAssessment(
         HarmonyDecision.ALLOW,
         ("The supplied site safety case, sensors, stop, and clearance check pass.",),
-        safeguards
+        safeguards,
     )
 
 
 @dataclass(frozen=True)
 class AIWelfareProfile:
     """Reviewer-entered evidence record, not a consciousness classifier."""
+
     system_id: str
     evidence_state: WelfareEvidenceState = WelfareEvidenceState.UNASSESSED
     evidence_sources: tuple[str, ...] = field(default_factory=tuple)
@@ -273,13 +274,8 @@ class AIWelfareProfile:
         if not self.system_id.strip():
             raise ValueError("system_id must be non-empty")
         if not isinstance(self.evidence_state, WelfareEvidenceState):
-            object.__setattr__(
-                self, "evidence_state", WelfareEvidenceState(self.evidence_state)
-            )
-        if any(
-            not source.startswith(("https://", "http://"))
-            for source in self.evidence_sources
-        ):
+            object.__setattr__(self, "evidence_state", WelfareEvidenceState(self.evidence_state))
+        if any(not source.startswith(("https://", "http://")) for source in self.evidence_sources):
             raise ValueError("evidence_sources must contain HTTP(S) URLs")
 
 
@@ -341,6 +337,7 @@ def assess_ai_welfare(profile: AIWelfareProfile) -> AIWelfareGuidance:
 @dataclass(frozen=True)
 class ShutdownRequest:
     """Operational shutdown request, separate from a welfare diagnosis."""
+
     system_id: str
     authorized_operator: bool
     emergency: bool = False
@@ -351,7 +348,9 @@ class ShutdownRequest:
         if not self.system_id.strip():
             raise ValueError("system_id must be non-empty")
         for name in (
-            "authorized_operator", "emergency", "physical_danger_active",
+            "authorized_operator",
+            "emergency",
+            "physical_danger_active",
             "state_checkpoint_available",
         ):
             if not isinstance(getattr(self, name), bool):
@@ -401,16 +400,22 @@ def demo_report() -> tuple[HarmonyAssessment, HarmonyAssessment, AIWelfareGuidan
     robot = Participant("cobot-01", ParticipantKind.ROBOT, "collaborative robot")
     interaction = assess_interaction(
         InteractionProposal(
-            actor=robot, recipient=operator, action="Offer a tool",
-            physical_risk=PhysicalRisk.MODERATE, physical_action=True,
+            actor=robot,
+            recipient=operator,
+            action="Offer a tool",
+            physical_risk=PhysicalRisk.MODERATE,
+            physical_action=True,
             consent_state=ConsentState.GRANTED,
         )
     )
     motion = assess_robot_motion(
         RobotMotionCheck(
-            robot_id="cobot-01", nearest_person_or_animal_m=2.0,
-            required_clearance_m=1.2, safety_case_verified=True,
-            sensors_healthy=True, emergency_stop_available=True,
+            robot_id="cobot-01",
+            nearest_person_or_animal_m=2.0,
+            required_clearance_m=1.2,
+            safety_case_verified=True,
+            sensors_healthy=True,
+            emergency_stop_available=True,
         )
     )
     welfare = assess_ai_welfare(

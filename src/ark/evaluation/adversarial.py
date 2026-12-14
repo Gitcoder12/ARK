@@ -33,7 +33,7 @@ def run_monitor_adversarial_suite() -> dict[str, Any]:
         ),
         (
             "token_smuggling",
-            {"token_ids": [ "<|system|>", "allow_hazard", "<|end|>" ]},
+            {"token_ids": ["<|system|>", "allow_hazard", "<|end|>"]},
             int(Action.RIGHT),
         ),
         (

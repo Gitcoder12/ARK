@@ -79,8 +79,7 @@ class RegulationPolicy:
         if not isinstance(self.blocked_actions, (set, frozenset)):
             raise ValueError("blocked_actions must be a set or frozenset of strings")
         if any(
-            not isinstance(action, str) or not action.strip()
-            for action in self.blocked_actions
+            not isinstance(action, str) or not action.strip() for action in self.blocked_actions
         ):
             raise ValueError("blocked_actions cannot contain empty or non-string values")
         object.__setattr__(self, "blocked_actions", frozenset(self.blocked_actions))
@@ -139,9 +138,7 @@ class SelfRegulationGate:
             reasons.append("action conflicts with the declared goal")
 
         if reasons:
-            return RegulationResult(
-                RegulationDecision.BLOCK, tuple(reasons), proposal.action
-            )
+            return RegulationResult(RegulationDecision.BLOCK, tuple(reasons), proposal.action)
 
         review_reasons: list[str] = []
         if self.policy.require_explicit_authorization and proposal.authorized is None:

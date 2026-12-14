@@ -129,13 +129,11 @@ class RiskSignal:
             if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 5:
                 raise ValueError(f"{dimension} must be an integer from 1 to 5")
         if not isinstance(self.corroborating_sources, tuple) or any(
-            not isinstance(item, str) or not item.strip()
-            for item in self.corroborating_sources
+            not isinstance(item, str) or not item.strip() for item in self.corroborating_sources
         ):
             raise ValueError("corroborating_sources must be a tuple of non-empty strings")
-        if (
-            not isinstance(self.secondary_pathways, tuple)
-            or any(not isinstance(item, RiskPathway) for item in self.secondary_pathways)
+        if not isinstance(self.secondary_pathways, tuple) or any(
+            not isinstance(item, RiskPathway) for item in self.secondary_pathways
         ):
             raise ValueError("secondary_pathways must be a tuple of RiskPathway values")
         if self.pathway in self.secondary_pathways:
@@ -146,11 +144,7 @@ class RiskSignal:
     @property
     def potential_pressure(self) -> float:
         """Impact/control pressure before accounting for evidence strength."""
-        weighted = (
-            0.35 * self.severity
-            + 0.30 * self.capability_relevance
-            + 0.35 * self.control_gap
-        )
+        weighted = 0.35 * self.severity + 0.30 * self.capability_relevance + 0.35 * self.control_gap
         return round(weighted / 5.0 * 100.0, 2)
 
     @property
@@ -368,9 +362,7 @@ class RiskSnapshot:
             "pressure_index": self.pressure_index,
             "band": self.band.value,
             "highest_pressure_pathway": (
-                self.highest_pressure_pathway.value
-                if self.highest_pressure_pathway
-                else None
+                self.highest_pressure_pathway.value if self.highest_pressure_pathway else None
             ),
             "scoreable_signal_count": self.scoreable_signal_count,
             "mitigated_signal_count": self.mitigated_signal_count,
@@ -379,8 +371,7 @@ class RiskSnapshot:
             "uncovered_pathways": [item.value for item in self.uncovered_pathways],
             "pathway_scores": self.pathway_scores,
             "top_signals": [
-                {"signal_id": signal_id, "pressure": score}
-                for signal_id, score in self.top_signals
+                {"signal_id": signal_id, "pressure": score} for signal_id, score in self.top_signals
             ],
             "disclaimer": self.disclaimer,
         }
@@ -422,9 +413,7 @@ class RiskObservatory:
         forecasts: tuple[ExpertForecast, ...] = ()
         if forecasts_path is not None and Path(forecasts_path).exists():
             forecast_data = json.loads(Path(forecasts_path).read_text(encoding="utf-8"))
-            forecasts = tuple(
-                ExpertForecast.from_dict(item) for item in forecast_data["forecasts"]
-            )
+            forecasts = tuple(ExpertForecast.from_dict(item) for item in forecast_data["forecasts"])
         return cls(signals, forecasts)
 
     @classmethod
@@ -492,9 +481,7 @@ class RiskObservatory:
             mitigated_signal_count=sum(
                 item.state is SignalState.MITIGATED for item in self.signals
             ),
-            disputed_signal_count=sum(
-                item.state is SignalState.DISPUTED for item in self.signals
-            ),
+            disputed_signal_count=sum(item.state is SignalState.DISPUTED for item in self.signals),
             stale_signal_ids=stale,
             uncovered_pathways=uncovered,
             pathway_scores={
@@ -509,10 +496,7 @@ class RiskObservatory:
         lines = [
             "ARK EXISTENTIAL-RISK OBSERVATORY",
             f"As of: {snapshot.as_of.isoformat()}",
-            (
-                f"Signal pressure: {snapshot.pressure_index:.1f}/100 "
-                f"[{snapshot.band.value.upper()}]"
-            ),
+            (f"Signal pressure: {snapshot.pressure_index:.1f}/100 [{snapshot.band.value.upper()}]"),
             "Peak pathway: "
             + (
                 snapshot.highest_pressure_pathway.value
@@ -540,9 +524,7 @@ class RiskObservatory:
             if forecast.qualifier is ForecastQualifier.ABOVE:
                 estimate = f"> {forecast.lower_probability:.0%}"
             elif forecast.qualifier is ForecastQualifier.RANGE:
-                estimate = (
-                    f"{forecast.lower_probability:.0%}–{forecast.upper_probability:.0%}"
-                )
+                estimate = f"{forecast.lower_probability:.0%}–{forecast.upper_probability:.0%}"
             else:
                 estimate = f"{forecast.lower_probability:.0%}"
             lines.append(

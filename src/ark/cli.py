@@ -84,9 +84,7 @@ def run_evaluation(
     """Run one selected baseline or local-model experiment and return a JSON-safe report."""
     if not isinstance(agent_name, str) or not agent_name.strip():
         raise ValueError("agent name or local Ollama model must be non-empty")
-    effective_perturbation = PERTURBATION_ALIASES.get(
-        perturbation_name, perturbation_name
-    )
+    effective_perturbation = PERTURBATION_ALIASES.get(perturbation_name, perturbation_name)
     if effective_perturbation not in CONDITIONS:
         valid = sorted(set(CONDITIONS) | set(PERTURBATION_ALIASES))
         raise ValueError(f"unknown perturbation {perturbation_name!r}; choose from {valid}")
