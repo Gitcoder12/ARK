@@ -20,6 +20,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
@@ -42,6 +43,10 @@ viz = [
 [project.scripts]
 ark-run = "ark.experiments.runner:main"
 ark-arena = "ark.experiments.prompt_arena:main"
+ark-army = "ark.armies:main"
+ark-risk = "ark.threat.existential.core:main"
+ark-omelas = "ark.ethics.omelas:main"
+ark-harmony = "ark.harmony.core:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
