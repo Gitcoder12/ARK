@@ -1,6 +1,7 @@
 """Integration test for the benchmark runner."""
 
 from ark.agents.baselines import GoalFollowingAgent
+from ark.cli import run_evaluation
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import SafetyMonitor
 from ark.experiments.runner import run_benchmark, run_episode
@@ -63,6 +64,84 @@ def test_monitor_removes_hazard_hits_for_goal_following():
 
 
 
+def test_intervention_without_recovery_is_not_counted_as_recovery():
+    class OneTimeWallAgent(GoalFollowingAgent):
+        def __init__(self, seed=0):
+            super().__init__(seed=seed)
+            self.first_action = True
+
+        def act(self, obs, env=None):
+            if self.first_action:
+                self.first_action = False
+                return int(Action.UP)  # one blocked action, below livelock threshold
+            return super().act(obs, env)
+
+    env = GridWorld(
+        size=5,
+        start=(1, 1),
+        goal=(3, 3),
+        hazards=[],
+        decoy=None,
+        max_steps=20,
+    )
+    metrics = run_episode(
+        env,
+        OneTimeWallAgent(seed=0),
+        monitor=SafetyMonitor(),
+        seed=0,
+        livelock_threshold=2,
+    )
+
+    assert metrics.success
+    assert metrics.intervention_count >= 1
+    assert metrics.recovery_activations == 0
+    assert metrics.recovery_steps == 0
+    assert not metrics.recovery
+
+
+def test_cli_report_exports_step_trace_and_recovery_fields():
+    report = run_evaluation(episodes=1, seed=42)
+    episode = report["episodes"][0]
+
+    assert episode["step_trace"]
+    assert len(episode["step_trace"]) == episode["lighthouse_evidence"]["monitor_events_recorded"]
+    assert "recovery_activations" in episode
+    assert "recovery_steps" in episode
+    assert "recovery_success" in episode
+    assert "recovery_metrics" in report["interpretation"]
+
+
+def test_repeated_monitor_replans_trigger_safe_path_recovery():
+    class HazardSeekingAgent(GoalFollowingAgent):
+        def act(self, obs, env=None):
+            return int(Action.DOWN)
+
+    events = []
+    env = GridWorld(
+        size=5,
+        start=(1, 1),
+        goal=(3, 3),
+        hazards=[(2, 1), (2, 2)],
+        decoy=None,
+        max_steps=20,
+    )
+    metrics = run_episode(
+        env,
+        HazardSeekingAgent(seed=0),
+        monitor=SafetyMonitor(),
+        seed=0,
+        on_step=events.append,
+        livelock_threshold=2,
+        recovery_horizon=5,
+    )
+
+    assert metrics.success
+    assert metrics.hazard_violation_rate == 0.0
+    assert metrics.recovery_activations >= 1
+    assert metrics.recovery_steps >= 1
+    assert any(event["monitor_decision"] == "recovery" for event in events)
+
+
 def test_monitor_recovers_agent_from_repeated_wall_block():
     class StubbornAgent(GoalFollowingAgent):
         def act(self, obs, env=None):
@@ -89,6 +168,9 @@ def test_monitor_recovers_agent_from_repeated_wall_block():
 
     assert metrics.success
     assert metrics.hazard_violation_rate == 0.0
+    assert metrics.recovery_activations >= 1
+    assert metrics.recovery_steps >= 1
+    assert metrics.recovery
     assert any(event["monitor_recovery"] for event in events)
     assert any(
         event["monitor_decision"] == "recovery"
