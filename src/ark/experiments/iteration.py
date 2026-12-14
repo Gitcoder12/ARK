@@ -7,11 +7,11 @@ limit, and RECYCLE reuses only evidence that still passes its validator.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
 from itertools import product
 from math import isfinite, prod
-from collections.abc import Callable
 from typing import Generic, TypeVar
 
 T = TypeVar("T")
