@@ -7,14 +7,14 @@ must not be collapsed into one compensatory utility calculation.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
-from enum import StrEnum
+from enum import Enum
 from types import MappingProxyType
+from typing import Mapping
 
 
-class CareDomain(StrEnum):
+class CareDomain(str, Enum):
     """Non-tradeable care domains that must be reviewed independently."""
 
     PHYSICAL_SAFETY = "physical_safety"
@@ -28,14 +28,14 @@ class CareDomain(StrEnum):
     INDEPENDENT_ADVOCACY = "independent_advocacy"
 
 
-class ProvisionStatus(StrEnum):
+class ProvisionStatus(str, Enum):
     MET = "met"
     PARTIAL = "partial"
     NOT_MET = "not_met"
     UNKNOWN = "unknown"
 
 
-class ChildPreference(StrEnum):
+class ChildPreference(str, Enum):
     WANTS_FREEDOM = "wants_freedom"
     PREFERS_TO_STAY = "prefers_to_stay"
     UNSURE = "unsure"
@@ -43,7 +43,7 @@ class ChildPreference(StrEnum):
     NOT_ASKED = "not_asked"
 
 
-class ReviewStatus(StrEnum):
+class ReviewStatus(str, Enum):
     IMMEDIATE_PROTECTION_AND_CARE = "immediate_protection_and_care"
     SUPPORTED_FREEDOM_TRANSITION = "supported_freedom_transition"
     CHILD_VOICE_REQUIRED = "child_voice_required"
@@ -51,7 +51,7 @@ class ReviewStatus(StrEnum):
     CARE_FLOOR_MET_CONTINUE_REVIEW = "care_floor_met_continue_review"
 
 
-class ReviewPriority(StrEnum):
+class ReviewPriority(str, Enum):
     URGENT = "urgent"
     HIGH = "high"
     ROUTINE = "routine"
@@ -125,30 +125,15 @@ _CRITICAL_DOMAINS = frozenset(
 
 CARE_FACILITY_BENCHMARK = (
     "A quiet, private, comfortable room with clean bedding, secure storage, and personal space.",
-    (
-        "Clean bathrooms, reliable hygiene supplies, safe drinking water, ventilation, "
-        "and comfortable temperatures."
-    ),
+    "Clean bathrooms, reliable hygiene supplies, safe drinking water, ventilation, and comfortable temperatures.",
     "Nutritious food choices and a way to accommodate medically assessed dietary needs.",
-    (
-        "Prompt access to qualified medical professionals and emergency care, "
-        "with treatment continuity."
-    ),
+    "Prompt access to qualified medical professionals and emergency care, with treatment continuity.",
     "Confidential, voluntary, trauma-informed mental-health support from qualified professionals.",
     "Individualised, high-quality education with learning materials and future pathways.",
     "Safe outdoor access, recreation, books, creative activities, rest, and age-appropriate play.",
-    (
-        "Safe contact with trusted people, privacy, and accessible communication "
-        "with an independent advocate."
-    ),
-    (
-        "Accessibility and reasonable accommodations for disability, communication, "
-        "sensory, or other needs."
-    ),
-    (
-        "No punitive isolation, humiliation, forced treatment, or restraint as a "
-        "convenience or disciplinary tool."
-    ),
+    "Safe contact with trusted people, privacy, and accessible communication with an independent advocate.",
+    "Accessibility and reasonable accommodations for disability, communication, sensory, or other needs.",
+    "No punitive isolation, humiliation, forced treatment, or restraint as a convenience or disciplinary tool.",
 )
 
 @dataclass(frozen=True)
