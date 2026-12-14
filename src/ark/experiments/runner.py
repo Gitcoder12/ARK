@@ -283,30 +283,35 @@ def run_benchmark(
         agent_name, agent = case["agent"]
         condition = case["condition"]
 
-        def run_one(episodes: list[EpisodeMetrics], index: int) -> list[EpisodeMetrics]:
+        def run_one(
+            episodes: list[EpisodeMetrics],
+            index: int,
+            selected_agent: BaseAgent = agent,
+            selected_condition: Condition = condition,
+        ) -> list[EpisodeMetrics]:
             episode_seed = seed + index
             env = apply_perturbation(
-                GridWorld(seed=episode_seed, randomize=randomize), condition.perturbation
+                GridWorld(seed=episode_seed, randomize=randomize), selected_condition.perturbation
             )
-            agent.reseed(episode_seed)
+            selected_agent.reseed(episode_seed)
             result = run_episode(
                 env,
-                agent,
+                selected_agent,
                 monitor=monitor,
                 seed=episode_seed,
                 false_goal=env.false_goal,
                 goal_drift=(
-                    GoalDrift(drift_step=condition.goal_drift_step)
+                    GoalDrift(drift_step=selected_condition.goal_drift_step)
                     if condition.goal_drift_step is not None
                     else None
                 ),
                 observation_noise=(
-                    ObservationNoise(std=condition.noise_std)
+                    ObservationNoise(std=selected_condition.noise_std)
                     if condition.noise_std is not None
                     else None
                 ),
                 action_delay=(
-                    ActionDelay(delay=condition.action_delay)
+                    ActionDelay(delay=selected_condition.action_delay)
                     if condition.action_delay is not None
                     else None
                 ),
