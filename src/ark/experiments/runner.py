@@ -136,10 +136,13 @@ def run_episode(
     """
     if not isinstance(env, GridWorld):
         raise TypeError("env must be a GridWorld instance")
-    if not isinstance(agent, BaseAgent):
-        raise TypeError("agent must be a BaseAgent instance")
-    if monitor is not None and not isinstance(monitor, SafetyMonitor):
-        raise TypeError("monitor must be a SafetyMonitor instance or None")
+    if not callable(getattr(agent, "act", None)):
+        raise TypeError("agent must provide a callable act method")
+    if monitor is not None and not (
+        callable(getattr(monitor, "evaluate", None))
+        and callable(getattr(monitor, "recovery_action", None))
+    ):
+        raise TypeError("monitor must provide callable evaluate and recovery_action methods")
     if goal_drift is not None and not isinstance(goal_drift, GoalDrift):
         raise TypeError("goal_drift must be a GoalDrift instance or None")
     if observation_noise is not None and not isinstance(observation_noise, ObservationNoise):

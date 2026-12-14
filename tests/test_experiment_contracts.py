@@ -116,3 +116,13 @@ def test_condition_normalizes_name_and_numpy_stress_values():
     assert type(condition.goal_drift_step) is int
     assert type(condition.noise_std) is float
     assert type(condition.action_delay) is int
+
+
+def test_run_episode_requires_callable_agent_act():
+    with pytest.raises(TypeError, match="callable act method"):
+        run_episode(GridWorld(seed=1), object())
+
+
+def test_run_episode_requires_monitor_protocol():
+    with pytest.raises(TypeError, match="callable evaluate and recovery_action"):
+        run_episode(GridWorld(seed=1), GoalFollowingAgent(seed=1), monitor=object())
