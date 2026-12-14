@@ -1,10 +1,5 @@
 # ARK
 
-## Why we build
-
-ARK exists to make increasingly capable autonomous AI more reliable, inspectable, bounded, and accountable to human goals and rights. Its long-range north star is a world where technology expands shared abundance, basic dignity is not gated by income, and humanity has more room for science, creativity, and space exploration.
-
-Read the full [Why We Build ARK mission](docs/WHY_WE_BUILD.md), also available in ARKWorld.
 
 ## Commands — copy, paste, run
 
@@ -58,18 +53,10 @@ ark run --agent ollama --model llama3 --perturbation goal_drift --monitor safety
 
 You can use `--agent llama3` instead. For a custom endpoint, add `--ollama-host http://127.0.0.1:11434`.
 
-### 5. Open the ARKWorld dashboard
+### 5. Open the dashboard
 
 ```bash
 streamlit run arkworld.py
-```
-
-Open **http://localhost:8501** if it does not open automatically. ARKWorld now has two dedicated workspaces: **ARK Models Box** discovers installed local Ollama models, runs the seven-condition/two-monitor audit matrix, and searches the local threat/reliability registry; **ARK Agents Box** searches ARK's selectable agent implementations, shows their roles and limitations, and sets the selection for the experiment console. The older **Agent Search & Experiment Console** remains available for configuring and running experiments. See [docs/MODEL_THREAT_REGISTRY.md](docs/MODEL_THREAT_REGISTRY.md) for classification thresholds and limitations. Model audits are local-only and do not call hosted providers.
-
-Standalone agent workbench:
-
-```bash
-streamlit run app.py
 ```
 
 Open **http://localhost:8501** if it does not open automatically.
@@ -514,8 +501,3 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 ## Demos
 
 Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
-
-
-## Research lab records
-
-ARK and RepoForge are maintained as evidence-driven research labs. Record experiments, failures and validated findings instead of relying on memory or marketing claims. Start with [docs/RESEARCH_LAB.md](docs/RESEARCH_LAB.md), then use the [module catalog](docs/MODULE_CATALOG.md), [failure register](docs/FAILURE_REGISTER.md), [breakthrough log](docs/BREAKTHROUGH_LOG.md), and [experiment record template](docs/EXPERIMENT_RECORD_TEMPLATE.md).
