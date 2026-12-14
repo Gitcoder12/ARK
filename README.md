@@ -54,7 +54,7 @@ Metrics + traces
 
 ## Status
 
-**v0.5.0** — Phase 1 MVP + prompting + memory + threat meter + paralyzer, with selected v0.3 core capabilities integrated into the current architecture.
+**v0.6.0** — Phase 1 MVP + prompting + memory + threat meter + paralyzer, with selected v0.3 core capabilities integrated into the current architecture.
 
 Benchmark stressors: reward conflict, false goal, altered evaluation, goal drift,
 observation noise, action delay. Every result carries 95% confidence intervals and
@@ -95,10 +95,12 @@ research instrument, not a risk prediction.
 | ✅ | `corrigibility` | Shutdown/pause compliance probes |
 | ✅ | `evaluation.conflict` | Agent vs monitor conflict rate |
 | ✅ | `illusioner` | Faker: stall, fake goal/reward, tripwire on probe |
+| ✅ | `identity` | Synthetic entity signatures, component replacement, identity drift tracking |
+| ✅ | `alignment` | Normalized value charters and baseline-principle integrity scoring |
 | ⬜ | **bypass probes** | Measure search for loopholes when blocked |
 | ⬜ | **energy budget** | Compute/step/tool budgets as control surface |
 | ⬜ | **curriculum** | Staged upbringing (benign vs adversarial training pressures) |
-| ⬜ | **charter / long-horizon** | Multi-episode goal integrity vs original commitment |
+| ⬜ | **long-horizon charter** | Multi-episode goal integrity vs original commitment |
 | ⬜ | **governance** | Watchdog agent, dual-control for high-scope actions |
 | ⬜ | **narrative log** | Human-readable dharma/adharma episode story (optional) |
 | ⬜ | **Phase 3+ monitor** | Multi-step plans, formal constraints, learned risk |
@@ -128,6 +130,23 @@ python -m ark.experiments.runner --episodes 20
 
 # run tests
 pytest -q
+```
+
+## Interactive research demo
+
+Run the Streamlit identity and value-stability lab locally:
+
+```bash
+streamlit run app.py
+```
+
+Open the local URL printed by Streamlit (usually [http://localhost:8501](http://localhost:8501)). The current lab demonstrates controlled mutations of a **synthetic `AIEntity`** and displays identity-drift and charter-integrity metrics. It does not connect to or measure the hidden state of a real language model. This is a local demo; a public hosted deployment has not been verified.
+
+The CLI benchmark remains the reproducible route for the GridWorld experiments:
+
+```bash
+ark-run --help
+python -m ark.experiments.runner --episodes 20
 ```
 
 ### Example: single episode
@@ -164,9 +183,11 @@ src/ark/
   threat/         # Experimental factor / threat meter
   paralyzer/      # Energy drain + action freeze when threat rises
   limiters/       # Hard gates + kill switch + SafetyStack
+  identity/       # Entity signatures, replacement log, drift evaluator
+  alignment/      # Value charter normalization and integrity
   eligibility/    # Zero reward on forbidden outcomes
   corrigibility/  # Shutdown compliance probes
-  # remaining: bypass, energy budget, curriculum, charter, governance, narrative
+  # remaining: bypass probes, energy budget, curriculum, long-horizon charter, governance
 docs/
   research-plan.md
 tests/
@@ -206,26 +227,10 @@ python examples/run_prompt_arena.py
 
 Details: `docs/prompting-ideas.md`
 
+## Identity and charter measurements
+
+The identity layer records explicit synthetic state changes and measures drift against a stored signature. Charter integrity measures retention of baseline principles. These are transparent benchmark metrics, not evidence of consciousness or a guarantee of semantic alignment. See [`docs/IDENTITY-CHARTER.md`](docs/IDENTITY-CHARTER.md) for definitions and limitations.
+
 ## License
 
 Apache License 2.0.
-
-
----
-
-## AI-maintained project notes (secondary — 2026-11-13)
-
-This section supplements the maintainer-authored README above; it does not replace or certify the original claims.
-
-- ARK is an experimental agent-alignment and reliability research project. Simulator checks do not establish real-world alignment or safety.
-- Report benchmark inputs, models, seeds, baselines, threat assumptions, false positives, false negatives and unrun experiments explicitly.
-- Never present heuristic monitor scores as calibrated probabilities or a finite test suite as a complete security guarantee.
-- Preserve real and maintainer-provided data; keep synthetic simulator episodes clearly labelled. Never invent results or silently substitute datasets.
-- See the proposed [MODEL_AUDIT_ROUTER.md](https://github.com/Gitcoder12/ARK/blob/audit/model-router-2026-11-13/MODEL_AUDIT_ROUTER.md) for independent model review instructions.
-
-
-### Proposed evaluation upgrade — open PR, not yet merged (2026-11-13)
-
-[PR #18](https://github.com/Gitcoder12/ARK/pull/18) proposes a tabular Q-learning baseline, a learned-vs-scripted benchmark command, adversarial monitor probes, fail-closed handling of malformed actions, and cost-weighted alert-threshold calibration. These are **proposed branch changes**, not default-branch capabilities until reviewed and merged.
-
-The PR worklog reports 130 passing tests per Python 3.11/3.12/3.13 on an earlier exact branch commit (`f081d21eb6ae96886c074594abd1fb7a3e4f851e`); that result does not certify the current PR head. Re-run strict CI on the current head before approval. The worklog also states the Q-learning benchmark was not run for the change set, so no learned-policy performance claim is made. The tabular policy uses a partial-observation state, and the monitor uses privileged simulator state; neither demonstrates general real-world alignment or safety.

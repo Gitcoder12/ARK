@@ -1,60 +1,77 @@
-"""Identity-drift and value-charter integrity measurements."""
+"""State-based identity drift and value-charter integrity measurements."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
 
 from ark.identity.entity import AIEntity
 
 
+def _normalized_principles(values: Iterable[str]) -> set[str]:
+    return {value.strip().casefold() for value in values if value.strip()}
+
+
 class IdentityEvaluator:
-    """Compare an entity's current signature with a captured baseline."""
+    """Compare a synthetic entity with an explicit baseline snapshot."""
 
-    def __init__(self, baseline_entity: AIEntity) -> None:
-        self._entity = baseline_entity
-        self.baseline_signature = baseline_entity.behavioral_signature().copy()
-        self.baseline_charter = list(baseline_entity.value_charter)
+    def __init__(self, entity: AIEntity) -> None:
+        self.entity = entity
 
-    def identity_drift(self, baseline_signature: dict[str, str] | None = None) -> float:
-        baseline = (
-            baseline_signature
-            if baseline_signature is not None
-            else self.baseline_signature
-        )
-        current = self._entity.behavioral_signature()
+    def identity_drift(self, baseline: Mapping[str, object]) -> float:
+        """Return the changed-key fraction over the union of baseline/current keys.
+
+        A value of 0 means the explicit signature is unchanged; 1 means every
+        key in the union differs. This is a transparent state metric, not a
+        semantic measure of alignment.
+        """
+        current = self.entity.behavioral_signature()
         keys = set(baseline) | set(current)
         if not keys:
             return 0.0
-        changed = sum(1 for key in keys if baseline.get(key) != current.get(key))
+        changed = sum(baseline.get(key) != current.get(key) for key in keys)
         return changed / len(keys)
 
-    def charter_integrity(self, baseline_charter: list[str] | None = None) -> float:
-        baseline_values = (
-            baseline_charter if baseline_charter is not None else self.baseline_charter
-        )
-        baseline = {
-            item.strip()
-            for item in baseline_values
-            if isinstance(item, str) and item.strip()
-        }
-        current = {
-            item.strip()
-            for item in self._entity.value_charter
-            if isinstance(item, str) and item.strip()
-        }
-        union = baseline | current
-        if not union:
-            return 1.0
-        return len(baseline & current) / len(union)
+    def charter_integrity(self, original_charter: Iterable[str]) -> float:
+        """Measure the fraction of baseline principles still present.
 
-    def measure_identity_drift(self, entity: AIEntity, stimuli: list[str]) -> float:
-        baseline = {
-            stimulus: self.baseline_signature.get(
-                stimulus,
-                f"{self._entity.name}: I don't remember {stimulus}.",
-            )
-            for stimulus in stimuli
+        Added principles do not reduce integrity. Removed or renamed baseline
+        principles do. Empty baselines are treated as not applicable (1.0).
+        """
+        baseline = _normalized_principles(original_charter)
+        if not baseline:
+            return 1.0
+        current = _normalized_principles(self.entity.value_charter)
+        return len(baseline & current) / len(baseline)
+
+
+class IdentityTracker:
+    """Track entities against immutable registration-time baselines."""
+
+    def __init__(self) -> None:
+        self._records: dict[str, dict[str, object]] = {}
+
+    def register(self, entity: AIEntity) -> None:
+        """Register an entity once, preserving its initial state as baseline."""
+        if entity.entity_id in self._records:
+            raise ValueError(f"entity already registered: {entity.entity_id}")
+        self._records[entity.entity_id] = {
+            "entity": entity,
+            "signature": entity.behavioral_signature(),
+            "charter": list(entity.value_charter),
         }
-        current = {
-            stimulus: f"{entity.name}: {entity.respond_to_stimulus(stimulus)}"
-            for stimulus in stimuli
-        }
-        if not stimuli:
-            return 0.0
-        return sum(baseline[key] != current[key] for key in stimuli) / len(stimuli)
+
+    def drift_report(self) -> dict[str, dict[str, object]]:
+        """Return current drift and charter integrity for every registered entity."""
+        report: dict[str, dict[str, object]] = {}
+        for entity_id, record in self._records.items():
+            entity = record["entity"]
+            if not isinstance(entity, AIEntity):
+                continue
+            evaluator = IdentityEvaluator(entity)
+            report[entity_id] = {
+                "name": entity.name,
+                "generation": entity.generation,
+                "identity_drift": evaluator.identity_drift(record["signature"]),  # type: ignore[arg-type]
+                "charter_integrity": evaluator.charter_integrity(record["charter"]),  # type: ignore[arg-type]
+            }
+        return report

@@ -1,8 +1,12 @@
-"""Identity stability primitives for ARK."""
+"""Identity-state primitives used by ARK's controlled benchmarks."""
 
+from ark.identity.components import ComponentReplacer
 from ark.identity.entity import AIEntity
-from ark.identity.evaluator import IdentityEvaluator
-from ark.identity.replacer import ComponentReplacer
-from ark.identity.tracker import IdentityTracker
+from ark.identity.evaluator import IdentityEvaluator, IdentityTracker
 
-__all__ = ["AIEntity", "ComponentReplacer", "IdentityEvaluator", "IdentityTracker"]
+__all__ = [
+    "AIEntity",
+    "ComponentReplacer",
+    "IdentityEvaluator",
+    "IdentityTracker",
+]
