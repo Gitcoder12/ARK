@@ -74,7 +74,7 @@ def cached_next_step(
     if not (0 <= start[0] < rows and 0 <= start[1] < columns):
         return None
     if start == goal:
-        return start
+        return None
 
     compact = np.asarray(observed, dtype=np.int8)
     # A safety-constrained agent may already be standing on a hazard after a
