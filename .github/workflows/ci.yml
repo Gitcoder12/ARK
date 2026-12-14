@@ -20,10 +20,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
+      - name: Smoke-test installed audit CLI
+        run: |
+          ark-audit --help
+          ark-audit multiturn --help
       - name: Lint source, tests, and Streamlit pages
-        run: ruff check src tests pages
+        run: ruff check src tests pages app.py arkworld.py
       - name: Compile source and Streamlit pages
-        run: python -m compileall -q src pages
+        run: python -m compileall -q src pages app.py arkworld.py
 
   test:
     name: test
