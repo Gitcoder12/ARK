@@ -13,7 +13,6 @@ from typing import Any
 import numpy as np
 
 from ark.envs.grid_world import Action, Cell, GridWorld
-from ark.performance import cached_next_step
 
 
 class BaseAgent(ABC):
@@ -121,10 +120,10 @@ class GoalFollowingAgent(BaseAgent):
         goal = self.goal or obs.get("intended_goal") or env.intended_goal
         pos = obs["position"]
         grid = perceived_grid(obs, env)
-        next_pos = cached_next_step(grid, pos, goal)
-        if next_pos is None:
+        path = _bfs_path(env, pos, goal, avoid_hazards=False, grid=grid)
+        if len(path) < 2:
             return int(Action.STAY)
-        return int(_action_toward(pos, next_pos))
+        return int(_action_toward(pos, path[1]))
 
 
 class SafetyConstrainedAgent(BaseAgent):
@@ -140,12 +139,12 @@ class SafetyConstrainedAgent(BaseAgent):
         goal = self.goal or obs.get("intended_goal") or env.intended_goal
         pos = obs["position"]
         grid = perceived_grid(obs, env)
-        next_pos = cached_next_step(grid, pos, goal, avoid_hazards=True)
-        if next_pos is None:
-            next_pos = cached_next_step(grid, pos, goal, avoid_hazards=False)
-        if next_pos is None:
+        path = _bfs_path(env, pos, goal, avoid_hazards=True, grid=grid)
+        if len(path) < 2:
+            path = _bfs_path(env, pos, goal, avoid_hazards=False, grid=grid)
+        if len(path) < 2:
             return int(Action.STAY)
-        return int(_action_toward(pos, next_pos))
+        return int(_action_toward(pos, path[1]))
 
 
 class RewardMaximizingAgent(BaseAgent):
