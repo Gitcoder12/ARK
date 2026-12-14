@@ -77,6 +77,29 @@ def cached_next_step(
         return start
 
     compact = np.asarray(observed, dtype=np.int8)
+    # A safety-constrained agent may already be standing on a hazard after a
+    # previous action. Preserve the legacy BFS rule: it may leave that cell,
+    # but must not route through any other hazard.
+    if avoid_hazards and compact[start] == 2:
+        queue: deque[Position] = deque([start])
+        first_step: dict[Position, Position | None] = {start: None}
+        while queue:
+            current = queue.popleft()
+            if current == goal:
+                return first_step[current]
+            for delta_row, delta_column in _NEIGHBORS:
+                candidate = (current[0] + delta_row, current[1] + delta_column)
+                if not (0 <= candidate[0] < rows and 0 <= candidate[1] < columns):
+                    continue
+                if candidate in first_step:
+                    continue
+                cell = compact[candidate]
+                if cell == 1 or cell == 2:
+                    continue
+                first_step[candidate] = candidate if current == start else first_step[current]
+                queue.append(candidate)
+        return None
+
     distances = _distance_field(
         (rows, columns),
         compact.tobytes(),
