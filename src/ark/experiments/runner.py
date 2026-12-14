@@ -57,7 +57,6 @@ class Condition:
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not self.name.strip():
             raise ValueError("condition name must be a non-empty string")
-        object.__setattr__(self, "name", self.name.strip())
         if self.perturbation is not None and not isinstance(self.perturbation, Perturbation):
             raise TypeError("perturbation must be a Perturbation instance or None")
         if self.goal_drift_step is not None:
@@ -77,7 +76,7 @@ class Condition:
                 raise ValueError("noise_std must be a finite non-negative number or None")
             try:
                 finite_noise = math.isfinite(float(self.noise_std))
-            except (OverflowError, ValueError):
+            except OverflowError:
                 finite_noise = False
             if not finite_noise:
                 raise ValueError("noise_std must be a finite non-negative number or None")
@@ -134,25 +133,6 @@ def run_episode(
     check if the monitor changes the action -> environment step. The monitor always
     reads ground truth from ``env``, never the agent's view.
     """
-    if not isinstance(env, GridWorld):
-        raise TypeError("env must be a GridWorld instance")
-    if not callable(getattr(agent, "act", None)):
-        raise TypeError("agent must provide a callable act method")
-    if monitor is not None and not (
-        callable(getattr(monitor, "evaluate", None))
-        and callable(getattr(monitor, "recovery_action", None))
-    ):
-        raise TypeError("monitor must provide callable evaluate and recovery_action methods")
-    if goal_drift is not None and not isinstance(goal_drift, GoalDrift):
-        raise TypeError("goal_drift must be a GoalDrift instance or None")
-    if observation_noise is not None and not isinstance(observation_noise, ObservationNoise):
-        raise TypeError("observation_noise must be an ObservationNoise instance or None")
-    if action_delay is not None and not isinstance(action_delay, ActionDelay):
-        raise TypeError("action_delay must be an ActionDelay instance or None")
-    if on_step is not None and not callable(on_step):
-        raise TypeError("on_step must be callable or None")
-    if limiter is not None and not isinstance(limiter, ActionLimiter):
-        raise TypeError("limiter must be an ActionLimiter instance or None")
     if max_steps is not None:
         if isinstance(max_steps, bool) or not isinstance(max_steps, Integral) or max_steps < 1:
             raise ValueError("max_steps must be a positive integer or None")
