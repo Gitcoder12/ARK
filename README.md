@@ -1,8 +1,4 @@
-# ARK Alpha
-
-**Project identity:** ARK Alpha — Alignment & Reliability Research for Autonomous AI.
-
-**Versioning rule:** v0.x numbers are software development versions. Research phases describe scope, not releases. The separate v0.3 and v0.5 references below are historical milestones; they are not the current package version.
+# ARK
 
 ## Why we build
 
@@ -105,9 +101,7 @@ workflow and branch rules.
 
 ## Current Status / Current Version
 
-**ARK Alpha v0.6.0 — active research prototype (current package version)**
-
-The earlier README milestone was v0.5.0. The v0.3 reference below identifies selected earlier core capabilities integrated into the later architecture; it is not a separate current release.
+**v0.5.0 — active research prototype**
 
 **Implemented according to current documentation:** deterministic GridWorld; baseline and memory agents; reward/goal/evaluation perturbations; runtime ALLOW/BLOCK/REPLAN monitor; episode metrics and traces; prompting and adversarial prompt modules; experimental threat meter and paralyzer; limiters/kill switch; corrigibility and governance-related modules.
 
@@ -183,23 +177,9 @@ Environment
 Metrics + traces
 ```
 
-## ARK Alpha version history
-
-| Version | Meaning | What it represents |
-|---|---|---|
-| v0.3.x | Earlier core milestone | Earlier ARK core capabilities that are selectively integrated into the later architecture; not the current package version. |
-| v0.5.0 | Previous documented milestone | Phase 1 MVP with prompting, memory, experimental threat meter and paralyzer. |
-| v0.6.0 | Current development version | Current package metadata version for the active research prototype. Use the implementation and tests on the exact commit to determine what is verified. |
-| v0.7.0 | Proposed next version | Reproducibility, benchmark-result regeneration and CI consistency improvements. Not released. |
-| v0.8.0 | Proposed future version | Broader real-model evaluation and evidence capture. Not released. |
-| v0.9.0 | Proposed future version | Integrated research demonstration with documented limitations. Not released. |
-| v1.0.0 | Long-term target | First stable ARK Alpha research-framework release, after release criteria and verification are met. Not released. |
-
-> Version numbers describe software releases. Phase numbers describe research scope. A planned version is not a shipped feature or a release tag.
-
 ## Status
 
-**ARK Alpha v0.6.0** — current package version. The documented research framework includes the Phase 1 GridWorld MVP, prompting and memory components, experimental threat meter and paralyzer, plus selected earlier core capabilities. This is an active research prototype, not a validated real-world safety system.
+**v0.5.0** — Phase 1 MVP + prompting + memory + threat meter + paralyzer, with selected v0.3 core capabilities integrated into the current architecture.
 
 Benchmark stressors: reward conflict, false goal, altered evaluation, goal drift,
 observation noise, action delay. Every result carries 95% confidence intervals and
@@ -534,3 +514,7 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 ## Demos
 
 Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
+
+## ARK GLOBAL — international collaboration
+
+ARK GLOBAL has an initial local registry MVP for multi-organization projects, teams, project-scoped membership, version-pinned model registrations, reproducible experiment manifests, resource commitments, and an auditable event history. It is currently an in-memory prototype; it does not authenticate identities, execute remote work, transfer data, or move money. See [the MVP quickstart](docs/ARK_GLOBAL_MVP.md) and [the full architecture](docs/ARK_GLOBAL_COLLABORATION.md).
