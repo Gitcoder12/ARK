@@ -1,3 +1,5 @@
+import pytest
+
 from ark.experiments.iteration import (
     cycle,
     recycle_validated,
@@ -28,7 +30,6 @@ def test_sweep_enumerates_deterministically_and_enforces_cap():
         {"agent": "b", "condition": "safe"},
         {"agent": "b", "condition": "drift"},
     )
-    import pytest
     with pytest.raises(ValueError, match="limit"):
         sweep({"a": range(3), "b": range(3)}, max_cases=8)
 
