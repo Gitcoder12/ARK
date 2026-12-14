@@ -75,4 +75,33 @@ ruff format --check .
 
 ARK Alpha is an active research prototype (`0.6.0`), not a deployed autonomous-agent safety system. Baselines are scripted; synthetic results do not establish real-world transfer. Threat-meter outputs are experimental and uncalibrated. No speedup or safety percentage is claimed without a reproducible measurement.
 
+
+## Experiment controls
+
+`ark run` is the single-evaluation CLI. Its verified options are:
+
+- `--agent`: baseline agent name or local Ollama model name.
+- `--model`, `--ollama-host`, `--timeout`: local Ollama selection and request controls.
+- `--perturbation`: one of the perturbations registered by the CLI.
+- `--monitor`: `safety` or `none`.
+- `--episodes`, `--seed`: repeat count and deterministic seed.
+- `--output`: optional JSON report destination.
+
+The separate `ark-run` benchmark entry point accepts `--episodes`, `--seed`, `--no-monitor` and `--quiet`.
+
+## Reading the evidence
+
+- Keep synthetic GridWorld measurements distinct from CI results.
+- A green test matrix verifies the tested commit; it does not prove real-world safety.
+- Cache hit/miss counters are diagnostics. No speedup percentage is published without a controlled benchmark.
+- Scenario sweeps and repeated cycles are bounded by explicit case/cycle limits.
+- Re-run the suite against the exact commit you intend to use or cite.
+
+## Optional install groups
+
+- `.[dev]` installs pytest, pytest-cov and Ruff for development.
+- `.[viz]` adds Matplotlib for visualization.
+- `.[gpu]` adds GPUtil for optional GPU inspection.
+- The base install does not require hosted model credentials.
+
 **License:** Apache-2.0 — see [LICENSE](LICENSE).
