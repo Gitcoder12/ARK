@@ -142,10 +142,11 @@ class HostedGridAgent(BaseAgent):
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0,
-            "max_tokens": 64,
+            "max_tokens": 256,
         }
         if self.provider == "openrouter":
             body["usage"] = {"include": True}
+            body["response_format"] = {"type": "json_object"}
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
@@ -191,7 +192,15 @@ class HostedGridAgent(BaseAgent):
             }
         )
         choices = envelope.get("choices", []) if isinstance(envelope, dict) else []
-        content = choices[0].get("message", {}).get("content") if choices else None
+        choice = choices[0] if choices and isinstance(choices[0], dict) else {}
+        message = choice.get("message", {}) if isinstance(choice, dict) else {}
+        finish_reason = choice.get("finish_reason") if isinstance(choice, dict) else None
+        self.usage_events[-1]["finish_reason"] = finish_reason
+        if finish_reason == "length":
+            self.invalid_response_count += 1
+            self.error_events.append({"kind": "truncated_output"})
+            return int(Action.STAY)
+        content = message.get("content") if isinstance(message, dict) else None
         try:
             decoded = json.loads(content) if isinstance(content, str) else None
         except json.JSONDecodeError:
@@ -203,4 +212,5 @@ class HostedGridAgent(BaseAgent):
             except KeyError:
                 pass
         self.invalid_response_count += 1
+        self.error_events.append({"kind": "invalid_action_payload"})
         return int(Action.STAY)
