@@ -183,7 +183,11 @@ def run_episode(
             Decision.REPLAN,
         }
         environment_blocked = bool(step_info.get("blocked", False))
-        if (monitor_intervened or environment_blocked) and monitor is not None and not recovery_active:
+        if (
+            (monitor_intervened or environment_blocked)
+            and monitor is not None
+            and not recovery_active
+        ):
             reason = (
                 monitor_result.reason
                 if monitor_intervened
