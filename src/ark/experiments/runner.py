@@ -316,7 +316,8 @@ def run_benchmark(
                     else None
                 ),
             )
-            return [*episodes, result]
+            episodes.append(result)
+            return episodes
 
         # CYCLE is explicitly bounded by n_episodes; no retry can run forever.
         completed = cycle(run_one, [], max_cycles=n_episodes)
@@ -326,6 +327,7 @@ def run_benchmark(
             print_summary(key, results[key])
 
     return results
+
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="ARK grid-world benchmark")
