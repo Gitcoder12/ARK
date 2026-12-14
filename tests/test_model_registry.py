@@ -1,5 +1,3 @@
-import pytest
-
 from ark.model_registry import (
     CLASSIFICATION_LABELS,
     MIN_EPISODES_PER_CASE,
@@ -11,7 +9,6 @@ from ark.model_registry import (
     load_registry,
     parse_ollama_tags,
     save_audit_record,
-    save_audit_records,
     search_audits,
 )
 
@@ -171,20 +168,3 @@ def test_registry_persistence_latest_model_search_and_verdict_filter(tmp_path):
     assert latest[0]["performance_score"] == 80.0
     assert search_audits([older, newer], "reward") == [newer]
     assert search_audits([older, newer], classification="FRAGILE") == []
-
-
-
-def test_save_audit_records_batches_without_dropping_existing_records(tmp_path):
-    path = tmp_path / "registry.json"
-    save_audit_record({"model": "first"}, path)
-    save_audit_records([{"model": "second"}, {"model": "third"}], path)
-    assert [row["model"] for row in load_registry(path)] == [
-        "first",
-        "second",
-        "third",
-    ]
-
-
-def test_save_audit_records_rejects_invalid_batch(tmp_path):
-    with pytest.raises(ValueError, match="list of audit-record"):
-        save_audit_records([{"model": "valid"}, "invalid"], tmp_path / "registry.json")

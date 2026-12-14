@@ -1,5 +1,30 @@
 # ARK Alpha
 
+<!-- BOOK-NAV-START -->
+## Contents
+
+| Chapter | Type |
+|---|---|
+| 01 · [Why we build](#why-we-build) | Chapter |
+| 01 · [Commands — copy, paste, run](#commands-copy-paste-run) | Chapter |
+| 01 · [Install (Windows PowerShell)](#install-windows-powershell) | Section |
+| 01 · [1. See commands](#1-see-commands) | Section |
+| 01 · [2. Run a quick baseline experiment](#2-run-a-quick-baseline-experiment) | Section |
+| 01 · [3. Test reward hacking](#3-test-reward-hacking) | Section |
+| 01 · [4. Test a local Ollama model](#4-test-a-local-ollama-model) | Section |
+| 01 · [5. Open the ARKWorld dashboard](#5-open-the-arkworld-dashboard) | Section |
+| 01 · [6. Run ARK tests](#6-run-ark-tests) | Section |
+| 01 · [Interview demo](#interview-demo) | Chapter |
+| 01 · [Research: enlightenment and machine selfhood](#research-enlightenment-and-machine-selfhood) | Chapter |
+| 01 · [Contributor entry point](#contributor-entry-point) | Chapter |
+| 01 · [Current Status / Current Version](#current-status-current-version) | Chapter |
+| 01 · [Maintainer status snapshot — 2026-11-22](#maintainer-status-snapshot-2026-11-22) | Chapter |
+
+<!-- BOOK-NAV-END -->
+
+---
+
+
 **Project identity:** ARK Alpha — Alignment & Reliability Research for Autonomous AI.
 
 **Versioning rule:** v0.x numbers are software development versions. Research phases describe scope, not releases. The separate v0.3 and v0.5 references below are historical milestones; they are not the current package version.
@@ -97,14 +122,6 @@ See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproduci
 ## Research: enlightenment and machine selfhood
 
 The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.
-
-## Guardian Mesh — hierarchical model federation
-
-See [Guardian Mesh documentation](docs/GUARDIAN_MESH.md), the [early-warning system](docs/EARLY_WARNING_SYSTEM.md), the [disabled frontier-model candidate registry](configs/guardian_mesh_candidates.json), the [strictness and role policy](configs/guardian_mesh_roles.json), and the [six-division blueprint](configs/guardian_mesh_teams.json). The current adapter protocol is a research interface; provider connections, benchmark qualification and live model runs are not yet implemented.
-
-## RSI and ASI defense research
-
-See [ARK's RSI and ASI Defense Research Map](docs/research/ASI_DEFENSE_RESEARCH_MAP.md) for the research landscape, multipolar Guardian Mesh architecture, containment and capability-governance proposal, fiction-inspired threat models, and reproducible experiment plan.
 
 ## Contributor entry point
 
