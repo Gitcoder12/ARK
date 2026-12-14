@@ -11,7 +11,8 @@ from copy import deepcopy
 from dataclasses import dataclass
 from itertools import product
 from math import isfinite, prod
-from typing import Callable, Generic, TypeVar
+from collections.abc import Callable
+from typing import Generic, TypeVar
 
 T = TypeVar("T")
 S = TypeVar("S")
