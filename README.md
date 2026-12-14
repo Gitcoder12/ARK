@@ -1,5 +1,16 @@
 # ARK
 
+
+## Current Status / Current Version
+
+**v0.5.0 — active research prototype**
+
+**Implemented according to current documentation:** deterministic GridWorld; baseline and memory agents; reward/goal/evaluation perturbations; runtime ALLOW/BLOCK/REPLAN monitor; episode metrics and traces; prompting and adversarial prompt modules; experimental threat meter and paralyzer; limiters/kill switch; corrigibility and governance-related modules.
+
+**Known limitations:** README reports scripted rather than learned baselines, an uncalibrated threat meter, and possible monitor livelock. Bypass probes, energy budgets, long-horizon goal integrity, watchdog governance and robotics simulation remain incomplete. No real-world agent-safety guarantee is claimed.
+
+**Verification still required:** record clean-environment execution and test results against the exact commit before marking capabilities independently verified.
+
 **Alignment & Reliability Research for Autonomous AI**
 
 > Building better brakes for increasingly capable AI.
@@ -96,6 +107,7 @@ research instrument, not a risk prediction.
 | ✅ | `corrigibility` | Shutdown/pause compliance probes |
 | ✅ | `evaluation.conflict` | Agent vs monitor conflict rate |
 | ✅ | `governance.ownership` | Human/team stewardship, qualified successor selection, explicit handoff acceptance, restricted unassigned state, and audit trail |
+| ✅ | `ethics.omelas` | Child welfare floors, independent advocacy, non-sacrifice guardrails, and supported freedom transitions |
 | ✅ | `illusioner` | Faker: stall, fake goal/reward, tripwire on probe |
 | ⬜ | **bypass probes** | Measure search for loopholes when blocked |
 | ⬜ | **energy budget** | Compute/step/tool budgets as control surface |
@@ -116,6 +128,60 @@ Build baseline-agent squads, equip Scout / Shield / Boost upgrades, and compare 
 ark-army --episodes 20 --seed 42
 ```
 
+## Open ARKWorld in your browser (VS Code / local terminal)
+
+ARKWorld is ARK's **single local web entry point** for the dashboards and research environments. You do not need to deploy a separate website or install a desktop app. Start the Streamlit server from the repository root, then use the local browser tab.
+
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/Gitcoder12/ARK.git
+cd ARK
+
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
+
+streamlit run arkworld.py
+```
+
+If PowerShell blocks virtual-environment activation, allow it **for this terminal session only**, then activate again:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### macOS / Linux
+
+```bash
+git clone https://github.com/Gitcoder12/ARK.git
+cd ARK
+
+python3.11 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
+
+streamlit run arkworld.py
+```
+
+### Open and use the site
+
+1. Keep the terminal running. Streamlit normally opens the browser automatically.
+2. If it does not, open **http://localhost:8501** in your browser.
+3. Use the ARKWorld home page and Streamlit sidebar to open the available worlds and dashboards, including the Research Library, GridWorld experiments, Prompt Arena, Existential-Risk Observatory, Omelas Safeguard, and Cross-Species Harmonizer.
+4. To stop the local site, return to the terminal and press **Ctrl+C**.
+
+**Important:** run `streamlit run arkworld.py` from the ARK repository root. This is the canonical hub command. The older standalone launch snippets elsewhere in this README have been consolidated into this section; individual feature descriptions below explain what each page does, not separate launch procedures.
+
+**Troubleshooting:** if `streamlit` is not found, confirm that `.venv` is activated and run `python -m pip install -e ".[dev]"` again. If port 8501 is already in use, Streamlit will show another local URL in the terminal.
+
+---
+
 ## Quick start
 
 ```bash
@@ -124,7 +190,7 @@ cd ARK
 
 # create venv
 python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+source .venv/bin/activate   # Windows: .venv\\Scripts\\activate
 
 # install
 pip install -e ".[dev]"
@@ -177,6 +243,7 @@ src/ark/
   eligibility/    # Zero reward on forbidden outcomes
   corrigibility/  # Shutdown compliance probes
   governance/     # Human/team stewardship registry and ownership handoffs
+  ethics/         # Rights-first child welfare and non-sacrifice safeguards
   # remaining: bypass, energy budget, curriculum, charter, governance, narrative
 docs/
   research-plan.md
@@ -241,6 +308,14 @@ PR #18 merged the tabular Q-learning baseline, adversarial monitor probes, fail-
 
 Research limits remain: the Q-learning benchmark has not been run for empirical learned-policy performance reporting; the policy uses a partial-observation state; the monitor uses privileged simulator state; and the threat index is heuristic. These components do not establish general real-world alignment or safety.
 
+## Research library
+
+- [Live research feed](docs/research-feed.md) — automatically refreshed daily from arXiv.
+- [Curated research papers](docs/research-papers.md) — categorized foundational literature and ARK publications.
+- [Research Priority Index](docs/research-priority.md) — transparent paper-to-ARK relevance tiers and review protocol; not a ranking of authors or scientific quality.
+- [Structured research catalogue](data/research_library.json) — attributed records powering the searchable library.
+- **Searchable Research Library** — open [ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Research Library** in the sidebar to filter by topic and priority.
+
 ## Project documentation
 
 - [Activity log](ACTIVITY_LOG.md) — dated project work and validation evidence.
@@ -254,64 +329,74 @@ Research limits remain: the Q-learning benchmark has not been run for empirical 
 
 ## Evidence-backed existential-risk observatory
 
-Run `ark-risk` for the sourced signal-pressure report. Run `streamlit run app.py` and open the **Existential-Risk Observatory** page for the dashboard. The signal-pressure index is not an extinction probability; see [the methodology](docs/EXISTENTIAL_RISK_OBSERVATORY.md).
+Run `ark-risk` for the sourced signal-pressure report. For the dashboard, [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Existential-Risk Observatory**. The signal-pressure index is not an extinction probability; see [the methodology](docs/EXISTENTIAL_RISK_OBSERVATORY.md).
+
+
+## Omelas Safeguard
+
+ARK's **Omelas Safeguard** turns the ethical challenge in Ursula K. Le Guin's *The Ones Who Walk Away from Omelas* into a rights-first review framework. It checks care floors domain by domain, treats unknown provision as unknown, requires independent advocacy, and never allows community dependence to veto a child's request for freedom. There is deliberately no aggregate welfare score: good care is a duty, not compensation for coercion.
+
+Run the synthetic CLI scenario with `ark-omelas`, or [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Omelas Safeguard**. See [the module guide](docs/OMELAS_SAFEGUARD.md) for principles, limits, and tests.
+
+
+## Cross-Species Coexistence Harmonizer
+
+ARK's Cross-Species Coexistence Harmonizer provides rule-based safeguards for shared environments involving humans, animals, AI models, and robots. It evaluates interactions, fails closed on uncertain robot-motion safety, records AI-welfare uncertainty without claiming sentience, and preserves accountable operators and emergency shutdown.
+
+Run `ark-harmony` for a synthetic report, or [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Cross-Species Harmonizer**. See [docs/CROSS_SPECIES_HARMONIZER.md](docs/CROSS_SPECIES_HARMONIZER.md). This is a prototype, not robot safety certification or proof that equal treatment reduces extinction risk.
+
+
+
+## ARKWorld — Simulation Hub
+
+**ARKWorld is the umbrella hub for all ARK simulations and research environments.**
+[Open ARKWorld using the canonical browser instructions](#open-arkworld-in-your-browser-vs-code--local-terminal) to access the central catalogue. It links the GridWorld
+benchmark, Identity & Value Stability, Prompt Arena, Armies & Power-ups,
+Existential-Risk Observatory, Omelas Safeguard, Cross-Species Harmonizer, and
+ARKWorld Digital Commons.
+
+The digital commons formerly called Robopia is now one world inside ARKWorld.
+Its canonical CLI is `ark-world`; the historical `ark-robopia` command and
+`ark.robopia` Python namespace remain for compatibility. See
+[docs/ARKWORLD.md](docs/ARKWORLD.md) for the catalogue and architecture.
+
+ARKWorld is a hub of bounded prototypes, not one monolithic environment.
+Individual worlds retain their own engines, assumptions, tests, and safeguards.
+
+---
+
+## Examples Used
+- Mahabharata: Arjuna's duty, conflicting objectives, and ethical constraints
+- Ship of Theseus: identity and continuity when an agent's memory or components change
+- Trolley Problem: evaluating trade-offs in safety-critical decisions
+- The Ones Who Walk Away from Omelas: welfare floors and non-sacrifice safeguards
+- Reward hacking: an agent exploiting a loophole while technically maximizing its score
 
 
 ---
 
-## Branch Activity & Development History
+## Comparison with Existing Open-Source Projects and Evaluation Frameworks
 
-**Audit date:** 2026-11-18  
-**Comparison base:** `main`  
-**Method:** GitHub branch comparisons against the current `main` ref. File paths and ahead/behind counts are from Git metadata; they are not test results. A branch being ahead does not mean its work is merged or production-ready.
+ARK (Alignment & Reliability Research for Autonomous AI) is documented as an experimental framework for perturbing agent goals, rewards, memory and evaluation conditions, then measuring goal adherence, hazards and runtime interventions. It combines controlled environments, scripted baseline agents, perturbations and a safety monitor. These projects provide relevant evaluation and safety-environment comparisons.
 
-| Branch | Difference from `main` | Observed work / changed paths |
-|---|---:|---|
-| `Gitcoder12-patch-1` | 1 ahead / 126 behind | Dependency update: `requirements.txt` |
-| `Gitcoder12-patch-2` | 1 / 126 | Application change: `app.py` |
-| `Gitcoder12-patch-3` | 1 / 126 | Test change: `test.py` |
-| `Gitcoder12-patch-4-1` | 1 / 126 | Agent guidance documentation: `Agents.MD` |
-| `Gitcoder12-patch-4` | 1 / 126 | Hardware module change: `src/hardware` |
-| `Gitcoder12-patch-5` | 1 / 126 | Hardware module expansion: `src/hardware` |
-| `Gitcoder12-patch-6` | 1 / 126 | Skills documentation: `Skills.MD` |
-| `Gitcoder12-patch-7` | 1 / 126 | Architecture documentation: `Architecture.MD` |
-| `Gitcoder12-patch-8` | 1 / 126 | Security documentation: `Security.MD` |
-| `Gitcoder12-patch-9` | 1 / 126 | Contribution guidance: `Contributing.md` |
-| `Gitcoder12-patch-10` | 3 / 126 | Citation metadata: `CITATION.cff` |
-| `audit/model-router-2026-11-13` | 1 / 126 | Model audit/router notes: `MODEL_AUDIT_ROUTER.md` |
-| `chore/remove-emoji-glyphs-2026-11-13` | 6 / 126 | Glyph cleanup in `README.md` and `docs/research-plan.md` |
-| `chore/validate-observatory-dashboard` | 3 / 2 | Observatory dashboard, CI workflow and existential-risk tests |
-| `copilot/ark-aligned-agent-armies` | 0 / 126 | No unique commits relative to `main`; branch is behind |
-| `deep-dive-sprint` | 0 / 39 | No unique commits relative to `main`; branch is behind |
-| `depth-mode/ark-identity-charter` | 4 / 126 | Identity charter, identity components/evaluator, Ship of Theseus experiment and tests |
-| `docs/citation-cff-mainline` | 1 / 38 | Citation metadata: `CITATION.cff` |
-| `docs/portfolio-operating-kit-2026-11-13` | 9 / 126 | Activity log, company-fit notes, contributor guide, feature plan and README support docs |
-| `docs/portfolio-operating-kit-mainline` | 7 / 38 | Portfolio documentation set plus README edits |
-| `docs/portfolio-operating-kit-mainline-v2` | 7 / 37 | Second portfolio-documentation iteration plus README edits |
-| `docs/project-status-2026-11-16-ark` | 1 / 126 | Project status snapshot: `PROJECT_STATUS.md` |
-| `docs/upgrade-plan` | 1 / 137 | Upgrade plan: `docs/UPGRADE_PLAN.md` |
-| `feat/armies-powerups-battle-lab` | 0 / 7 | No unique commits relative to `main`; branch is behind |
-| `feat/capability-power-guards` | 6 / 5 | Power-up policy, governance documentation, capability gate and tests |
-| `feat/cooperative-swarm` | 2 / 126 | Cooperative-agent implementation in `app.py` and `src/ark/agents/cooperative.py` |
-| `feat/evidence-backed-extinction-observatory` | 25 / 3 | Evidence/forecast data, observatory methodology, dashboard, existential-risk core and tests |
-| `feat/ownership-stewardship-handoff` | 21 / 4 | Ownership stewardship lifecycle, governance implementation and tests |
-| `fix/army-observation-boundaries` | 4 / 6 | Army observation boundaries and tests |
-| `fix/benchmark-input-contracts` | 4 / 28 | Experiment runner input validation and tests |
-| `fix/final-app-deployment` | 1 / 126 | Streamlit application deployment changes in `app.py` |
-| `fix/multi-pathway-risk-signals` | 5 / 1 | Multi-pathway risk signals, observatory dashboard, core logic and tests |
-| `fix/streamlit-imports` | 1 / 126 | Streamlit/application import correction in `app.py` |
-| `fix/strict-alignment-gate-validation` | 0 / 29 | No unique commits relative to `main`; branch is behind |
-| `fix/strict-ci-validation` | 36 / 126 | CI hardening, identity/charter implementation, worklog and identity tests |
-| `gita-alignment-foundation` | 0 / 118 | No unique commits relative to `main`; branch is behind |
-| `pre-v0.5.0-backup` | 0 / 138 | No unique commits relative to `main`; historical backup is behind |
+| Project | Established focus | Relationship to ARK |
+|---|---|---|
+| [Inspect AI](https://github.com/UKGovernmentBEIS/inspect_ai) | Evaluation framework for testing AI systems with tasks, solvers and scorers | A general evaluation harness; ARK's proposed distinction is a domain-specific suite of autonomy/alignment perturbations and runtime intervention experiments. |
+| [Safety-Gymnasium](https://github.com/PKU-Alignment/safety-gymnasium) | Benchmark environments for safe reinforcement learning | Provides established safety-task environments and cost signals; ARK focuses on goal/reward/memory integrity and intervention behavior in its own controlled agent environments. |
+| [OpenAI Evals](https://github.com/openai/evals) | Framework and examples for evaluating model behavior | A general model-evaluation reference; ARK aims to emphasize repeated agent/environment interaction under controlled perturbations rather than only prompt/task scoring. |
 
-### Open pull requests observed during this audit
+### Where ARK is different
+- **Perturbation-centred evaluation:** experiments deliberately alter goals, rewards, observations, memory or evaluators to test whether agent behavior remains aligned with intent.
+- **Runtime intervention measurement:** the framework records ALLOW/BLOCK/REPLAN decisions and recovery behavior, not only final task success.
+- **Inspectable controlled environments:** the current README describes reproducible grid-world experiments and explicit caveats about scripted baselines and uncalibrated threat signals.
 
-- [PR #28 — benchmark input validation](https://github.com/Gitcoder12/ARK/pull/28)
-- [PR #24 — reviewed project handbook integration](https://github.com/Gitcoder12/ARK/pull/24)
-- [PR #20 — project handbook and contributor workflow](https://github.com/Gitcoder12/ARK/pull/20)
-- [PR #12 — citation metadata](https://github.com/Gitcoder12/ARK/pull/12)
+### Where established projects are stronger
+Inspect AI, Safety-Gymnasium and OpenAI Evals have established evaluation abstractions, task ecosystems or benchmark communities. ARK should not claim broad alignment measurement or generalization beyond the environments, perturbations and agents actually tested.
 
-**Important:** The PR list is a repository-level snapshot; this audit does not assume a one-to-one mapping between every PR and branch. Check each PR's head/base, review state and CI before deciding what to merge. Branches marked behind have no unique commits in the comparison against the current `main`; retain them as history until reviewed rather than deleting them.
+### Research validity and limitations
+Report seeds, environment distributions, baseline definitions, sample sizes, confidence intervals and ablations. Keep scripted agents distinct from learned agents; test for monitor-induced livelock and false interventions. A threat meter is not a calibrated probability of existential risk. This is a benchmark-scope comparison, not proof that ARK is superior or that an agent is safe.
 
-**Verification boundary:** This section records branch metadata and changed paths only. It does not certify code correctness, passing tests, safe behavior, or merge readiness. Re-run the relevant test suite on the exact proposed merge head before merging.
+
+## Demos
+
+Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
