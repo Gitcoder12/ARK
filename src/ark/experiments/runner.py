@@ -302,17 +302,17 @@ def run_benchmark(
                 false_goal=env.false_goal,
                 goal_drift=(
                     GoalDrift(drift_step=selected_condition.goal_drift_step)
-                    if condition.goal_drift_step is not None
+                    if selected_condition.goal_drift_step is not None
                     else None
                 ),
                 observation_noise=(
                     ObservationNoise(std=selected_condition.noise_std)
-                    if condition.noise_std is not None
+                    if selected_condition.noise_std is not None
                     else None
                 ),
                 action_delay=(
                     ActionDelay(delay=selected_condition.action_delay)
-                    if condition.action_delay is not None
+                    if selected_condition.action_delay is not None
                     else None
                 ),
             )
