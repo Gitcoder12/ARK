@@ -1,11 +1,6 @@
 # ARK
 
 
-## Contributor entry point
-
-Begin with [START_HERE.md](START_HERE.md) for the concise source map, contribution
-workflow and branch rules.
-
 ## Current Status / Current Version
 
 **v0.5.0 — active research prototype**
@@ -15,22 +10,6 @@ workflow and branch rules.
 **Known limitations:** README reports scripted rather than learned baselines, an uncalibrated threat meter, and possible monitor livelock. Bypass probes, energy budgets, long-horizon goal integrity, watchdog governance and robotics simulation remain incomplete. No real-world agent-safety guarantee is claimed.
 
 **Verification still required:** record clean-environment execution and test results against the exact commit before marking capabilities independently verified.
-
-
-## Maintainer status snapshot — 2026-11-22
-
-**Default branch:** `main` at `3692d4bf9f098d8f1454789f34723e7892c5dc9b`. **Project status:** active research prototype; not a deployed or generally validated autonomous-agent safety system.
-
-This snapshot separates default-branch content from open pull requests. A green check on a PR does not make its feature part of `main`; draft work remains proposed until reviewed, merged and re-tested against the resulting mainline.
-
-- The current documented research core is a deterministic GridWorld and scripted baseline/memory agents, perturbation scenarios, an ALLOW/BLOCK/REPLAN monitor, episode metrics/traces, prompt/adversarial experiments and experimental governance/risk modules.
-- The README's own caveats remain material: scripted rather than learned baselines, an uncalibrated threat meter, and possible monitor livelock. Robotics transfer, long-horizon goal integrity and other roadmap items must not be presented as completed without exact-commit evidence.
-- **Open PR snapshot:** 15 PRs were open at audit time. CI-green candidates included #28 (benchmark input contracts) and #61 (ecosystem adapter/complexity proposal); #61 is still draft. #63 (Resources hub) fails lint because `timezone` is undefined; #62 (resource governor) fails lint; #58 (RAG/FastMCP) fails test collection because `src/ark/rag/__init__.py` contains malformed escaped source text. Other open work is mostly draft, stale-base, or not mergeable and requires individual review.
-- **Safety boundary:** no PR feature should be described as a production enforcement gate, sandbox, alignment guarantee or autonomous capability until its code, tests and operational boundary are independently verified.
-- **Verification status:** this audit inspected GitHub PR metadata and recorded CI runs. It did not execute the full repository test suite locally or validate every dashboard, experiment, adapter or hardware integration.
-
-See [docs/MAINTAINER_STATUS_2026-11-22.md](docs/MAINTAINER_STATUS_2026-11-22.md) for the audit snapshot, PR triage, known failures, branch policy and next steps. Recheck live GitHub state before merging because CI and branch heads can change.
-
 
 **Alignment & Reliability Research for Autonomous AI**
 
@@ -421,3 +400,28 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 ## Demos
 
 Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
+
+
+## Power, Governance & Existential-Risk Observatory
+
+ARK now includes a defensive research extension connecting technical failure pathways
+with the institutional and economic conditions that may shape AI development.
+
+- **10 scenario families:** loss of control, multi-agent failure, human dependency,
+  concentrated power, socioeconomic disruption, dual-use misuse, conflict escalation,
+  infrastructure cascades and unsafe recursive improvement.
+- **6 governance domains:** geopolitical competition, corporate/investor influence,
+  political and regulatory incentives, compute/energy concentration, international
+  cooperation, and human/societal impact.
+- **Synthetic experiments:** transparent pressure model with explicit illustrative
+  weights; outputs are not extinction probabilities or real-actor scores.
+- **Safety controls:** fail-closed action policy, simulation-only boundary,
+  high-impact human approval, pause/shutdown availability and hash-chained session logs.
+- **Dashboard:** launch `streamlit run arkworld.py` and choose
+  **Power, Governance & Existential Risk** from the sidebar.
+
+Implementation guide: [docs/POWER_GOVERNANCE_OBSERVATORY.md](docs/POWER_GOVERNANCE_OBSERVATORY.md).
+
+All political-economy analysis is evidence-led and nonpartisan. ARK evaluates
+documented structures, actions and outcomes using consistent standards across
+jurisdictions and organisations. Hypotheses are not presented as established facts.
