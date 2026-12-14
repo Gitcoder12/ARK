@@ -29,6 +29,16 @@ st.page_link(
 )
 
 st.divider()
+st.header("Frontier intelligence tracking")
+st.page_link(
+    "pages/9_AGI_Race_Observatory.py",
+    label="AGI Race Observatory",
+    icon="🔭",
+    help="Track evidence and human-validated milestones for AGI, ASI and RSI.",
+)
+st.caption("Exact model versions · Evidence provenance · AGI / ASI / RSI milestone timeline")
+
+st.divider()
 st.header("Model & agent workspaces")
 
 models_col, agents_col = st.columns(2)

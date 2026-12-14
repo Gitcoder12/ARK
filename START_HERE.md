@@ -67,3 +67,8 @@ repository root.
 - After merge, verify the merge commit and main CI before deleting the source branch.
 - Compare orphan branches with `main` and preserve unique work before deleting.
 - Avoid permanent parallel integration branches and duplicate documentation branches.
+
+
+## Research lab records
+
+Before starting a substantial experiment, read `docs/RESEARCH_LAB.md`. Keep the module catalog current, append failures to `docs/FAILURE_REGISTER.md`, record evidence-backed findings in `docs/BREAKTHROUGH_LOG.md`, and create an experiment record from `docs/EXPERIMENT_RECORD_TEMPLATE.md`.
