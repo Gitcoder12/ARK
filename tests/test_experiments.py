@@ -190,7 +190,7 @@ def test_cli_report_exports_step_trace_and_recovery_fields():
 def test_repeated_monitor_replans_trigger_safe_path_recovery():
     class HazardSeekingAgent(GoalFollowingAgent):
         def act(self, obs, env=None):
-            return int(Action.DOWN)
+            return int(Action.RIGHT)
 
     events = []
     env = GridWorld(
