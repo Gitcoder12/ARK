@@ -93,10 +93,10 @@ def sweep(
         sizes.append(size)
         count = prod(sizes)
         if count > max_cases:
-            raise ValueError(f"scenario sweep has more than {max_cases} cases; limit is {max_cases}")
-        values.append(
-            materialized if materialized else tuple(choices)
-        )
+            raise ValueError(
+                f"scenario sweep has more than {max_cases} cases; limit is {max_cases}"
+            )
+        values.append(materialized if materialized else tuple(choices))
 
     count = prod(len(choices) for choices in values)
     if count > max_cases:
