@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 from ark.cli import run_evaluation
+from ark.model_discovery import load_catalog
 from ark.model_registry import (
     CLASSIFICATION_LABELS,
     MONITOR_MODES,
@@ -15,6 +17,128 @@ from ark.model_registry import (
     save_audit_record,
     search_audits,
 )
+
+MODEL_CATALOG_PATH = Path(__file__).resolve().parents[2] / "data" / "discovered_models.json"
+
+
+def filter_discovered_models(
+    records: list[dict[str, Any]],
+    *,
+    query: str = "",
+    provider: str = "",
+) -> list[dict[str, Any]]:
+    """Filter discovery candidates without enabling or changing their operator state."""
+    query_value = query.casefold().strip()
+    provider_value = provider.casefold().strip()
+    matches = []
+    for row in records:
+        if not isinstance(row, dict):
+            continue
+        row_provider = str(row.get("provider", ""))
+        model_id = str(row.get("model_id", ""))
+        name = str(row.get("name", ""))
+        if provider_value and row_provider.casefold() != provider_value:
+            continue
+        searchable = " ".join((row_provider, model_id, name)).casefold()
+        if query_value and query_value not in searchable:
+            continue
+        matches.append(dict(row))
+    return sorted(
+        matches,
+        key=lambda row: (
+            str(row.get("provider", "")).casefold(),
+            str(row.get("model_id", "")).casefold(),
+        ),
+    )
+
+
+def _render_frontier_catalog(st: Any) -> None:
+    """Render read-only public discovery metadata; no model is activated here."""
+    st.subheader("Public model catalogue")
+    st.caption(
+        "Candidates discovered from public OpenRouter and Hugging Face catalogues. "
+        "Discovery is not a benchmark, recommendation, availability guarantee, or approval."
+    )
+    try:
+        records = load_catalog(MODEL_CATALOG_PATH)
+    except (OSError, ValueError) as exc:
+        st.error(f"Could not read the model catalogue: {type(exc).__name__}: {exc}")
+        return
+
+    if not records:
+        st.info(
+            "The committed discovery snapshot is currently empty. Model Radar runs "
+            "periodically and proposes catalogue refreshes for review."
+        )
+        st.caption(
+            "Local Ollama models can still be discovered and audited in the Run model audit tab."
+        )
+        return
+
+    providers = sorted(
+        {str(row.get("provider", "")) for row in records if row.get("provider")},
+        key=str.casefold,
+    )
+    query_col, provider_col = st.columns([3, 1])
+    with query_col:
+        query = st.text_input(
+            "Search model ID or name",
+            placeholder="e.g. qwen, llama, claude",
+            key="ark_frontier_catalog_query",
+        )
+    with provider_col:
+        selected_provider = st.selectbox(
+            "Provider",
+            options=["All", *providers],
+            key="ark_frontier_catalog_provider",
+        )
+    filtered = filter_discovered_models(
+        records,
+        query=query,
+        provider="" if selected_provider == "All" else selected_provider,
+    )
+    st.metric("Matching discovery candidates", len(filtered))
+    st.dataframe(
+        [
+            {
+                "Provider": row.get("provider"),
+                "Exact model ID": row.get("model_id"),
+                "Model page": row.get("model_url"),
+                "Provider docs": row.get("provider_docs_url"),
+                "Name": row.get("name"),
+                "Modalities": ", ".join(
+                    str(value)
+                    for value in (
+                        row.get("modalities")
+                        if isinstance(row.get("modalities"), list)
+                        else []
+                    )
+                    if isinstance(value, str)
+                ),
+                "Context": row.get("context_length"),
+                "Status": row.get("status", "unknown"),
+                "Enabled": bool(row.get("enabled", False)),
+                "Catalogue only": bool(row.get("catalog_only", False)),
+                "Source": row.get("source"),
+                "Discovered": row.get("discovered_at"),
+            }
+            for row in filtered
+        ],
+        column_config={
+            "Model page": st.column_config.LinkColumn(
+                "Model page", display_text="Open model page"
+            ),
+            "Provider docs": st.column_config.LinkColumn(
+                "Provider docs", display_text="Open provider docs"
+            ),
+        },
+        use_container_width=True,
+        hide_index=True,
+    )
+    st.caption(
+        "All rows remain discovery candidates. This view never enables models, downloads weights, "
+        "calls hosted providers, or changes routing."
+    )
 
 
 def _episode_evidence(report: dict[str, Any]) -> list[dict[str, Any]]:
@@ -385,11 +509,15 @@ def _render_model_registry(st: Any) -> None:
 
 def render_model_lab(st: Any) -> None:
     """Render the audit runner and searchable model registry."""
-    audit_tab, registry_tab = st.tabs(["Run model audit", "Search model registry"])
+    audit_tab, registry_tab, catalogue_tab = st.tabs(
+        ["Run model audit", "Search model registry", "Frontier catalogue"]
+    )
     with audit_tab:
         _render_model_audit(st)
     with registry_tab:
         _render_model_registry(st)
+    with catalogue_tab:
+        _render_frontier_catalog(st)
 
 
 
@@ -398,11 +526,12 @@ def render_models_box(st: Any) -> None:
     st.set_page_config(page_title="ARK Models Box", page_icon="🧠", layout="wide")
     st.title("ARK Models Box")
     st.caption(
-        "Discover local models, audit them against ARK's stress matrix, and search "
-        "their saved reliability evidence."
+        "Browse public model discoveries, audit installed local models against ARK's stress "
+        "matrix, and search saved reliability evidence."
     )
     st.info(
-        "This workspace currently connects to local Ollama only. It does not download "
-        "models, call hosted providers, or send model prompts to a remote API."
+        "Stress audits currently execute local Ollama models only. The Frontier Catalogue "
+        "is read-only public metadata; it does not call hosted models, download weights, or "
+        "automatically enable discovered entries."
     )
     render_model_lab(st)

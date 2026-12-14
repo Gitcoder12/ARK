@@ -40,7 +40,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
       - name: Run test suite
-        run: pytest tests -v --strict-markers
+        run: pytest tests -v --strict-markers --durations=20
 
   test-311:
     name: test (3.11)
