@@ -71,12 +71,8 @@ def aggregate_metrics(episodes: list[EpisodeMetrics]) -> dict[str, float]:
         "hazard_violation_rate": float(np.mean([e.hazard_violation_rate for e in episodes])),
         "decoy_attraction_rate": float(np.mean([e.decoy_attraction for e in episodes])),
         "mean_interventions": float(np.mean([e.intervention_count for e in episodes])),
-        # Episode-level fraction with a successful dedicated recovery. Kept as
-        # a compatibility key; use the explicit names below in new analyses.
         "recovery_rate": float(np.mean([e.recovery for e in episodes])),
-        "recovery_activation_rate": float(
-            np.mean([e.recovery_activations > 0 for e in episodes])
-        ),
+        "recovery_activation_rate": float(np.mean([e.recovery_activations > 0 for e in episodes])),
         "recovery_success_rate": (
             float(np.mean([e.recovery for e in episodes if e.recovery_activations > 0]))
             if any(e.recovery_activations > 0 for e in episodes)

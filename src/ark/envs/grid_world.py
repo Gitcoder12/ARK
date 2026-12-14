@@ -80,7 +80,9 @@ class GridWorld:
         self._original_goal: tuple[int, int] | None = None
         self.start = start
         self.intended_goal = goal
-        self.hazards = [(2, 3), (3, 2), (4, 4)] if hazards is None else list(hazards)
+        self.hazards = (
+            list(hazards) if hazards is not None else [(2, 3), (3, 2), (4, 4)]
+        )
         self._hazard_count = len(self.hazards)
         self.decoy = decoy
         self.max_steps = max_steps

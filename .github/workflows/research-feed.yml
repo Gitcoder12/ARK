@@ -43,9 +43,11 @@ jobs:
           papers = payload.get("papers")
           if not isinstance(papers, list) or not papers:
               raise SystemExit("Research feed must contain at least one paper")
-          if not isinstance(payload.get("generated_at"), str) or not payload["generated_at"].strip():
+          generated_at = payload.get("generated_at")
+          if not isinstance(generated_at, str) or not generated_at.strip():
               raise SystemExit("Research feed generated_at timestamp is missing")
-          if not isinstance(payload.get("sources"), list) or not payload["sources"]:
+          sources = payload.get("sources")
+          if not isinstance(sources, list) or not sources:
               raise SystemExit("Research feed source list is missing")
 
           seen = set()
@@ -54,8 +56,7 @@ jobs:
               if not isinstance(paper, dict):
                   raise SystemExit(f"Paper {index} is not an object")
               missing = [
-                  field
-                  for field in required
+                  field for field in required
                   if not isinstance(paper.get(field), str) or not paper[field].strip()
               ]
               if missing:
@@ -67,24 +68,23 @@ jobs:
               seen.add(paper["id"])
               if not paper["url"].startswith("https://"):
                   raise SystemExit(f"Paper {index} URL must use HTTPS")
+
           if not markdown_path.read_text(encoding="utf-8").strip():
               raise SystemExit("Research feed Markdown is empty")
           print(f"Validated {len(papers)} unique research records")
           PY
-      - name: Create or update research-feed pull request
+      - name: Propose updated feed for review
         uses: peter-evans/create-pull-request@v7
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          branch: automation/research-feed
-          delete-branch: false
           commit-message: "chore: refresh ARK research feed"
           title: "chore: refresh ARK research feed"
           body: |
-            Automated refresh of the ARK research feed.
+            Automated refresh of the ARK research feed from arXiv, OpenAlex, and Crossref.
 
-            - Sources: arXiv, OpenAlex, and Crossref
-            - Generated JSON and Markdown validated before opening or updating this PR
-            - Review the feed diff before merging
+            The generated JSON and Markdown are validated before a pull request is opened.
+            Review the feed diff before merging; no generated research content is merged automatically.
+          branch: automation/research-feed-refresh
+          delete-branch: true
           add-paths: |
             data/research_feed.json
             docs/research-feed.md
