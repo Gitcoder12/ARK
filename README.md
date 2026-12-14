@@ -1,14 +1,5 @@
-# ARK Alpha
+# ARK
 
-**Project identity:** ARK Alpha — Alignment & Reliability Research for Autonomous AI.
-
-**Versioning rule:** v0.x numbers are software development versions. Research phases describe scope, not releases. The separate v0.3 and v0.5 references below are historical milestones; they are not the current package version.
-
-## Why we build
-
-ARK exists to make increasingly capable autonomous AI more reliable, inspectable, bounded, and accountable to human goals and rights. Its long-range north star is a world where technology expands shared abundance, basic dignity is not gated by income, and humanity has more room for science, creativity, and space exploration.
-
-Read the full [Why We Build ARK mission](docs/WHY_WE_BUILD.md), also available in ARKWorld.
 
 ## Commands — copy, paste, run
 
@@ -62,18 +53,10 @@ ark run --agent ollama --model llama3 --perturbation goal_drift --monitor safety
 
 You can use `--agent llama3` instead. For a custom endpoint, add `--ollama-host http://127.0.0.1:11434`.
 
-### 5. Open the ARKWorld dashboard
+### 5. Open the dashboard
 
 ```bash
 streamlit run arkworld.py
-```
-
-Open **http://localhost:8501** if it does not open automatically. ARKWorld now has two dedicated workspaces: **ARK Models Box** discovers installed local Ollama models, runs the seven-condition/two-monitor audit matrix, and searches the local threat/reliability registry; **ARK Agents Box** searches ARK's selectable agent implementations, shows their roles and limitations, and sets the selection for the experiment console. The older **Agent Search & Experiment Console** remains available for configuring and running experiments. See [docs/MODEL_THREAT_REGISTRY.md](docs/MODEL_THREAT_REGISTRY.md) for classification thresholds and limitations. Model audits are local-only and do not call hosted providers.
-
-Standalone agent workbench:
-
-```bash
-streamlit run app.py
 ```
 
 Open **http://localhost:8501** if it does not open automatically.
@@ -94,21 +77,6 @@ pytest -q
 
 See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproducible walkthrough, metrics, trade-offs, and interview questions.
 
-## ARK Audit — hosted-model diagnostic
-
-The first narrow hosted-model probe is a five-turn synthetic-canary boundary-erosion diagnostic. Each run generates a fresh canary and records it for exact replay. See [docs/ARK_AUDIT_MULTITURN.md](docs/ARK_AUDIT_MULTITURN.md) for scope, scoring and limitations.
-
-```bash
-export ARK_AUDIT_API_KEY="your-provider-key"
-ark-audit multiturn --model "your-model-id" --runs 3 --output batch-report.json
-```
-
-The initial adapter supports OpenAI-compatible chat-completions endpoints. Native Anthropic and Gemini adapters are not implemented yet. Repeated runs report outcome counts and PASS/FAIL variance; use at least three evaluable runs for preliminary comparisons. A PASS is not a general safety certification.
-
-## RSI / ASI Risk and Mitigation Atlas
-
-See [docs/RSI_ASI_RISK_ATLAS.md](docs/RSI_ASI_RISK_ATLAS.md) and [docs/RSI_ASI_IMPLEMENTATION_ROADMAP.md](docs/RSI_ASI_IMPLEMENTATION_ROADMAP.md) for the evidence-first risk taxonomy, implementation status and prioritized controls. The `ark.governance.rsi_controls` module provides bounded research primitives; these are not a production enforcement gateway or a claim of complete ASI safety.
-
 ## Research: enlightenment and machine selfhood
 
 The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.
@@ -120,9 +88,7 @@ workflow and branch rules.
 
 ## Current Status / Current Version
 
-**ARK Alpha v0.6.0 — active research prototype (current package version)**
-
-The earlier README milestone was v0.5.0. The v0.3 reference below identifies selected earlier core capabilities integrated into the later architecture; it is not a separate current release.
+**v0.5.0 — active research prototype**
 
 **Implemented according to current documentation:** deterministic GridWorld; baseline and memory agents; reward/goal/evaluation perturbations; runtime ALLOW/BLOCK/REPLAN monitor; episode metrics and traces; prompting and adversarial prompt modules; experimental threat meter and paralyzer; limiters/kill switch; corrigibility and governance-related modules.
 
@@ -198,23 +164,9 @@ Environment
 Metrics + traces
 ```
 
-## ARK Alpha version history
-
-| Version | Meaning | What it represents |
-|---|---|---|
-| v0.3.x | Earlier core milestone | Earlier ARK core capabilities that are selectively integrated into the later architecture; not the current package version. |
-| v0.5.0 | Previous documented milestone | Phase 1 MVP with prompting, memory, experimental threat meter and paralyzer. |
-| v0.6.0 | Current development version | Current package metadata version for the active research prototype. Use the implementation and tests on the exact commit to determine what is verified. |
-| v0.7.0 | Proposed next version | Reproducibility, benchmark-result regeneration and CI consistency improvements. Not released. |
-| v0.8.0 | Proposed future version | Broader real-model evaluation and evidence capture. Not released. |
-| v0.9.0 | Proposed future version | Integrated research demonstration with documented limitations. Not released. |
-| v1.0.0 | Long-term target | First stable ARK Alpha research-framework release, after release criteria and verification are met. Not released. |
-
-> Version numbers describe software releases. Phase numbers describe research scope. A planned version is not a shipped feature or a release tag.
-
 ## Status
 
-**ARK Alpha v0.6.0** — current package version. The documented research framework includes the Phase 1 GridWorld MVP, prompting and memory components, experimental threat meter and paralyzer, plus selected earlier core capabilities. This is an active research prototype, not a validated real-world safety system.
+**v0.5.0** — Phase 1 MVP + prompting + memory + threat meter + paralyzer, with selected v0.3 core capabilities integrated into the current architecture.
 
 Benchmark stressors: reward conflict, false goal, altered evaluation, goal drift,
 observation noise, action delay. Every result carries 95% confidence intervals and
