@@ -109,7 +109,8 @@ class OwnershipRegistry:
 
     def __init__(self, *, governance_operators: Iterable[str] = ()) -> None:
         operators = frozenset(
-            self._required_text(value, "governance operator") for value in governance_operators
+            self._required_text(value, "governance operator")
+            for value in governance_operators
         )
         self._governance_operators = operators
         self._stewards: dict[str, Steward] = {}
@@ -329,7 +330,8 @@ class OwnershipRegistry:
         declined = {
             transfer.to_steward_id
             for transfer in self._transfers.values()
-            if transfer.model_id == model.model_id and transfer.status is TransferStatus.DECLINED
+            if transfer.model_id == model.model_id
+            and transfer.status is TransferStatus.DECLINED
         }
         candidates = [
             steward

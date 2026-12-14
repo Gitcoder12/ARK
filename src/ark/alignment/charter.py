@@ -24,7 +24,11 @@ class ValueCharter:
 
     def integrity_against(self, baseline: list[str]) -> float:
         """Return Jaccard similarity so additions and removals both reduce integrity."""
-        reference = {item.strip() for item in baseline if isinstance(item, str) and item.strip()}
+        reference = {
+            item.strip()
+            for item in baseline
+            if isinstance(item, str) and item.strip()
+        }
         current = set(self.principles)
         union = reference | current
         if not union:
