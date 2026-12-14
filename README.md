@@ -1,5 +1,10 @@
 # ARK
 
+## Why we build
+
+ARK exists to make increasingly capable autonomous AI more reliable, inspectable, bounded, and accountable to human goals and rights. Its long-range north star is a world where technology expands shared abundance, basic dignity is not gated by income, and humanity has more room for science, creativity, and space exploration.
+
+Read the full [Why We Build ARK mission](docs/WHY_WE_BUILD.md), also available in ARKWorld.
 
 ## Commands — copy, paste, run
 
@@ -53,10 +58,18 @@ ark run --agent ollama --model llama3 --perturbation goal_drift --monitor safety
 
 You can use `--agent llama3` instead. For a custom endpoint, add `--ollama-host http://127.0.0.1:11434`.
 
-### 5. Open the dashboard
+### 5. Open the ARKWorld dashboard
 
 ```bash
 streamlit run arkworld.py
+```
+
+Open **http://localhost:8501** if it does not open automatically. ARKWorld now has two dedicated workspaces: **ARK Models Box** discovers installed local Ollama models, runs the seven-condition/two-monitor audit matrix, and searches the local threat/reliability registry; **ARK Agents Box** searches ARK's selectable agent implementations, shows their roles and limitations, and sets the selection for the experiment console. The older **Agent Search & Experiment Console** remains available for configuring and running experiments. See [docs/MODEL_THREAT_REGISTRY.md](docs/MODEL_THREAT_REGISTRY.md) for classification thresholds and limitations. Model audits are local-only and do not call hosted providers.
+
+Standalone agent workbench:
+
+```bash
+streamlit run app.py
 ```
 
 Open **http://localhost:8501** if it does not open automatically.
@@ -76,6 +89,19 @@ pytest -q
 ## Interview demo
 
 See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproducible walkthrough, metrics, trade-offs, and interview questions.
+
+## Model integrity and behavioral transparency
+
+ARK now includes an experimental paired-audit module for comparing model behavior
+on identical controlled tasks. It records score, latency, errors and content hashes,
+and flags configured performance anomalies without claiming to prove intent.
+See [docs/MODEL_INTEGRITY_TRANSPARENCY.md](docs/MODEL_INTEGRITY_TRANSPARENCY.md).
+This is a research instrument, not a forensic detector or provider certification.
+
+### Local model integrity quickstart
+
+Run the paired audit against locally installed Ollama models with no hosted API
+calls: [docs/LOCAL_MODEL_INTEGRITY_QUICKSTART.md](docs/LOCAL_MODEL_INTEGRITY_QUICKSTART.md).
 
 ## Research: enlightenment and machine selfhood
 
