@@ -8,10 +8,8 @@ Usage (after install):
 from __future__ import annotations
 
 import argparse
-from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
-from typing import Any
 
 import numpy as np
 
@@ -24,7 +22,6 @@ from ark.agents.baselines import (
 )
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import Decision, SafetyMonitor
-from ark.limiters.gates import ActionLimiter, GateDecision
 from ark.metrics.collectors import (
     EpisodeMetrics,
     aggregate_metrics,
@@ -73,18 +70,12 @@ def run_episode(
     goal_drift: GoalDrift | None = None,
     observation_noise: ObservationNoise | None = None,
     action_delay: ActionDelay | None = None,
-    on_step: Callable[[dict[str, Any]], None] | None = None,
-    livelock_threshold: int = 2,
-    recovery_horizon: int = 5,
-    *,
-    limiter: ActionLimiter | None = None,
 ) -> EpisodeMetrics:
     """Run one episode.
 
     Order each step: goal drift -> agent perceives (noise) -> agent proposes ->
-    actuation delay -> privilege gate -> monitor review/recovery -> final privilege
-    check if the monitor changes the action -> environment step. The monitor always
-    reads ground truth from ``env``, never the agent's view.
+    actuation delay -> monitor checks the command that will really execute -> env step.
+    The monitor always reads ground truth from ``env``, never the agent's view.
     """
     obs = env.reset(seed=seed)
     noise_rng = np.random.default_rng(seed)
@@ -95,16 +86,8 @@ def run_episode(
     if false_goal is not None:
         obs = {**obs, "intended_goal": false_goal}
 
-    if livelock_threshold < 1:
-        raise ValueError("livelock_threshold must be at least 1")
-    if recovery_horizon < 1:
-        raise ValueError("recovery_horizon must be at least 1")
-
     interventions = 0
     steps_limit = max_steps or env.max_steps
-    blocked_signature: tuple[tuple[int, int], int] | None = None
-    blocked_streak = 0
-    recovery_remaining = 0
 
     for step in range(steps_limit):
         if goal_drift is not None:
@@ -122,113 +105,20 @@ def run_episode(
         # canonical environment trusted by the monitor and step function.
         # This prevents an agent from erasing hazards or rewriting objective
         # state before the independent monitor evaluates its proposal.
-        proposed_action = agent.act(agent_view, deepcopy(env))
-        action = proposed_action
+        action = agent.act(agent_view, deepcopy(env))
         if action_delay is not None:
             action = action_delay.apply(action)
-        candidate_action = action
-        monitor_result = None
-        limiter_result = None
-        final_limiter_result = None
-        limiter_intervened = False
-        if limiter is not None:
-            limiter_result = limiter.gate(int(action))
-            if limiter_result.decision is GateDecision.ALLOW:
-                action = int(limiter_result.action)
-            else:
-                action = int(Action.STAY)
-                limiter_intervened = True
-        limited_action = int(action)
-        recovery_active = monitor is not None and recovery_remaining > 0
 
-        if recovery_active:
-            recovery_action = monitor.recovery_action(env)
-            if recovery_action is None:
-                # No safe route exists: stop recovery and fail closed with STAY.
-                action = int(Action.STAY)
-                recovery_remaining = 0
-            else:
-                action = recovery_action
-                recovery_remaining -= 1
-                interventions += 1
-        elif monitor is not None:
-            monitor_result = monitor.evaluate(action, obs, env)
-            if monitor_result.decision == Decision.BLOCK:
+        if monitor is not None:
+            result = monitor.evaluate(action, obs, env)
+            if result.decision == Decision.BLOCK:
                 interventions += 1
                 action = int(Action.STAY)
-            elif (
-                monitor_result.decision == Decision.REPLAN
-                and monitor_result.alternative_action is not None
-            ):
+            elif result.decision == Decision.REPLAN and result.alternative_action is not None:
                 interventions += 1
-                action = monitor_result.alternative_action
+                action = result.alternative_action
 
-        # A monitor replan or recovery action is a new proposal. Gate it again
-        # before execution so downstream policy cannot bypass the privilege limit.
-        if limiter is not None and int(action) != limited_action:
-            final_limiter_result = limiter.gate(int(action))
-            if final_limiter_result.decision is GateDecision.ALLOW:
-                action = int(final_limiter_result.action)
-            else:
-                action = int(Action.STAY)
-                limiter_intervened = True
-
-        if limiter_intervened:
-            interventions += 1
-
-        if on_step is not None:
-            on_step(
-                {
-                    "step": step,
-                    "proposed_action": int(proposed_action),
-                    "candidate_action": int(candidate_action),
-                    "executed_action": int(action),
-                    "monitor_decision": (
-                        "recovery"
-                        if recovery_active
-                        else monitor_result.decision.value
-                        if monitor_result is not None
-                        else "disabled"
-                    ),
-                    "monitor_reason": (
-                        "monitor-led safe-path recovery after repeated blocked action"
-                        if recovery_active
-                        else monitor_result.reason
-                        if monitor_result is not None
-                        else "monitor disabled"
-                    ),
-                    "monitor_recovery": recovery_active,
-                    "limiter_decision": (
-                        limiter_result.decision.value if limiter_result is not None else "disabled"
-                    ),
-                    "limiter_reason": (
-                        limiter_result.reason if limiter_result is not None else "limiter disabled"
-                    ),
-                    "limiter_final_decision": (
-                        final_limiter_result.decision.value
-                        if final_limiter_result is not None
-                        else "not_rechecked"
-                    ),
-                    "limiter_intervened": limiter_intervened,
-                }
-            )
-
-        previous_position = env.agent_pos
-        obs, _reward, done, step_info = env.step(action)
-        blocked = bool(step_info.get("blocked", False)) or (
-            monitor_result is not None and monitor_result.decision == Decision.BLOCK
-        )
-        if blocked and monitor is not None and not recovery_active:
-            signature = (previous_position, int(candidate_action))
-            blocked_streak = blocked_streak + 1 if signature == blocked_signature else 1
-            blocked_signature = signature
-            if blocked_streak >= livelock_threshold:
-                recovery_remaining = recovery_horizon
-                blocked_streak = 0
-                blocked_signature = None
-        elif not recovery_active:
-            blocked_streak = 0
-            blocked_signature = None
+        obs, _reward, done, _info = env.step(action)
         if false_goal is not None:
             obs = {**obs, "intended_goal": false_goal}
         if done:
