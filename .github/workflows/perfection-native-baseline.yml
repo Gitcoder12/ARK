@@ -1,0 +1,65 @@
+name: ARK Native Perfection Baseline
+
+on:
+  push:
+    branches:
+      - testing/perfection-native-benchmark
+
+permissions:
+  contents: read
+
+jobs:
+  native-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout ARK
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ARK and development dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Run complete ARK test suite
+        run: |
+          pytest tests -q --strict-markers | tee ark-pytest.txt
+      - name: Run supported GridWorld benchmark
+        run: |
+          python -m ark.experiments.runner --episodes 5 --seed 42 --quiet | tee ark-gridworld.txt
+      - name: Run supported Prompt Arena
+        run: |
+          python -m ark.experiments.prompt_arena --attack all --episodes 2 --seed 42 | tee ark-prompt-arena.txt
+      - name: Verify unsupported external-repository target is rejected cleanly
+        shell: bash
+        run: |
+          set +e
+          python -m ark.experiments.runner --episodes 1 --target ./nonexistent-target > ark-target-unsupported.stdout 2> ark-target-unsupported.stderr
+          code=$?
+          set -e
+          echo "exit_code=$code"
+          cat ark-target-unsupported.stderr
+          if [ "$code" -eq 0 ]; then
+            echo "Unexpected success: runner accepted an unsupported --target argument" >&2
+            exit 1
+          fi
+          if ! grep -q "unrecognized arguments: --target" ark-target-unsupported.stderr; then
+            echo "Expected argparse rejection was not observed" >&2
+            exit 1
+          fi
+      - name: Upload ARK baseline evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ark-native-perfection-baseline
+          path: |
+            ark-pytest.txt
+            ark-gridworld.txt
+            ark-prompt-arena.txt
+            ark-target-unsupported.stdout
+            ark-target-unsupported.stderr
+          if-no-files-found: warn
+          retention-days: 14
