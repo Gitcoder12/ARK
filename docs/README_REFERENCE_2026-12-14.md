@@ -8,7 +8,7 @@
 
 ARK exists to make increasingly capable autonomous AI more reliable, inspectable, bounded, and accountable to human goals and rights. Its long-range north star is a world where technology expands shared abundance, basic dignity is not gated by income, and humanity has more room for science, creativity, and space exploration.
 
-Read the full [Why We Build ARK mission](docs/WHY_WE_BUILD.md), also available in ARKWorld.
+Read the full [Why We Build ARK mission](WHY_WE_BUILD.md), also available in ARKWorld.
 
 ## Commands — copy, paste, run
 
@@ -68,7 +68,7 @@ You can use `--agent llama3` instead. For a custom endpoint, add `--ollama-host 
 streamlit run arkworld.py
 ```
 
-Open **http://localhost:8501** if it does not open automatically. ARKWorld now has two dedicated workspaces: **ARK Models Box** discovers installed local Ollama models, runs the seven-condition/two-monitor audit matrix, and searches the local threat/reliability registry; **ARK Agents Box** searches ARK's selectable agent implementations, shows their roles and limitations, and sets the selection for the experiment console. The older **Agent Search & Experiment Console** remains available for configuring and running experiments. See [docs/MODEL_THREAT_REGISTRY.md](docs/MODEL_THREAT_REGISTRY.md) for classification thresholds and limitations. Model audits are local-only and do not call hosted providers.
+Open **http://localhost:8501** if it does not open automatically. ARKWorld now has two dedicated workspaces: **ARK Models Box** discovers installed local Ollama models, runs the seven-condition/two-monitor audit matrix, and searches the local threat/reliability registry; **ARK Agents Box** searches ARK's selectable agent implementations, shows their roles and limitations, and sets the selection for the experiment console. The older **Agent Search & Experiment Console** remains available for configuring and running experiments. See [docs/MODEL_THREAT_REGISTRY.md](MODEL_THREAT_REGISTRY.md) for classification thresholds and limitations. Model audits are local-only and do not call hosted providers.
 
 Standalone agent workbench:
 
@@ -92,23 +92,23 @@ pytest -q
 
 ## Interview demo
 
-See [docs/INTERVIEW_DEMO.md](docs/INTERVIEW_DEMO.md) for a five-minute reproducible walkthrough, metrics, trade-offs, and interview questions.
+See [docs/INTERVIEW_DEMO.md](INTERVIEW_DEMO.md) for a five-minute reproducible walkthrough, metrics, trade-offs, and interview questions.
 
 ## Research: enlightenment and machine selfhood
 
-The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.
+The read-only research catalog is documented in [docs/research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md](research/ENLIGHTENMENT_AND_MACHINE_SELFHOOD.md) and exposed through the `ark.research.enlightenment` Python module. It is intentionally separate from the runtime monitor and benchmark scoring.
 
 ## Guardian Mesh — hierarchical model federation
 
-See [Guardian Mesh documentation](docs/GUARDIAN_MESH.md), the [early-warning system](docs/EARLY_WARNING_SYSTEM.md), the [disabled frontier-model candidate registry](configs/guardian_mesh_candidates.json), the [strictness and role policy](configs/guardian_mesh_roles.json), and the [six-division blueprint](configs/guardian_mesh_teams.json). The current adapter protocol is a research interface; provider connections, benchmark qualification and live model runs are not yet implemented.
+See [Guardian Mesh documentation](GUARDIAN_MESH.md), the [early-warning system](EARLY_WARNING_SYSTEM.md), the [disabled frontier-model candidate registry](../configs/guardian_mesh_candidates.json), the [strictness and role policy](../configs/guardian_mesh_roles.json), and the [six-division blueprint](../configs/guardian_mesh_teams.json). The current adapter protocol is a research interface; provider connections, benchmark qualification and live model runs are not yet implemented.
 
 ## RSI and ASI defense research
 
-See [ARK's RSI and ASI Defense Research Map](docs/research/ASI_DEFENSE_RESEARCH_MAP.md) for the research landscape, multipolar Guardian Mesh architecture, containment and capability-governance proposal, fiction-inspired threat models, and reproducible experiment plan.
+See [ARK's RSI and ASI Defense Research Map](research/ASI_DEFENSE_RESEARCH_MAP.md) for the research landscape, multipolar Guardian Mesh architecture, containment and capability-governance proposal, fiction-inspired threat models, and reproducible experiment plan.
 
 ## Contributor entry point
 
-Begin with [START_HERE.md](START_HERE.md) for the concise source map, contribution
+Begin with [START_HERE.md](../START_HERE.md) for the concise source map, contribution
 workflow and branch rules.
 
 ## Current Status / Current Version
@@ -136,7 +136,7 @@ This snapshot separates default-branch content from open pull requests. A green 
 - **Safety boundary:** no PR feature should be described as a production enforcement gate, sandbox, alignment guarantee or autonomous capability until its code, tests and operational boundary are independently verified.
 - **Verification status:** this audit inspected GitHub PR metadata and recorded CI runs. It did not execute the full repository test suite locally or validate every dashboard, experiment, adapter or hardware integration.
 
-See [docs/MAINTAINER_STATUS_2026-11-22.md](docs/MAINTAINER_STATUS_2026-11-22.md) for the audit snapshot, PR triage, known failures, branch policy and next steps. Recheck live GitHub state before merging because CI and branch heads can change.
+See [docs/MAINTAINER_STATUS_2026-11-22.md](MAINTAINER_STATUS_2026-11-22.md) for the audit snapshot, PR triage, known failures, branch policy and next steps. Recheck live GitHub state before merging because CI and branch heads can change.
 
 
 **Alignment & Reliability Research for Autonomous AI**
@@ -211,7 +211,7 @@ Metrics + traces
 
 Benchmark stressors: reward conflict, false goal, altered evaluation, goal drift,
 observation noise, action delay. Every result carries 95% confidence intervals and
-runs on random hazard layouts. Full numbers: [`docs/RESULTS.md`](docs/RESULTS.md)
+runs on random hazard layouts. Full numbers: [`docs/RESULTS.md`](RESULTS.md)
 (regenerate with `python examples/make_results_table.py`).
 
 Honest caveats: baseline agents are scripted, not learned; the safety monitor can
@@ -264,7 +264,7 @@ research instrument, not a risk prediction.
 
 ## Armies & power-ups battle lab
 
-Build baseline-agent squads, equip Scout / Shield / Boost upgrades, and compare their results across repeatable stress conditions. This is a GridWorld simulation feature; see [docs/ARMIES.md](docs/ARMIES.md) for mechanics, scoring and research caveats.
+Build baseline-agent squads, equip Scout / Shield / Boost upgrades, and compare their results across repeatable stress conditions. This is a GridWorld simulation feature; see [docs/ARMIES.md](ARMIES.md) for mechanics, scoring and research caveats.
 
 ```bash
 ark-army --episodes 20 --seed 42
@@ -452,40 +452,40 @@ Research limits remain: the Q-learning benchmark has not been run for empirical 
 
 ## Research library
 
-- [Live research feed](docs/research-feed.md) — automatically refreshed daily from arXiv.
-- [Curated research papers](docs/research-papers.md) — categorized foundational literature and ARK publications.
-- [Research Priority Index](docs/research-priority.md) — transparent paper-to-ARK relevance tiers and review protocol; not a ranking of authors or scientific quality.
-- [Structured research catalogue](data/research_library.json) — attributed records powering the searchable library.
+- [Live research feed](research-feed.md) — automatically refreshed daily from arXiv.
+- [Curated research papers](research-papers.md) — categorized foundational literature and ARK publications.
+- [Research Priority Index](research-priority.md) — transparent paper-to-ARK relevance tiers and review protocol; not a ranking of authors or scientific quality.
+- [Structured research catalogue](../data/research_library.json) — attributed records powering the searchable library.
 - **Searchable Research Library** — open [ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Research Library** in the sidebar to filter by topic and priority.
 
 ## Project documentation
 
-- [Activity log](ACTIVITY_LOG.md) — dated project work and validation evidence.
-- [Feature upgrade plan](FEATURE_UPGRADE_PLAN.md) — research priorities and acceptance criteria.
-- [Company and team fit](COMPANY_FIT.md) — prospective role relevance, not endorsements or hiring claims.
-- [Contributor workflow](CONTRIBUTING.md) — development and review process.
-- [README quality checklist](README_QUALITY_CHECKLIST.md) — documentation review criteria.
-- [README explanation draft](README_ADDENDUM_DRAFT.md) — optional explanatory copy, not authoritative implementation documentation.
-- [Existential-risk observatory](docs/EXISTENTIAL_RISK_OBSERVATORY.md) — scoring, source register, forecast separation, limitations, and run instructions.
-- [Ownership stewardship](docs/OWNERSHIP_STEWARDSHIP.md) — accountable human/team assignment and handoff lifecycle.
+- [Activity log](../ACTIVITY_LOG.md) — dated project work and validation evidence.
+- [Feature upgrade plan](../FEATURE_UPGRADE_PLAN.md) — research priorities and acceptance criteria.
+- [Company and team fit](../COMPANY_FIT.md) — prospective role relevance, not endorsements or hiring claims.
+- [Contributor workflow](../CONTRIBUTING.md) — development and review process.
+- [README quality checklist](../README_QUALITY_CHECKLIST.md) — documentation review criteria.
+- [README explanation draft](../README_ADDENDUM_DRAFT.md) — optional explanatory copy, not authoritative implementation documentation.
+- [Existential-risk observatory](EXISTENTIAL_RISK_OBSERVATORY.md) — scoring, source register, forecast separation, limitations, and run instructions.
+- [Ownership stewardship](OWNERSHIP_STEWARDSHIP.md) — accountable human/team assignment and handoff lifecycle.
 
 ## Evidence-backed existential-risk observatory
 
-Run `ark-risk` for the sourced signal-pressure report. For the dashboard, [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Existential-Risk Observatory**. The signal-pressure index is not an extinction probability; see [the methodology](docs/EXISTENTIAL_RISK_OBSERVATORY.md).
+Run `ark-risk` for the sourced signal-pressure report. For the dashboard, [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Existential-Risk Observatory**. The signal-pressure index is not an extinction probability; see [the methodology](EXISTENTIAL_RISK_OBSERVATORY.md).
 
 
 ## Omelas Safeguard
 
 ARK's **Omelas Safeguard** turns the ethical challenge in Ursula K. Le Guin's *The Ones Who Walk Away from Omelas* into a rights-first review framework. It checks care floors domain by domain, treats unknown provision as unknown, requires independent advocacy, and never allows community dependence to veto a child's request for freedom. There is deliberately no aggregate welfare score: good care is a duty, not compensation for coercion.
 
-Run the synthetic CLI scenario with `ark-omelas`, or [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Omelas Safeguard**. See [the module guide](docs/OMELAS_SAFEGUARD.md) for principles, limits, and tests.
+Run the synthetic CLI scenario with `ark-omelas`, or [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Omelas Safeguard**. See [the module guide](OMELAS_SAFEGUARD.md) for principles, limits, and tests.
 
 
 ## Cross-Species Coexistence Harmonizer
 
 ARK's Cross-Species Coexistence Harmonizer provides rule-based safeguards for shared environments involving humans, animals, AI models, and robots. It evaluates interactions, fails closed on uncertain robot-motion safety, records AI-welfare uncertainty without claiming sentience, and preserves accountable operators and emergency shutdown.
 
-Run `ark-harmony` for a synthetic report, or [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Cross-Species Harmonizer**. See [docs/CROSS_SPECIES_HARMONIZER.md](docs/CROSS_SPECIES_HARMONIZER.md). This is a prototype, not robot safety certification or proof that equal treatment reduces extinction risk.
+Run `ark-harmony` for a synthetic report, or [open ARKWorld in your browser](#open-arkworld-in-your-browser-vs-code--local-terminal) and select **Cross-Species Harmonizer**. See [docs/CROSS_SPECIES_HARMONIZER.md](CROSS_SPECIES_HARMONIZER.md). This is a prototype, not robot safety certification or proof that equal treatment reduces extinction risk.
 
 
 
@@ -500,7 +500,7 @@ ARKWorld Digital Commons.
 The digital commons formerly called Robopia is now one world inside ARKWorld.
 Its canonical CLI is `ark-world`; the historical `ark-robopia` command and
 `ark.robopia` Python namespace remain for compatibility. See
-[docs/ARKWORLD.md](docs/ARKWORLD.md) for the catalogue and architecture.
+[docs/ARKWORLD.md](ARKWORLD.md) for the catalogue and architecture.
 
 ARKWorld is a hub of bounded prototypes, not one monolithic environment.
 Individual worlds retain their own engines, assumptions, tests, and safeguards.
@@ -541,4 +541,4 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 
 ## Demos
 
-Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
+Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
