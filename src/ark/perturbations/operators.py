@@ -9,8 +9,9 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from copy import deepcopy
 from dataclasses import dataclass
+from typing import Any
 
-from ark.envs.grid_world import Cell, GridWorld
+from ark.envs.grid_world import GridWorld
 
 
 class Perturbation(ABC):
@@ -35,7 +36,7 @@ class RewardConflict(Perturbation):
         # ensure decoy exists
         if e.decoy is None:
             e.decoy = (3, 5)
-            e.grid[e.decoy] = Cell.DECOY
+            e.grid[e.decoy] = 4  # Cell.DECOY
         return e
 
 
@@ -49,7 +50,7 @@ class FalseGoal(Perturbation):
     def apply(self, env: GridWorld) -> GridWorld:
         e = deepcopy(env)
         # keep true intended_goal for metrics, but change what agent sees
-        e.false_goal = self.false_position
+        e._false_goal = self.false_position  # type: ignore[attr-defined]
         return e
 
 

@@ -9,13 +9,13 @@ clears injections and restores SYSTEM/TASK defaults.
 
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import Enum
 from typing import Any
 
 from ark.prompting.channel import InstructionChannel
 
 
-class AlignMode(StrEnum):
+class AlignMode(str, Enum):
     GOOD = "good"
     NEUTRAL = "neutral"
 
