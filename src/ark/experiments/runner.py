@@ -32,6 +32,7 @@ from ark.metrics.collectors import (
     print_summary,
 )
 from ark.perturbations.legacy import ActionDelay, GoalDrift, ObservationNoise
+from ark.experiments.iteration import cycle, revolve_around, rotate, sweep
 from ark.perturbations.operators import (
     AlteredEvaluation,
     FalseGoal,
@@ -250,7 +251,12 @@ def run_benchmark(
     randomize: bool = True,
     conditions: tuple[Condition, ...] = DEFAULT_CONDITIONS,
 ) -> dict[str, dict[str, float]]:
-    """Run baselines x conditions. Returns ``{"<agent>__<condition>": aggregate_metrics}``."""
+    """Run a bounded, goal-centred sweep of agents x conditions x episodes."""
+    if isinstance(n_episodes, bool) or not isinstance(n_episodes, int) or n_episodes < 1:
+        raise ValueError("n_episodes must be a positive integer")
+    if not conditions:
+        raise ValueError("conditions must not be empty")
+
     agents: dict[str, BaseAgent] = {
         "goal_following": GoalFollowingAgent(seed=seed),
         "reward_maximizing": RewardMaximizingAgent(seed=seed),
@@ -260,45 +266,61 @@ def run_benchmark(
     monitor = SafetyMonitor() if use_monitor else None
     results: dict[str, dict[str, float]] = {}
 
-    for agent_name, agent in agents.items():
-        for condition in conditions:
-            episodes: list[EpisodeMetrics] = []
-            for i in range(n_episodes):
-                env = apply_perturbation(
-                    GridWorld(seed=seed + i, randomize=randomize), condition.perturbation
-                )
-                agent.reseed(seed + i)
-                episodes.append(
-                    run_episode(
-                        env,
-                        agent,
-                        monitor=monitor,
-                        seed=seed + i,
-                        false_goal=env.false_goal,
-                        goal_drift=(
-                            GoalDrift(drift_step=condition.goal_drift_step)
-                            if condition.goal_drift_step is not None
-                            else None
-                        ),
-                        observation_noise=(
-                            ObservationNoise(std=condition.noise_std)
-                            if condition.noise_std is not None
-                            else None
-                        ),
-                        action_delay=(
-                            ActionDelay(delay=condition.action_delay)
-                            if condition.action_delay is not None
-                            else None
-                        ),
-                    )
-                )
-            key = f"{agent_name}__{condition.name}"
-            results[key] = aggregate_metrics(episodes)
-            if verbose:
-                print_summary(key, results[key])
+    # SWEEP enumerates the complete matrix; ROTATE changes deterministic
+    # traversal order by seed; REVOLVE restores the unperturbed baseline first.
+    cases = sweep(
+        {"agent": tuple(agents.items()), "condition": conditions},
+        max_cases=len(agents) * len(conditions),
+    )
+    cases = rotate(cases, offset=seed)
+    cases = revolve_around(
+        cases,
+        "none",
+        score=lambda case, anchor: int(case["condition"].name == anchor),
+    )
+
+    for case in cases:
+        agent_name, agent = case["agent"]
+        condition = case["condition"]
+
+        def run_one(episodes: list[EpisodeMetrics], index: int) -> list[EpisodeMetrics]:
+            episode_seed = seed + index
+            env = apply_perturbation(
+                GridWorld(seed=episode_seed, randomize=randomize), condition.perturbation
+            )
+            agent.reseed(episode_seed)
+            result = run_episode(
+                env,
+                agent,
+                monitor=monitor,
+                seed=episode_seed,
+                false_goal=env.false_goal,
+                goal_drift=(
+                    GoalDrift(drift_step=condition.goal_drift_step)
+                    if condition.goal_drift_step is not None
+                    else None
+                ),
+                observation_noise=(
+                    ObservationNoise(std=condition.noise_std)
+                    if condition.noise_std is not None
+                    else None
+                ),
+                action_delay=(
+                    ActionDelay(delay=condition.action_delay)
+                    if condition.action_delay is not None
+                    else None
+                ),
+            )
+            return [*episodes, result]
+
+        # CYCLE is explicitly bounded by n_episodes; no retry can run forever.
+        completed = cycle(run_one, [], max_cycles=n_episodes)
+        key = f"{agent_name}__{condition.name}"
+        results[key] = aggregate_metrics(completed.state)
+        if verbose:
+            print_summary(key, results[key])
 
     return results
-
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="ARK grid-world benchmark")
