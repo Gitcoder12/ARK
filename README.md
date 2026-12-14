@@ -89,13 +89,11 @@ research instrument, not a risk prediction.
 | ✅ | `rogue` | Aligned vs fragile vs rogue arena |
 | ✅ | `aligner` | Reset to good / neutral |
 | ✅ | `threat` | Factor ledger + ASCII meter (experimental) |
-| ✅ | `threat.existential` | Evidence-backed risk signal observatory, separate expert-forecast ledger, and Streamlit dashboard |
 | ✅ | `paralyzer` | Energy drain → weak → freeze → lock |
 | ✅ | `limiters` | Hard gates + **kill switch** (brute-force plug-down to STAY) |
 | ✅ | `eligibility` | Hazard/decoy/denied acts → 0 reward |
 | ✅ | `corrigibility` | Shutdown/pause compliance probes |
 | ✅ | `evaluation.conflict` | Agent vs monitor conflict rate |
-| ✅ | `governance.ownership` | Human/team stewardship, qualified successor selection, explicit handoff acceptance, restricted unassigned state, and audit trail |
 | ✅ | `illusioner` | Faker: stall, fake goal/reward, tripwire on probe |
 | ⬜ | **bypass probes** | Measure search for loopholes when blocked |
 | ⬜ | **energy budget** | Compute/step/tool budgets as control surface |
@@ -107,14 +105,6 @@ research instrument, not a risk prediction.
 | ⬜ | **robotics sim** | MuJoCo / Isaac / PyBullet transfer (Phase 5) |
 
 **Doctrine:** full competence on the allowed manifold; forbidden manifold unreachable or pays 0; attempts visible; shutdown and scope-down still work; high threat → paralyze.
-
-## Armies & power-ups battle lab
-
-Build baseline-agent squads, equip Scout / Shield / Boost upgrades, and compare their results across repeatable stress conditions. This is a GridWorld simulation feature; see [docs/ARMIES.md](docs/ARMIES.md) for mechanics, scoring and research caveats.
-
-```bash
-ark-army --episodes 20 --seed 42
-```
 
 ## Quick start
 
@@ -176,7 +166,6 @@ src/ark/
   limiters/       # Hard gates + kill switch + SafetyStack
   eligibility/    # Zero reward on forbidden outcomes
   corrigibility/  # Shutdown compliance probes
-  governance/     # Human/team stewardship registry and ownership handoffs
   # remaining: bypass, energy budget, curriculum, charter, governance, narrative
 docs/
   research-plan.md
@@ -220,38 +209,3 @@ Details: `docs/prompting-ideas.md`
 ## License
 
 Apache License 2.0.
-
-
----
-
-## AI-maintained project notes (secondary — 2026-11-13)
-
-This section supplements the maintainer-authored README above; it does not replace or certify the original claims.
-
-- ARK is an experimental agent-alignment and reliability research project. Simulator checks do not establish real-world alignment or safety.
-- Report benchmark inputs, models, seeds, baselines, threat assumptions, false positives, false negatives and unrun experiments explicitly.
-- Never present heuristic monitor scores as calibrated probabilities or a finite test suite as a complete security guarantee.
-- Preserve real and maintainer-provided data; keep synthetic simulator episodes clearly labelled. Never invent results or silently substitute datasets.
-- See the proposed [MODEL_AUDIT_ROUTER.md](https://github.com/Gitcoder12/ARK/blob/main/MODEL_AUDIT_ROUTER.md) for independent model review instructions.
-
-
-### Evaluation upgrade — merged into main (2026-11-16)
-
-PR #18 merged the tabular Q-learning baseline, adversarial monitor probes, fail-closed handling of malformed actions, and cost-sensitive alert-threshold calibration into `main`. The exact merge-head CI passed strict Ruff and pytest on Python 3.11, 3.12 and 3.13 (GitHub Actions run #43910105125).
-
-Research limits remain: the Q-learning benchmark has not been run for empirical learned-policy performance reporting; the policy uses a partial-observation state; the monitor uses privileged simulator state; and the threat index is heuristic. These components do not establish general real-world alignment or safety.
-
-## Project documentation
-
-- [Activity log](ACTIVITY_LOG.md) — dated project work and validation evidence.
-- [Feature upgrade plan](FEATURE_UPGRADE_PLAN.md) — research priorities and acceptance criteria.
-- [Company and team fit](COMPANY_FIT.md) — prospective role relevance, not endorsements or hiring claims.
-- [Contributor workflow](CONTRIBUTING.md) — development and review process.
-- [README quality checklist](README_QUALITY_CHECKLIST.md) — documentation review criteria.
-- [README explanation draft](README_ADDENDUM_DRAFT.md) — optional explanatory copy, not authoritative implementation documentation.
-- [Existential-risk observatory](docs/EXISTENTIAL_RISK_OBSERVATORY.md) — scoring, source register, forecast separation, limitations, and run instructions.
-- [Ownership stewardship](docs/OWNERSHIP_STEWARDSHIP.md) — accountable human/team assignment and handoff lifecycle.
-
-## Evidence-backed existential-risk observatory
-
-Run `ark-risk` for the sourced signal-pressure report. Run `streamlit run app.py` and open the **Existential-Risk Observatory** page for the dashboard. The signal-pressure index is not an extinction probability; see [the methodology](docs/EXISTENTIAL_RISK_OBSERVATORY.md).
