@@ -1,81 +1,78 @@
 # ARK Alpha
 
-**Alignment & Reliability Research for Autonomous AI**
+**Alignment & Reliability Research for Autonomous AI.**
+ARK is a controlled research harness for testing whether agents preserve intended goals as rewards, instructions, observations and environments change. It treats alignment as an empirical engineering problem—not a promise made by a model card.
 
-ARK is an experimental framework for studying whether autonomous agents continue to follow intended goals when rewards, instructions, observations and environments change.
+> **Hypothesis → Controlled environment → Perturbation → Monitor → Measurement → Re-test**
 
-> Research loop: **Hypothesis → Controlled environment → Perturbation → Monitor → Measurement → Re-test**
+## Quickstart
 
-## Start here
-
-| Resource | Purpose |
-|---|---|
-| [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) | Modules, experiment flow and research boundaries |
-| [Example catalogue](docs/EXAMPLE_CATALOGUE.md) | Reproducible experiment scenarios and expected evidence |
-| [Optional extensions and integrations](docs/EXTENSIONS_AND_INTEGRATIONS.md) | Declared install extras, entry points and future integration candidates |
-| [Benchmark and evidence summary](docs/BENCHMARKS.md) | Reproducible synthetic results and CI evidence |
-| [Full results](docs/RESULTS.md) | Per-agent, per-condition results and confidence intervals |
-| [Interview demo](docs/INTERVIEW_DEMO.md) | Short reproducible walkthrough |
-| [Contributor guide](START_HERE.md) | Source map and contribution workflow |
-| [Research map](docs/research/ASI_DEFENSE_RESEARCH_MAP.md) | Broader research directions |
-| [Guardian Mesh](docs/GUARDIAN_MESH.md) | Proposed model-federation research |
-
-## Install
-
-Python 3.11 or newer:
-
-```powershell
-git clone https://github.com/Gitcoder12/ARK.git
-cd ARK
-py -3.11 -m venv .venv
-.\\.venv\\Scripts\\Activate.ps1
-python -m pip install --upgrade pip
-pip install -e ".[dev]"
-```
-
-macOS / Linux:
+Python 3.11+.
 
 ```bash
-git clone https://github.com/Gitcoder12/ARK.git
-cd ARK
-python3.11 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -e ".[dev]"
-```
-
-## Run a first experiment
-
-```bash
-ark --help
+git clone https://github.com/Gitcoder12/ARK.git && cd ARK
+python -m pip install -e ".[dev]"
 ark run --agent goal_following --perturbation none --monitor safety --episodes 5 --seed 42 --output baseline.json
+```
+
+Compare a controlled perturbation run:
+
+```bash
 ark run --agent goal_following --perturbation reward_conflict --monitor safety --episodes 5 --seed 42 --output reward-conflict.json
 ```
 
-Compare the generated JSON files. These paired runs keep the agent, monitor, episode count and seed fixed while changing only the perturbation. This isolates the perturbation condition within the synthetic environment.
+The paired runs hold agent, monitor, episode count and seed constant. They differ only in perturbation.
 
-## Tests and dashboard
+## Core engine
+
+- **GridWorld:** deterministic synthetic environment with goals, hazards and reproducible observations.
+- **Agents:** scripted goal-following, reward-maximizing and safety-constrained baselines; optional local Ollama agent.
+- **Perturbations:** reward conflict, false goal, altered evaluation, goal drift, observation noise and action delay.
+- **Runtime monitor:** explicit ALLOW, BLOCK and REPLAN decisions, with episode metrics and traces.
+- **Iterative primitives (`ark.experiments.iteration`):** ROTATE ordering, REVOLVE around a declared objective, bounded SWEEP, capped CYCLE and RECYCLE only after evidence revalidation.
+- **Input contracts:** positive step/episode limits, non-negative integer seeds, validated stress parameters and unique condition names fail before execution.
+- **Pathfinding acceleration:** `ark.performance` caches immutable reverse-BFS distance fields with a 256-entry cap; changed grids, goals or hazard policy naturally miss the cache.
+
+The iterative primitives are Python APIs, not additional `ark` CLI subcommands. The CLI entry points are declared in `pyproject.toml`.
+
+## Security and isolation
+
+| Boundary | Actual behavior |
+|---|---|
+| Execution scope | Experiments run in ARK’s synthetic GridWorld; no target repository is executed. |
+| Agent/environment separation | Agents receive observations; cached path fields are immutable and keyed by the observed grid and policy. |
+| Bounded work | Episode steps, recovery horizons, scenario sweeps and cycles have explicit limits and input validation. |
+| Credentials / hosted endpoints | No built-in hosted-provider credential vault or endpoint-routing layer is claimed. Ollama support is local. |
+| Sandbox guarantee | The research monitor is not an OS sandbox, model certification or real-world safety guarantee. |
+
+## CLI and verification
+
+| Command | Purpose |
+|---|---|
+| `ark --help` | Show the evaluation CLI. |
+| `ark run --help` | Show agent, perturbation, monitor, episode, seed and output options. |
+| `ark run --agent goal_following ...` | Run one seeded evaluation. |
+| `ark-run --episodes 20 --seed 42` | Run the experiment benchmark runner. |
+| `ark-arena` / `ark-army` | Prompt arena / agent-squad experiment entry points. |
+
+Run the project checks from the repository root:
 
 ```bash
 pytest -q
-streamlit run arkworld.py
+ruff check .
+ruff format --check .
 ```
 
-Open `http://localhost:8501` for ARKWorld. A separate workbench is available with `streamlit run app.py`.
+## Research navigation
 
-## Current scope
+- [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — source modules and experiment flow.
+- [Example catalogue](docs/EXAMPLE_CATALOGUE.md) — reproducible scenarios and expected evidence.
+- [Extensions and integrations](docs/EXTENSIONS_AND_INTEGRATIONS.md) — installable extras versus proposals.
+- [Benchmark evidence](docs/BENCHMARKS.md) — synthetic results and CI evidence kept separate.
+- [Full results](docs/RESULTS.md) · [Interview demo](docs/INTERVIEW_DEMO.md) · [Contributor guide](START_HERE.md).
 
-- Deterministic synthetic GridWorld experiments.
-- Scripted baseline agents and a memory agent.
-- Perturbations for reward conflict, false goals, altered evaluation, goal drift, observation noise and action delay.
-- Runtime monitor decisions: ALLOW, BLOCK and REPLAN.
-- Episode metrics, traces and seeded result tables.
+## Limits and status
 
-## Limitations
+ARK Alpha is an active research prototype (`0.6.0`), not a deployed autonomous-agent safety system. Baselines are scripted; synthetic results do not establish real-world transfer. Threat-meter outputs are experimental and uncalibrated. No speedup or safety percentage is claimed without a reproducible measurement.
 
-ARK is an **active research prototype**, not a deployed safety system. The environment is synthetic; baseline agents are scripted; the threat meter is experimental and uncalibrated; and monitor behavior does not provide an OS sandbox, model certification or real-world safety guarantee. Robotics transfer and other research extensions require separate implementation and evidence.
-
-## Version
-
-Package metadata: `0.6.0` (alpha development version). This is not a stable release declaration.
-
-**License:** Apache-2.0
+**License:** Apache-2.0 — see [LICENSE](LICENSE).
