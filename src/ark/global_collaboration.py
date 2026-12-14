@@ -469,7 +469,7 @@ class GlobalRegistry:
         configuration_sha256: str, *, actor_id: str, now: float,
         dataset_reference: str | None = None, data_tier: DataTier = DataTier.CONSORTIUM,
     ) -> ExperimentManifest:
-        self._require_project(project_id)
+        project = self._require_project(project_id)
         package = self._work_packages.get(work_package_id)
         if package is None or package.project_id != project_id:
             raise GlobalError("work package does not belong to this project")
@@ -484,13 +484,7 @@ class GlobalRegistry:
             raise GlobalError("configuration_sha256 must be a 64-character SHA-256 hex digest")
         if not isinstance(data_tier, DataTier):
             raise GlobalError("data_tier must be a DataTier")
-        tier_rank = {
-            DataTier.PUBLIC: 0,
-            DataTier.CONSORTIUM: 1,
-            DataTier.RESTRICTED: 2,
-            DataTier.EMBARGOED: 3,
-        }
-        if tier_rank[data_tier] < tier_rank[project.data_tier]:
+        if project.data_tier in {DataTier.RESTRICTED, DataTier.EMBARGOED} and data_tier is DataTier.PUBLIC:
             raise GlobalError("experiment data tier cannot be less restrictive than the project")
         manifest = ExperimentManifest(
             manifest_id=f"experiment-{uuid4().hex}", project_id=project_id,
