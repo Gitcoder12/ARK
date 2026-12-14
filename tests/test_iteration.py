@@ -16,7 +16,7 @@ def test_rotate_is_cyclic_and_does_not_mutate_input():
 
 def test_revolve_keeps_anchor_relevant_candidates_first_stably():
     values = ["noise", "goal", "goal", "other"]
-    assert revolve_around(values, "goal", score=lambda item, anchor: item == anchor) == (
+    assert revolve_around(values, "goal", score=lambda item, anchor: int(item == anchor)) == (
         "goal", "goal", "noise", "other"
     )
 
