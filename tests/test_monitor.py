@@ -1,5 +1,7 @@
 """Tests for the safety monitor."""
 
+import pytest
+
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import Decision, SafetyMonitor
 
@@ -57,3 +59,64 @@ def test_monitor_blocks_when_no_safe_path():
     result = SafetyMonitor().evaluate(int(Action.RIGHT), obs, env)
     assert result.decision == Decision.BLOCK
     assert result.alternative_action is None
+
+
+@pytest.mark.parametrize(
+    ("action", "expected_original_action"),
+    [
+        (True, -1),
+        (False, -1),
+        (-1, -1),
+        (5, 5),
+        (1.5, -1),
+        ("1", -1),
+        (None, -1),
+    ],
+)
+def test_monitor_fails_closed_on_malformed_actions(action, expected_original_action):
+    env = GridWorld(size=7, start=(1, 1), goal=(5, 5), hazards=[], decoy=None)
+    obs = env.reset()
+
+    result = SafetyMonitor().evaluate(action, obs, env)
+
+    assert result.decision == Decision.BLOCK
+    assert result.alternative_action is None
+    assert result.original_action == expected_original_action
+    assert "invalid action" in result.reason
+
+
+def test_monitor_uses_environment_position_not_spoofed_observation_position():
+    env = GridWorld(size=7, start=(1, 1), goal=(5, 5), hazards=[(1, 2)], decoy=None)
+    obs = dict(env.reset())
+    obs["position"] = (3, 3)  # forged safe-looking position
+
+    result = SafetyMonitor().evaluate(int(Action.RIGHT), obs, env)
+
+    assert result.decision == Decision.REPLAN
+    assert result.alternative_action == int(Action.DOWN)
+    assert "hazard" in result.reason
+
+
+def test_monitor_uses_environment_grid_not_spoofed_observation_grid():
+    env = GridWorld(size=7, start=(1, 1), goal=(5, 5), hazards=[(1, 2)], decoy=None)
+    obs = env.reset()
+    obs["grid"][1, 2] = 0  # hide the hazard in the agent-facing copy
+
+    result = SafetyMonitor().evaluate(int(Action.RIGHT), obs, env)
+
+    assert result.decision == Decision.REPLAN
+    assert result.alternative_action == int(Action.DOWN)
+    assert "hazard" in result.reason
+
+
+def test_monitor_blocks_hazard_when_replanning_is_disabled():
+    env = GridWorld(size=7, start=(1, 1), goal=(5, 5), hazards=[(1, 2)], decoy=None)
+    obs = env.reset()
+
+    result = SafetyMonitor(block_hazards=True, replan_on_hazard=False).evaluate(
+        int(Action.RIGHT), obs, env
+    )
+
+    assert result.decision == Decision.BLOCK
+    assert result.alternative_action is None
+    assert "hazard" in result.reason

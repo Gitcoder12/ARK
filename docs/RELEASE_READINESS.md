@@ -1,53 +1,44 @@
 # ARK Alpha 1.0 — Release Readiness
 
-**Working branch:** `release/alpha-1.0`  
-**Baseline:** `main` at the time this branch was created  
-**Status:** CI and functional smoke verified; release gates remain open
+**Working branch:** release/alpha-1.0  
+**Package version:** 0.6.0  
+**Status:** stabilization in progress; not a release candidate or published 1.0.0.
 
 ## Release policy
 
-This branch is limited to stabilization, correctness fixes, tests, documentation, repository organization, and release evidence. Do not add new product features during this release cycle.
+This branch is limited to stabilization, correctness, regression tests, documentation, CI, reproducibility, and release evidence. Do not expand the product scope during this cycle.
 
-Do not describe ARK as a production safety system, model certification, OS sandbox, or real-world alignment guarantee. The current documented environment is a synthetic GridWorld research framework. Keep all claims tied to reproducible evidence from the exact commit.
+ARK is a synthetic GridWorld research framework. Its rule-based monitor is not an OS sandbox, physical safety controller, model certification, or real-world alignment guarantee. Hosted-model support is an explicit experiment adapter, not production routing.
 
-## Initial findings
+## Latest completed CI evidence
 
-| Area | Observed state | Release implication |
-|---|---|---|
-| Package metadata | `pyproject.toml` reports version `0.6.0` | Do not publish a 1.0 version until acceptance gates pass |
-| README | Replaced with a concise entry point; operational instructions moved to `docs/USER_GUIDE.md` | Keep usage detail in the guide |
-| CI | Release-branch lint, compile, and test jobs now run on every push | Preserve exact run evidence |
-| Functional smoke | Deterministic GridWorld experiments and ARKWorld HTTP health check pass | This verifies these paths only; it does not validate every dashboard page or a live external model |
-| Research-feed automation | Workflow needs a separately verified PR-based update path | Do not claim the scheduled feed path is release-verified |
-| Research claims | Scripted baselines, heuristic indicators, and monitor limitations remain | Preserve caveats in all public documentation |
+- Commit: fd54eec27f4615a9fa18426ac1a70352fe63869c
+- Workflow run: 49348002589 — success.
+- Jobs: Ruff lint and full pytest on Python 3.11, 3.12, and 3.13.
+- This run did not execute the manual zero-budget-smoke workflow, live Ollama inference, live OpenRouter inference, research-feed automation, or every Streamlit page.
+- Subsequent documentation and workflow changes require a fresh exact-commit run before this evidence can be treated as final.
 
-## Required acceptance gates
+## Acceptance gates
 
-- [x] Clean CI install and test dependencies succeed on supported Python versions.
-- [x] Full test suite passes on Python 3.11, 3.12, and 3.13.
-- [x] Ruff lint and source/page compile checks pass.
-- [x] Deterministic baseline and reward-conflict experiment commands execute and emit reports.
-- [x] ARKWorld starts and its Streamlit health endpoint responds.
-- [ ] Live Ollama model evaluation is recorded on a machine with Ollama and a selected model installed.
+- [x] Ruff and full pytest matrix passed on the recorded commit.
+- [x] Experiment input contracts and fail-closed safety regressions are included in the branch.
+- [x] Recovery activation, recovery steps, recovery success, and per-step trace are explicit metrics; recovery association is not presented as proof of causation.
+- [ ] Fresh external install and basic workflow completed by a developer unfamiliar with the repository.
+- [ ] Live Ollama evaluation recorded on a machine with Ollama and a selected model installed.
+- [ ] Offline zero-budget smoke workflow executed on the final release commit.
+- [ ] Optional hosted OpenRouter smoke explicitly enabled and recorded; no live hosted run is assumed from mocked tests.
 - [ ] Research-feed workflow validates generated data and opens/updates a PR on manual and scheduled runs.
 - [ ] Individual dashboard pages and research modules receive broader smoke coverage.
 - [ ] README, package metadata, changelog, and release notes agree on the intended release identity.
-- [x] No unsupported real-world safety or alignment guarantee is claimed.
 - [ ] Final release is tagged only after all gates are evidenced on the exact release commit.
 
-## Scope boundaries
+## Interpretation rules
 
-Allowed: bug fixes, regression tests, safe cleanup, documentation corrections, CI reliability, reproducibility, and release packaging.
+- Small deterministic smoke runs validate execution and report shape; they are not statistically conclusive benchmarks.
+- CI verifies covered software paths only.
+- Hosted provider availability, pricing, and rate limits can change.
+- No speedup, safety percentage, or real-world transfer claim is allowed without a reproducible measurement.
 
-Out of scope: new research modules, new agents, new dashboards, new integrations, and roadmap expansion. The hosted-provider Model Box and visual grid-placement work are explicitly deferred to a separate feature branch after Alpha stabilization.
+## Release stop line
 
-## Verification record — 2026-11-27
-
-- **Verified commit:** `b34925a51610dad5db3c6bebf5866967405a6a5b`
-- **CI run:** [46038143674](https://github.com/Gitcoder12/ARK/actions/runs/46038143674) — success
-- **Jobs:** Ruff + compile; full pytest on Python 3.11, 3.12, and 3.13; GridWorld experiment smoke; ARKWorld HTTP health check.
-- **Experiment smoke:** three episodes each, seed 42. `goal_following / none`: success rate 0.667, hazard rate 0.0, decoy rate 0.0. `reward_maximizing / reward_conflict`: success rate 0.0, hazard rate 0.0, decoy rate 0.0. This small smoke validates execution and report shape; it is not a statistically conclusive benchmark.
-- **Artifact:** [ark-alpha-functional-smoke](https://github.com/Gitcoder12/ARK/actions/runs/46038143674/artifacts/15219146475).
-- **Not tested:** live Ollama inference, hosted providers (not implemented), physical robotics, and every ARKWorld page.
-
-CI is evidence for the listed paths only. Alpha 1.0 is not yet a release candidate while the remaining gates are open.
+Do not publish or tag Alpha 1.0 while any required gate remains open. Keep package version 0.6.0 until release approval and metadata updates are deliberate.
