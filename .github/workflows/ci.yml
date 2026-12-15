@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: ["main", "deep-dive-sprint", "tower/**"]
+    branches: ["main", "deep-dive-sprint", "tower/**", "fix/**"]
   pull_request:
     branches: ["main", "deep-dive-sprint"]
 
