@@ -100,7 +100,7 @@ def build_report(
             ]
             lines += [_row(key, stats) for key, stats in measured.items()]
             lines.append("")
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     if provenance is None:
         raise ValueError("provenance is required when results are supplied")
@@ -112,6 +112,10 @@ def build_report(
         results=results,
         provenance=provenance,
     )
+    if json_path is not None:
+        json_path.parent.mkdir(parents=True, exist_ok=True)
+        json_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
     commit = provenance.get("git_commit") or "unknown"
     layout_label = "randomized layouts" if randomize else "fixed layout"
     command = (
