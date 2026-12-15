@@ -1,0 +1,28 @@
+name: Focused results provenance regression
+
+on:
+  push:
+    branches: ["fix/**"]
+  pull_request:
+    branches: ["unified"]
+
+permissions:
+  contents: read
+
+jobs:
+  results-provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install package and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+      - name: Compile report generator
+        run: python -m compileall -q examples/make_results_table.py
+      - name: Run provenance regression tests
+        run: pytest tests/test_results_provenance.py -q
