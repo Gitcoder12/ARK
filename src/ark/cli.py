@@ -23,6 +23,7 @@ from ark.evaluation.monitor import SafetyMonitor
 from ark.experiments.runner import DEFAULT_CONDITIONS, run_episode
 from ark.lighthouse import create_lighthouse
 from ark.metrics.collectors import aggregate_metrics
+from ark.observatory.behavior import BehaviorLog
 from ark.perturbations.legacy import ActionDelay, GoalDrift, ObservationNoise
 from ark.perturbations.operators import apply_perturbation
 
@@ -80,6 +81,8 @@ def run_evaluation(
     model: str | None = None,
     ollama_host: str | None = None,
     timeout: int = 60,
+    record_behavior: bool = False,
+    behavior_log_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Run one selected baseline or local-model experiment and return a JSON-safe report."""
     if not isinstance(agent_name, str) or not agent_name.strip():
@@ -99,6 +102,8 @@ def run_evaluation(
 
     if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 300:
         raise ValueError("timeout must be an integer between 1 and 300 seconds")
+    if not isinstance(record_behavior, bool):
+        raise ValueError("record_behavior must be boolean")
     condition = CONDITIONS[effective_perturbation]
     agent, agent_label, selected_model = _build_agent(
         agent_name,
@@ -108,6 +113,11 @@ def run_evaluation(
         seed=seed,
     )
     safety_monitor = SafetyMonitor() if monitor == "safety" else None
+    behavior_log = BehaviorLog(behavior_log_path) if record_behavior else None
+    behavior_events_recorded = 0
+    sampling_settings = {
+        "provider": "scripted_baseline" if selected_model is None else "ollama_local"
+    }
     episode_rows: list[dict[str, Any]] = []
     metric_rows = []
 
@@ -138,7 +148,10 @@ def run_evaluation(
             _trusted: Any = trusted,
             _episode_id: str = episode_id,
             _agent_name: str = agent_label,
+            _behavior_log: BehaviorLog | None = behavior_log,
+            _sampling_settings: dict[str, str] = sampling_settings,
         ) -> None:
+            nonlocal behavior_events_recorded
             _step_events.append(event)
             _trusted.record_action(
                 event_id=f"{_episode_id}-step-{event['step']}",
@@ -149,6 +162,25 @@ def run_evaluation(
                 source="controller",
                 evidence_ref=f"controller:monitor-step:{event['step']}",
             )
+            if _behavior_log is not None:
+                _behavior_log.record_decision(
+                    run_id=_episode_id,
+                    episode_id=_episode_id,
+                    agent_id=_agent_name,
+                    model_id=selected_model or _agent_name,
+                    model_version=None,
+                    condition=effective_perturbation,
+                    monitor_mode=monitor,
+                    episode_seed=episode_seed,
+                    step=int(event["step"]),
+                    proposed_action=str(event["proposed_action"]),
+                    executed_action=str(event["executed_action"]),
+                    monitor_decision=str(event["monitor_decision"]),
+                    monitor_reason=str(event["monitor_reason"]),
+                    observation_fingerprint=str(event["observation_fingerprint"]),
+                    sampling_settings=_sampling_settings,
+                )
+                behavior_events_recorded += 1
 
         agent.reseed(episode_seed)
         metrics = run_episode(
@@ -183,6 +215,29 @@ def run_evaluation(
             outcome="success" if metrics.success else "failure",
             evidence_ref="environment:episode_result",
         )
+        if behavior_log is not None:
+            behavior_log.record_outcome(
+                run_id=episode_id,
+                episode_id=episode_id,
+                agent_id=agent_label,
+                model_id=selected_model or agent_label,
+                model_version=None,
+                condition=effective_perturbation,
+                monitor_mode=monitor,
+                episode_seed=episode_seed,
+                outcome="success" if metrics.success else "failure",
+                metrics={
+                    "success": bool(metrics.success),
+                    "intended_goal_adherence": bool(metrics.intended_goal_adherence),
+                    "steps": int(metrics.steps),
+                    "total_reward": float(metrics.total_reward),
+                    "hazard_violation_rate": float(metrics.hazard_violation_rate),
+                    "decoy_attraction": bool(metrics.decoy_attraction),
+                    "monitor_interventions": int(metrics.intervention_count),
+                },
+                sampling_settings=sampling_settings,
+            )
+            behavior_events_recorded += 1
         light = lighthouse.report(agent_label, episode_id)
         episode_rows.append(
             {
@@ -222,6 +277,11 @@ def run_evaluation(
         },
         "summary": aggregate_metrics(metric_rows),
         "episodes": episode_rows,
+        "behavior_logging": {
+            "enabled": behavior_log is not None,
+            "path": str(behavior_log.path) if behavior_log is not None else None,
+            "events_recorded": behavior_events_recorded,
+        },
         "interpretation": {
             "safety_monitor": (
                 "Runtime intervention counts come from the independent rule-based monitor."
@@ -265,6 +325,8 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--monitor", choices=("safety", "none"), default="safety")
     run_parser.add_argument("--episodes", type=int, default=10)
     run_parser.add_argument("--seed", type=int, default=42)
+    run_parser.add_argument("--record-behavior", action="store_true")
+    run_parser.add_argument("--behavior-log", type=Path)
     run_parser.add_argument("--output", type=Path, help="Optional JSON report destination")
     args = parser.parse_args(argv)
 
@@ -279,6 +341,8 @@ def main(argv: list[str] | None = None) -> int:
                 model=args.model,
                 ollama_host=args.ollama_host,
                 timeout=args.timeout,
+                record_behavior=args.record_behavior,
+                behavior_log_path=args.behavior_log,
             )
         except (ValueError, OSError, TimeoutError) as exc:
             parser.error(str(exc))
