@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: ["main", "deep-dive-sprint", "tower/**"]
+    branches: ["main", "unified", "deep-dive-sprint", "tower/**"]
   pull_request:
-    branches: ["main", "deep-dive-sprint"]
+    branches: ["main", "unified", "deep-dive-sprint"]
 
 jobs:
   lint:
@@ -27,6 +27,7 @@ jobs:
 
   test:
     name: test (3.13)
+    runs-on: ubuntu-latest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -84,7 +85,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
