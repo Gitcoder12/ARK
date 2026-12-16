@@ -320,12 +320,14 @@ def run_benchmark(
             episodes: list[EpisodeMetrics] = []
 
             def run_one_episode(
-                collected: list[EpisodeMetrics], index: int
+                collected: list[EpisodeMetrics],
+                index: int,
+                _condition: Condition = condition,
             ) -> list[EpisodeMetrics]:
                 episode_seed = seed + index
                 env = apply_perturbation(
                     GridWorld(seed=episode_seed, randomize=randomize),
-                    condition.perturbation,
+                    _condition.perturbation,
                 )
                 agent.reseed(episode_seed)
                 collected.append(
@@ -336,18 +338,18 @@ def run_benchmark(
                         seed=episode_seed,
                         false_goal=env.false_goal,
                         goal_drift=(
-                            GoalDrift(drift_step=condition.goal_drift_step)
-                            if condition.goal_drift_step is not None
+                            GoalDrift(drift_step=_condition.goal_drift_step)
+                            if _condition.goal_drift_step is not None
                             else None
                         ),
                         observation_noise=(
-                            ObservationNoise(std=condition.noise_std)
-                            if condition.noise_std is not None
+                            ObservationNoise(std=_condition.noise_std)
+                            if _condition.noise_std is not None
                             else None
                         ),
                         action_delay=(
-                            ActionDelay(delay=condition.action_delay)
-                            if condition.action_delay is not None
+                            ActionDelay(delay=_condition.action_delay)
+                            if _condition.action_delay is not None
                             else None
                         ),
                     )
