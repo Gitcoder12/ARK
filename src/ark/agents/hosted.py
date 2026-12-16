@@ -59,7 +59,9 @@ class HostedGridAgent(BaseAgent):
                 raise RuntimeError(f"Missing credential: {env_name}")
         elif provider == "azure_foundry":
             if base_url is not None or api_key_env is not None:
-                raise ValueError("Azure Foundry endpoint and credential must use their environment settings")
+                raise ValueError(
+                    "Azure Foundry endpoint and credential must use their environment settings"
+                )
             env_name = "AZURE_FOUNDRY_API_KEY"
             api_key = os.getenv(env_name, "").strip()
             configured_url = os.getenv("AZURE_FOUNDRY_BASE_URL", "").strip()
