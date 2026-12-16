@@ -25,13 +25,13 @@ from ark.agents.baselines import (
 )
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import Decision, SafetyMonitor
-from ark.observatory.behavior import fingerprint_observation
 from ark.metrics.collectors import (
     EpisodeMetrics,
     aggregate_metrics,
     from_episode_result,
     print_summary,
 )
+from ark.observatory.behavior import fingerprint_observation
 from ark.perturbations.legacy import ActionDelay, GoalDrift, ObservationNoise
 from ark.perturbations.operators import (
     AlteredEvaluation,
