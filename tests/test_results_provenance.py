@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 
 _module_path = Path(__file__).resolve().parents[1] / "examples" / "make_results_table.py"
@@ -55,7 +56,8 @@ def test_manifest_records_scripted_scope_and_raw_results():
     assert manifest["experiment"]["episodes_per_agent_condition"] == 40
 
 
-def test_report_discloses_commit_scope_and_exact_reproduction_command():
+def test_report_writes_manifest_and_uses_real_newlines(tmp_path):
+    json_path = tmp_path / "RESULTS.json"
     report = build_report(
         episodes=40,
         seed=42,
@@ -63,10 +65,13 @@ def test_report_discloses_commit_scope_and_exact_reproduction_command():
         results=_sample_results(),
         provenance=_sample_provenance(),
         markdown_path=Path("docs/RESULTS.md"),
-        json_path=Path("docs/RESULTS.json"),
+        json_path=json_path,
     )
 
     assert "Source commit: `abc123`" in report
     assert "does not include Q-learning" in report
     assert "--fixed-layout" in report
     assert "docs/RESULTS.json" in report
+    assert "\n## Scope" in report
+    assert r"\n## Scope" not in report
+    assert json.loads(json_path.read_text(encoding="utf-8"))["source"]["git_commit"] == "abc123"
