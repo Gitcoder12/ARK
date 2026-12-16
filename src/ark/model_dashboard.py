@@ -423,7 +423,6 @@ def filter_discovered_models(
             continue
         row = dict(record)
         row_provider = str(row.get("provider") or "").strip()
-        model_id = str(row.get("model_id") or "").strip()
         if normalized_provider and row_provider.casefold() != normalized_provider:
             continue
         searchable = " ".join(
