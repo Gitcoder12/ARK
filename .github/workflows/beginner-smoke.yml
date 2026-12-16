@@ -2,9 +2,9 @@ name: Beginner first-run smoke test
 
 on:
   push:
-    branches: [beginner-access]
+    branches: [beginner-access, unified]
   pull_request:
-    branches: [hyper-stress-lab, main]
+    branches: [hyper-stress-lab, main, unified]
   workflow_dispatch:
 
 permissions:
