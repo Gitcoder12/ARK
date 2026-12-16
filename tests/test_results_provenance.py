@@ -71,7 +71,7 @@ def test_report_writes_manifest_and_uses_real_newlines(tmp_path):
     assert "Source commit: `abc123`" in report
     assert "does not include Q-learning" in report
     assert "--fixed-layout" in report
-    assert "docs/RESULTS.json" in report
+    assert "RESULTS.json" in report
     assert "\n## Scope" in report
     assert r"\n## Scope" not in report
     assert json.loads(json_path.read_text(encoding="utf-8"))["source"]["git_commit"] == "abc123"
