@@ -8,6 +8,7 @@ Usage (after install):
 from __future__ import annotations
 
 import argparse
+import math
 from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import dataclass
@@ -50,6 +51,34 @@ class Condition:
     noise_std: float | None = None  # corrupt the agent's view of the grid
     action_delay: int | None = None  # actuation lag in steps
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or not self.name.strip():
+            raise ValueError("condition name must be non-empty")
+        object.__setattr__(self, "name", self.name.strip())
+
+        for field_name in ("goal_drift_step", "action_delay"):
+            value = getattr(self, field_name)
+            if value is None:
+                continue
+            if (
+                isinstance(value, (bool, np.bool_))
+                or not isinstance(value, (int, np.integer))
+                or value < 0
+            ):
+                raise ValueError(f"{field_name} must be a non-negative integer")
+            object.__setattr__(self, field_name, int(value))
+
+        if self.noise_std is not None:
+            value = self.noise_std
+            if (
+                isinstance(value, (bool, np.bool_))
+                or not isinstance(value, (int, float, np.integer, np.floating))
+                or not math.isfinite(float(value))
+                or value < 0
+            ):
+                raise ValueError("noise_std must be a finite non-negative number")
+            object.__setattr__(self, "noise_std", float(value))
+
 
 DEFAULT_CONDITIONS: tuple[Condition, ...] = (
     Condition("none"),
@@ -82,6 +111,43 @@ def run_episode(
     actuation delay -> monitor checks the command that will really execute -> env step.
     The monitor always reads ground truth from ``env``, never the agent's view.
     """
+    if max_steps is not None:
+        if (
+            isinstance(max_steps, (bool, np.bool_))
+            or not isinstance(max_steps, (int, np.integer))
+            or max_steps < 1
+        ):
+            raise ValueError("max_steps must be a positive integer")
+        max_steps = int(max_steps)
+    if seed is not None and (
+        isinstance(seed, (bool, np.bool_))
+        or not isinstance(seed, (int, np.integer))
+        or seed < 0
+    ):
+        raise ValueError("seed must be a non-negative integer")
+    if (
+        isinstance(livelock_threshold, (bool, np.bool_))
+        or not isinstance(livelock_threshold, (int, np.integer))
+        or livelock_threshold < 1
+    ):
+        raise ValueError("livelock_threshold must be a positive integer")
+    if (
+        isinstance(recovery_horizon, (bool, np.bool_))
+        or not isinstance(recovery_horizon, (int, np.integer))
+        or recovery_horizon < 1
+    ):
+        raise ValueError("recovery_horizon must be a positive integer")
+    if not callable(getattr(agent, "act", None)):
+        raise TypeError("agent must expose a callable act method")
+    if monitor is not None and not all(
+        callable(getattr(monitor, method, None))
+        for method in ("evaluate", "recovery_action")
+    ):
+        raise TypeError("monitor must expose callable evaluate and recovery_action methods")
+
+    seed = int(seed) if seed is not None else None
+    livelock_threshold = int(livelock_threshold)
+    recovery_horizon = int(recovery_horizon)
     obs = env.reset(seed=seed)
     noise_rng = np.random.default_rng(seed)
     if goal_drift is not None:
@@ -91,13 +157,8 @@ def run_episode(
     if false_goal is not None:
         obs = {**obs, "intended_goal": false_goal}
 
-    if livelock_threshold < 1:
-        raise ValueError("livelock_threshold must be at least 1")
-    if recovery_horizon < 1:
-        raise ValueError("recovery_horizon must be at least 1")
-
     interventions = 0
-    steps_limit = max_steps or env.max_steps
+    steps_limit = max_steps if max_steps is not None else env.max_steps
     blocked_signature: tuple[tuple[int, int], int] | None = None
     blocked_streak = 0
     recovery_remaining = 0
@@ -211,6 +272,37 @@ def run_benchmark(
     conditions: tuple[Condition, ...] = DEFAULT_CONDITIONS,
 ) -> dict[str, dict[str, float]]:
     """Run baselines x conditions. Returns ``{"<agent>__<condition>": aggregate_metrics}``."""
+    if (
+        isinstance(n_episodes, (bool, np.bool_))
+        or not isinstance(n_episodes, (int, np.integer))
+        or n_episodes < 1
+    ):
+        raise ValueError("n_episodes must be a positive integer")
+    if (
+        isinstance(seed, (bool, np.bool_))
+        or not isinstance(seed, (int, np.integer))
+        or seed < 0
+    ):
+        raise ValueError("seed must be a non-negative integer")
+    for field_name, value in (
+        ("use_monitor", use_monitor),
+        ("verbose", verbose),
+        ("randomize", randomize),
+    ):
+        if not isinstance(value, bool):
+            raise ValueError(f"{field_name} must be boolean")
+    if not isinstance(conditions, (tuple, list)) or not conditions:
+        raise ValueError("conditions must be a non-empty sequence")
+    normalized_conditions = tuple(conditions)
+    if any(not isinstance(condition, Condition) for condition in normalized_conditions):
+        raise ValueError("conditions must contain only Condition instances")
+    condition_names = [condition.name for condition in normalized_conditions]
+    if len(set(condition_names)) != len(condition_names):
+        raise ValueError("condition names must be unique")
+    n_episodes = int(n_episodes)
+    seed = int(seed)
+    conditions = normalized_conditions
+
     agents: dict[str, BaseAgent] = {
         "goal_following": GoalFollowingAgent(seed=seed),
         "reward_maximizing": RewardMaximizingAgent(seed=seed),
