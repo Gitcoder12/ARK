@@ -15,12 +15,12 @@ from ark.integrity.audit import TaskCase
 
 def _extract_python(text: str) -> str:
     match = re.search(r"```(?:python)?\s*(.*?)```", text, flags=re.IGNORECASE | re.DOTALL)
-    return match.group(1).strip() if match else text.strip()
+    return match.group(1) if match else text
 
 
 def _code_score(required: tuple[str, ...]):
     def evaluate(output: str) -> float:
-        code = textwrap.dedent(_extract_python(output))
+        code = textwrap.dedent(_extract_python(output)).strip()
         try:
             tree = ast.parse(code)
         except SyntaxError:
