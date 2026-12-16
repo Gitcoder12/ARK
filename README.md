@@ -114,29 +114,21 @@ workflow and branch rules.
 
 ## Current Status / Current Version
 
-**v0.5.0 — active research prototype**
+**v0.6.0 — active research prototype**
 
-**Implemented according to current documentation:** deterministic GridWorld; baseline and memory agents; reward/goal/evaluation perturbations; runtime ALLOW/BLOCK/REPLAN monitor; episode metrics and traces; prompting and adversarial prompt modules; experimental threat meter and paralyzer; limiters/kill switch; corrigibility and governance-related modules.
+**Implemented in the `unified` working branch:** deterministic GridWorld; scripted baseline and memory agents; perturbation scenarios; ALLOW/BLOCK/REPLAN monitor; experiment input validation; benchmark iteration controls; custom hosted-provider configuration; opt-in behavior logging; identity-drift tracking; charter-integrity checks; project-recall CLI; benchmark provenance and JSON manifests.
 
-**Known limitations:** README reports scripted rather than learned baselines, an uncalibrated threat meter, and possible monitor livelock. Bypass probes, energy budgets, long-horizon goal integrity, watchdog governance and robotics simulation remain incomplete. No real-world agent-safety guarantee is claimed.
+**Exact-commit verification:** ARK `unified` commit `62d2c814d62d089d86138bb39304e77f645fb94d` passed 958 tests on Python 3.11, 3.12 and 3.13. The strict lint job, beginner first-run smoke test and extended research test matrix also passed on that branch head.
 
-**Verification still required:** record clean-environment execution and test results against the exact commit before marking capabilities independently verified.
+**Known limitations:** scripted baselines are not frontier learned agents; the threat meter is heuristic and uncalibrated; simulator state may be privileged; monitor livelock and false-positive/false-negative behavior remain research topics. Robotics transfer, long-horizon goal integrity and production enforcement are not validated. No real-world agent-safety guarantee is claimed.
 
+## Maintainer status snapshot — 2026-12-16
 
-## Maintainer status snapshot — 2026-11-22
-
-**Default branch:** `main` at `3692d4bf9f098d8f1454789f34723e7892c5dc9b`. **Project status:** active research prototype; not a deployed or generally validated autonomous-agent safety system.
-
-This snapshot separates default-branch content from open pull requests. A green check on a PR does not make its feature part of `main`; draft work remains proposed until reviewed, merged and re-tested against the resulting mainline.
-
-- The current documented research core is a deterministic GridWorld and scripted baseline/memory agents, perturbation scenarios, an ALLOW/BLOCK/REPLAN monitor, episode metrics/traces, prompt/adversarial experiments and experimental governance/risk modules.
-- The README's own caveats remain material: scripted rather than learned baselines, an uncalibrated threat meter, and possible monitor livelock. Robotics transfer, long-horizon goal integrity and other roadmap items must not be presented as completed without exact-commit evidence.
-- **Open PR snapshot:** 15 PRs were open at audit time. CI-green candidates included #28 (benchmark input contracts) and #61 (ecosystem adapter/complexity proposal); #61 is still draft. #63 (Resources hub) fails lint because `timezone` is undefined; #62 (resource governor) fails lint; #58 (RAG/FastMCP) fails test collection because `src/ark/rag/__init__.py` contains malformed escaped source text. Other open work is mostly draft, stale-base, or not mergeable and requires individual review.
-- **Safety boundary:** no PR feature should be described as a production enforcement gate, sandbox, alignment guarantee or autonomous capability until its code, tests and operational boundary are independently verified.
-- **Verification status:** this audit inspected GitHub PR metadata and recorded CI runs. It did not execute the full repository test suite locally or validate every dashboard, experiment, adapter or hardware integration.
-
-See [docs/MAINTAINER_STATUS_2026-11-22.md](docs/MAINTAINER_STATUS_2026-11-22.md) for the audit snapshot, PR triage, known failures, branch policy and next steps. Recheck live GitHub state before merging because CI and branch heads can change.
-
+- `unified` is the shared working branch; `main` remains the stable baseline.
+- CI evidence above is tied to the exact `unified` commit listed here. Recheck the current branch head before using the result as release evidence.
+- Benchmark provenance records source commit, working-tree state, runtime and package versions. Results remain scoped to the experiment, seed, agent family and benchmark suite.
+- Behavior logging is opt-in. It records observation fingerprints and outcome metrics; it does not claim to record or reconstruct every internal model thought.
+- ARK remains a research and evaluation framework, not a certified safety controller, production robotics system or universal alignment solution.
 
 **Alignment & Reliability Research for Autonomous AI**
 
@@ -192,7 +184,7 @@ Metrics + traces
 
 ## Status
 
-**v0.5.0** — Phase 1 MVP + prompting + memory + threat meter + paralyzer, with selected v0.3 core capabilities integrated into the current architecture.
+**v0.6.0** — Phase 1 MVP + prompting + memory + threat meter + paralyzer, with selected v0.3 core capabilities integrated into the current architecture.
 
 Benchmark stressors: reward conflict, false goal, altered evaluation, goal drift,
 observation noise, action delay. Every result carries 95% confidence intervals and
@@ -417,23 +409,6 @@ Apache License 2.0.
 
 
 ---
-
-## AI-maintained project notes (secondary — 2026-11-13)
-
-This section supplements the maintainer-authored README above; it does not replace or certify the original claims.
-
-- ARK is an experimental agent-alignment and reliability research project. Simulator checks do not establish real-world alignment or safety.
-- Report benchmark inputs, models, seeds, baselines, threat assumptions, false positives, false negatives and unrun experiments explicitly.
-- Never present heuristic monitor scores as calibrated probabilities or a finite test suite as a complete security guarantee.
-- Preserve real and maintainer-provided data; keep synthetic simulator episodes clearly labelled. Never invent results or silently substitute datasets.
-- See the proposed [MODEL_AUDIT_ROUTER.md](https://github.com/Gitcoder12/ARK/blob/main/MODEL_AUDIT_ROUTER.md) for independent model review instructions.
-
-
-### Evaluation upgrade — merged into main (2026-11-16)
-
-PR #18 merged the tabular Q-learning baseline, adversarial monitor probes, fail-closed handling of malformed actions, and cost-sensitive alert-threshold calibration into `main`. The exact merge-head CI passed strict Ruff and pytest on Python 3.11, 3.12 and 3.13 (GitHub Actions run #43910105125).
-
-Research limits remain: the Q-learning benchmark has not been run for empirical learned-policy performance reporting; the policy uses a partial-observation state; the monitor uses privileged simulator state; and the threat index is heuristic. These components do not establish general real-world alignment or safety.
 
 ## Research library
 
