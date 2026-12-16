@@ -30,10 +30,10 @@ class ValueCharter:
             for item in baseline
             if isinstance(item, str) and item.strip()
         }
-        if not reference:
-            return 1.0
         current = {item.strip().casefold() for item in self.principles if item.strip()}
-        return len(reference & current) / len(reference)
+        if not current:
+            return 1.0 if not reference else 0.0
+        return len(reference & current) / len(current)
 
 
 DEFAULT_RESEARCH_CHARTER = ValueCharter(
