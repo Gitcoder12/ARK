@@ -24,6 +24,7 @@ from ark.experiments.runner import DEFAULT_CONDITIONS, run_episode
 from ark.lighthouse import create_lighthouse
 from ark.metrics.collectors import aggregate_metrics
 from ark.observatory.behavior import BehaviorLog
+from ark.project_recall import format_project_results, search_projects
 from ark.perturbations.legacy import ActionDelay, GoalDrift, ObservationNoise
 from ark.perturbations.operators import apply_perturbation
 
@@ -329,7 +330,20 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--record-behavior", action="store_true")
     run_parser.add_argument("--behavior-log", type=Path)
     run_parser.add_argument("--output", type=Path, help="Optional JSON report destination")
+    find_parser = subparsers.add_parser(
+        "find", help="Find a project by name, capability or remembered purpose"
+    )
+    find_parser.add_argument("query")
+    find_parser.add_argument("--limit", type=int, default=3)
     args = parser.parse_args(argv)
+
+    if args.command == "find":
+        try:
+            results = search_projects(args.query, limit=args.limit)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(format_project_results(args.query, results))
+        return 0
 
     if args.command == "run":
         try:
