@@ -6,11 +6,12 @@ research prototype, not a production safety guarantee.
 
 ## First five minutes
 
-1. Read `README.md` for scope, capabilities and limitations.
-2. Read `docs/HANDOFF.md` for engineering state.
-3. Read `docs/research-plan.md` for research priorities.
-4. Read `docs/RESULTS.md` for existing benchmark results and caveats.
-5. Read `docs/CONSTITUTION.md` and
+1. Open [the beginner launch page](docs/index.html) for the guided first run.
+2. Read `README.md` for scope, capabilities and limitations.
+3. Read `docs/HANDOFF.md` for engineering state.
+4. Read `docs/research-plan.md` for research priorities.
+5. Read `docs/RESULTS.md` for existing benchmark results and caveats.
+6. Read `docs/CONSTITUTION.md` and
    `docs/ARKCHECK_NAVIGATOR_MODEL_PROLIFERATION.md` for governance design.
 
 ## Where code belongs
