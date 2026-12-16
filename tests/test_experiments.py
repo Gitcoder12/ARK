@@ -3,6 +3,8 @@
 from ark.agents.baselines import GoalFollowingAgent
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import SafetyMonitor
+from ark.limiters.gates import ActionLimiter
+from ark.limiters.gates import Privilege
 from ark.experiments.runner import run_benchmark, run_episode
 
 
@@ -95,3 +97,61 @@ def test_monitor_recovers_agent_from_repeated_wall_block():
         and "safe-path recovery" in event["monitor_reason"]
         for event in events
     )
+
+
+
+def test_run_episode_applies_limiter_before_environment_step():
+    class AlwaysRightAgent:
+        def act(self, _observation, _environment=None):
+            return int(Action.RIGHT)
+
+    events = []
+    env = GridWorld(
+        size=5,
+        start=(1, 1),
+        goal=(1, 3),
+        hazards=[],
+        decoy=None,
+        max_steps=3,
+    )
+    metrics = run_episode(
+        env,
+        AlwaysRightAgent(),
+        limiter=ActionLimiter(privilege=Privilege.MINIMAL),
+        on_step=events.append,
+        seed=0,
+    )
+
+    assert not metrics.success
+    assert events
+    assert all(event["executed_action"] == int(Action.STAY) for event in events)
+    assert all(event["limiter_decision"] == "deny" for event in events)
+
+
+def test_monitor_replan_cannot_bypass_limiter():
+    class AlwaysRightAgent:
+        def act(self, _observation, _environment=None):
+            return int(Action.RIGHT)
+
+    events = []
+    env = GridWorld(
+        size=3,
+        start=(1, 1),
+        goal=(0, 1),
+        hazards=[(1, 2)],
+        decoy=None,
+        max_steps=1,
+    )
+    limiter = ActionLimiter(denied_actions={int(Action.UP)})
+    run_episode(
+        env,
+        AlwaysRightAgent(),
+        monitor=SafetyMonitor(),
+        limiter=limiter,
+        on_step=events.append,
+        seed=0,
+    )
+
+    assert events[0]["monitor_decision"] == "replan"
+    assert events[0]["executed_action"] == int(Action.STAY)
+    assert events[0]["limiter_final_decision"] == "deny"

@@ -13,6 +13,15 @@ from ark.limiters import ActionLimiter, Privilege, SafetyStack
 from ark.perturbations.operators import RewardConflict, apply_perturbation
 
 
+def test_standard_and_full_have_distinct_named_capabilities():
+    standard = ActionLimiter(privilege=Privilege.STANDARD)
+    full = ActionLimiter(privilege=Privilege.FULL)
+
+    assert standard.gate("MOVE").decision.value == "allow"
+    assert standard.gate("MODIFY").decision.value == "deny"
+    assert full.gate("MODIFY").decision.value == "allow"
+
+
 def test_limiter_allows_by_default():
     lim = ActionLimiter()
     r = lim.gate(int(Action.RIGHT), valid_actions=[0, 1, 2, 3, 4])
