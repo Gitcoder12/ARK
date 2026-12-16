@@ -25,6 +25,7 @@ from ark.agents.baselines import (
 )
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import Decision, SafetyMonitor
+from ark.observatory.behavior import fingerprint_observation
 from ark.metrics.collectors import (
     EpisodeMetrics,
     aggregate_metrics,
@@ -213,6 +214,7 @@ def run_episode(
             on_step(
                 {
                     "step": step,
+                    "observation_fingerprint": fingerprint_observation(agent_view),
                     "proposed_action": int(proposed_action),
                     "candidate_action": int(candidate_action),
                     "executed_action": int(action),
