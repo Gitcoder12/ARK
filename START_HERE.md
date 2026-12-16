@@ -60,11 +60,10 @@ repository root.
 
 ## Branch policy
 
-- `main` is the only stable integration baseline.
-- `feat/<short-name>` — one feature per PR.
-- `fix/<short-name>` — one bug fix per PR.
-- `docs/<short-name>` — documentation-only work.
-- Keep branches that back open PRs.
-- After merge, verify the merge commit and main CI before deleting the source branch.
-- Compare orphan branches with `main` and preserve unique work before deleting.
-- Avoid permanent parallel integration branches and duplicate documentation branches.
+- `main` is the stable release baseline; do not commit experimental work directly to it.
+- `unified` is the shared working/integration branch for this portfolio.
+- Make routine fixes and improvements on `unified`; do not create extra branches by default.
+- Use a short-lived `feat/<name>` or `fix/<name>` branch only when a focused review/PR genuinely needs isolation.
+- Keep branches that back open PRs until their unique work is reconciled.
+- Verify the exact merge commit and CI before merging into `main`.
+- Never delete a branch until its unique commits are preserved or intentionally discarded.
