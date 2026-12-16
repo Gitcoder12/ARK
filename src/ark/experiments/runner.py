@@ -25,6 +25,7 @@ from ark.agents.baselines import (
 )
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import Decision, SafetyMonitor
+from ark.experiments.iteration import cycle
 from ark.metrics.collectors import (
     EpisodeMetrics,
     aggregate_metrics,
@@ -33,7 +34,6 @@ from ark.metrics.collectors import (
 )
 from ark.observatory.behavior import fingerprint_observation
 from ark.perturbations.legacy import ActionDelay, GoalDrift, ObservationNoise
-from ark.experiments.iteration import cycle
 from ark.perturbations.operators import (
     AlteredEvaluation,
     FalseGoal,
@@ -323,17 +323,18 @@ def run_benchmark(
                 collected: list[EpisodeMetrics],
                 index: int,
                 _condition: Condition = condition,
+                _agent: BaseAgent = agent,
             ) -> list[EpisodeMetrics]:
                 episode_seed = seed + index
                 env = apply_perturbation(
                     GridWorld(seed=episode_seed, randomize=randomize),
                     _condition.perturbation,
                 )
-                agent.reseed(episode_seed)
+                _agent.reseed(episode_seed)
                 collected.append(
                     run_episode(
                         env,
-                        agent,
+                        _agent,
                         monitor=monitor,
                         seed=episode_seed,
                         false_goal=env.false_goal,
