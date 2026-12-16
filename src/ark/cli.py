@@ -148,6 +148,7 @@ def run_evaluation(
             _trusted: Any = trusted,
             _episode_id: str = episode_id,
             _agent_name: str = agent_label,
+            _episode_seed: int = episode_seed,
             _behavior_log: BehaviorLog | None = behavior_log,
             _sampling_settings: dict[str, str] = sampling_settings,
         ) -> None:
@@ -171,7 +172,7 @@ def run_evaluation(
                     model_version=None,
                     condition=effective_perturbation,
                     monitor_mode=monitor,
-                    episode_seed=episode_seed,
+                    episode_seed=_episode_seed,
                     step=int(event["step"]),
                     proposed_action=str(event["proposed_action"]),
                     executed_action=str(event["executed_action"]),
