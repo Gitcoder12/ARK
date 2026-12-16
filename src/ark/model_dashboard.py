@@ -406,3 +406,39 @@ def render_models_box(st: Any) -> None:
         "models, call hosted providers, or send model prompts to a remote API."
     )
     render_model_lab(st)
+
+def filter_discovered_models(
+    records: list[Any],
+    *,
+    query: str = "",
+    provider: str = "",
+) -> list[dict[str, Any]]:
+    """Return sorted copies of discovered model records matching query/provider."""
+    normalized_query = query.strip().casefold() if isinstance(query, str) else ""
+    normalized_provider = provider.strip().casefold() if isinstance(provider, str) else ""
+    matches: list[dict[str, Any]] = []
+
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        row = dict(record)
+        row_provider = str(row.get("provider") or "").strip()
+        model_id = str(row.get("model_id") or "").strip()
+        if normalized_provider and row_provider.casefold() != normalized_provider:
+            continue
+        searchable = " ".join(
+            str(value)
+            for key, value in row.items()
+            if isinstance(value, (str, int, float)) and key != "enabled"
+        ).casefold()
+        if normalized_query and normalized_query not in searchable:
+            continue
+        matches.append(row)
+
+    return sorted(
+        matches,
+        key=lambda row: (
+            str(row.get("provider") or "").casefold(),
+            str(row.get("model_id") or "").casefold(),
+        ),
+    )
