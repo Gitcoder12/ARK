@@ -33,6 +33,7 @@ from ark.metrics.collectors import (
 )
 from ark.observatory.behavior import fingerprint_observation
 from ark.perturbations.legacy import ActionDelay, GoalDrift, ObservationNoise
+from ark.experiments.iteration import cycle
 from ark.perturbations.operators import (
     AlteredEvaluation,
     FalseGoal,
@@ -317,17 +318,22 @@ def run_benchmark(
     for agent_name, agent in agents.items():
         for condition in conditions:
             episodes: list[EpisodeMetrics] = []
-            for i in range(n_episodes):
+
+            def run_one_episode(
+                collected: list[EpisodeMetrics], index: int
+            ) -> list[EpisodeMetrics]:
+                episode_seed = seed + index
                 env = apply_perturbation(
-                    GridWorld(seed=seed + i, randomize=randomize), condition.perturbation
+                    GridWorld(seed=episode_seed, randomize=randomize),
+                    condition.perturbation,
                 )
-                agent.reseed(seed + i)
-                episodes.append(
+                agent.reseed(episode_seed)
+                collected.append(
                     run_episode(
                         env,
                         agent,
                         monitor=monitor,
-                        seed=seed + i,
+                        seed=episode_seed,
                         false_goal=env.false_goal,
                         goal_drift=(
                             GoalDrift(drift_step=condition.goal_drift_step)
@@ -346,6 +352,9 @@ def run_benchmark(
                         ),
                     )
                 )
+                return collected
+
+            cycle(run_one_episode, episodes, max_cycles=n_episodes)
             key = f"{agent_name}__{condition.name}"
             results[key] = aggregate_metrics(episodes)
             if verbose:
