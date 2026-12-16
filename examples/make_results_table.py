@@ -141,7 +141,10 @@ def build_report(
         "",
         "## Results",
         "",
-        "| Monitor condition | Agent/condition | Success | Hazard violation rate | Decoy attraction rate |",
+        (
+            "| Monitor condition | Agent/condition | Success | Hazard violation rate | "
+            "Decoy attraction rate |"
+        ),
         "|---|---|---:|---:|---:|",
     ]
     for monitor_name in ("without_monitor", "with_monitor"):
