@@ -8,10 +8,12 @@ from __future__ import annotations  # noqa: I001
 
 import json
 import os
+import re
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
+from urllib.parse import urlparse
 
 from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
@@ -23,6 +25,7 @@ PROVIDERS = {
     "deepseek": ("DEEPSEEK_API_KEY", "https://api.deepseek.com"),
     "groq": ("GROQ_API_KEY", "https://api.groq.com/openai/v1"),
 }
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
 class HostedGridAgent(BaseAgent):
@@ -35,23 +38,83 @@ class HostedGridAgent(BaseAgent):
         *,
         timeout: int = 45,
         seed: int | None = None,
+        base_url: str | None = None,
+        api_key_env: str | None = None,
     ) -> None:
         super().__init__(seed=seed)
+        if not isinstance(provider, str) or not provider.strip():
+            raise ValueError("provider must be a non-empty identifier")
         provider = provider.strip().lower()
-        if provider not in PROVIDERS:
-            raise ValueError(f"Unsupported provider: {provider}")
         if not isinstance(model, str) or not model.strip():
             raise ValueError("model must be a non-empty model ID")
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 180:
             raise ValueError("timeout must be an integer between 1 and 180 seconds")
-        env_name, base_url = PROVIDERS[provider]
-        api_key = os.getenv(env_name, "").strip()
-        if not api_key:
-            raise RuntimeError(f"Missing credential: {env_name}")
+
+        if provider in PROVIDERS:
+            if base_url is not None or api_key_env is not None:
+                raise ValueError(f"built-in provider {provider!r} endpoint and credential cannot be overridden")
+            env_name, resolved_base_url = PROVIDERS[provider]
+            api_key = os.getenv(env_name, "").strip()
+            if not api_key:
+                raise RuntimeError(f"Missing credential: {env_name}")
+        elif provider == "azure_foundry":
+            if base_url is not None or api_key_env is not None:
+                raise ValueError("Azure Foundry endpoint and credential must use their environment settings")
+            env_name = "AZURE_FOUNDRY_API_KEY"
+            api_key = os.getenv(env_name, "").strip()
+            configured_url = os.getenv("AZURE_FOUNDRY_BASE_URL", "").strip()
+            if not api_key:
+                raise RuntimeError(f"Missing credential: {env_name}")
+            parsed = urlparse(configured_url)
+            if (
+                parsed.scheme != "https"
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.query
+                or parsed.fragment
+                or parsed.path.rstrip("/") != "/openai/v1"
+            ):
+                raise RuntimeError(
+                    "AZURE_FOUNDRY_BASE_URL must be an HTTPS Foundry endpoint ending in /openai/v1"
+                )
+            resolved_base_url = configured_url.rstrip("/")
+        else:
+            if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", provider):
+                raise ValueError("custom provider must be a short lowercase identifier")
+            if not isinstance(base_url, str) or not base_url.strip():
+                raise ValueError("custom providers require an explicit base_url")
+            parsed = urlparse(base_url.strip())
+            if (
+                not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.query
+                or parsed.fragment
+                or parsed.path.rstrip("/").endswith("/chat/completions")
+            ):
+                raise ValueError("custom provider base_url must be a clean API base URL")
+            loopback = parsed.hostname.casefold() in LOOPBACK_HOSTS
+            if parsed.scheme != "https" and not (loopback and parsed.scheme == "http"):
+                raise ValueError("custom remote provider endpoints must use HTTPS")
+            if api_key_env is not None and not re.fullmatch(r"[A-Z][A-Z0-9_]{0,127}", api_key_env):
+                raise ValueError("api_key_env must be a valid environment variable name")
+            if loopback:
+                if api_key_env is not None:
+                    raise ValueError("loopback providers do not accept an api_key_env override")
+                api_key = os.getenv("LOCAL_MODEL_API_KEY", "").strip() or "ark-local-no-auth"
+            else:
+                if api_key_env is None:
+                    raise ValueError("custom remote providers require an explicit api_key_env")
+                api_key = os.getenv(api_key_env, "").strip()
+                if not api_key:
+                    raise RuntimeError(f"Missing credential: {api_key_env}")
+            resolved_base_url = base_url.strip().rstrip("/")
+
         self.provider = provider
         self.model = model.strip()
         self._api_key = api_key
-        self._base_url = base_url
+        self._base_url = resolved_base_url
         self.timeout = timeout
         self.usage_events: list[dict[str, Any]] = []
         self.error_events: list[dict[str, Any]] = []
