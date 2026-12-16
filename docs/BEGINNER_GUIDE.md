@@ -79,3 +79,14 @@ The default examples use built-in simulated agents. They do not need API keys, c
 2. Read the JSON summaries.
 3. Run `pytest -q` to check the installed project.
 4. Read [START_HERE.md](../START_HERE.md) when you are ready to explore the code.
+
+
+## Verify the command-line installation
+
+After installing the project in editable mode, run:
+
+```bash
+ark --help
+```
+
+This confirms the ARK command is available and lists the supported command groups.
