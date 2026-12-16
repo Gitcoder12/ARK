@@ -52,7 +52,9 @@ class HostedGridAgent(BaseAgent):
 
         if provider in PROVIDERS:
             if base_url is not None or api_key_env is not None:
-                raise ValueError(f"built-in provider {provider!r} endpoint and credential cannot be overridden")
+                raise ValueError(
+                    f"built-in provider {provider!r} endpoint and credential cannot be overridden"
+                )
             env_name, resolved_base_url = PROVIDERS[provider]
             api_key = os.getenv(env_name, "").strip()
             if not api_key:
