@@ -12,14 +12,17 @@ ARK is a synthetic GridWorld research framework. Its rule-based monitor is not a
 
 ## Latest completed CI evidence
 
-- **Verified commit:** `6b966c4d1e501d95fc6cf4a2ae6463698b511dcc`
-- **CI run:** [50137919410](https://github.com/Gitcoder12/ARK/actions/runs/50137919410) — success.
-- **Extended Research Test Matrix:** [50137919286](https://github.com/Gitcoder12/ARK/actions/runs/50137919286) — success.
-- **Joint ARK + RepoForge integration:** [50137919554](https://github.com/Gitcoder12/ARK/actions/runs/50137919554) — success.
-- **Beginner first-run smoke:** [50137919252](https://github.com/Gitcoder12/ARK/actions/runs/50137919252) — success.
-- **Pytest:** 976 passed on each of Python 3.11, 3.12, and 3.13; Ruff lint passed.
+- **Verified commit:** `bfc3ba8e8d841c3f8d650e5fb2dbf9924836b24d`
+- **CI run:** [50142200918](https://github.com/Gitcoder12/ARK/actions/runs/50142200918) — success.
+- **Extended Research Test Matrix:** [50142200946](https://github.com/Gitcoder12/ARK/actions/runs/50142200946) — success.
+- **Joint ARK + RepoForge integration:** [50142200952](https://github.com/Gitcoder12/ARK/actions/runs/50142200952) — success.
+- **Beginner first-run smoke:** [50142200926](https://github.com/Gitcoder12/ARK/actions/runs/50142200926) — success.
+- **Pytest:** 985 passed on each of Python 3.11, 3.12, and 3.13; Ruff lint passed.
+- **Recovery observability:** episode metrics now expose dedicated recovery activations/steps and CLI JSON includes the full per-step trace; regression tests cover wall interventions, trusted-state isolation, and recovery activation.
+- **Hosted quota metadata:** malformed/non-finite quota values are rejected before entering hosted-model reports; tests use mocked responses only.
 - These checks do not execute the manual zero-budget workflow, live Ollama inference, live OpenRouter inference, the scheduled research-feed workflow, or every Streamlit page.
 - Model Radar's automatic PR creation was disabled after a verified repository-token permission failure. The replacement workflow validates and uploads a read-only candidate artifact; its next scheduled/manual run is still pending.
+- The zero-budget workflow now runs offline by default. The hosted OpenRouter job is gated behind an explicit `run_hosted: true` dispatch input and remains capped at ten requests; no live request was made in CI.
 - This evidence is for the exact commit above. Any later code or workflow change requires a fresh exact-commit run.
 
 ## Acceptance gates
