@@ -149,6 +149,7 @@ def render_openrouter_audit(st: Any, models: list[dict[str, Any]]) -> None:
                             "monitor": monitor,
                             "episodes": len(episode_rows),
                             "summary": report.get("summary", {}),
+                            "provider_telemetry": report.get("provider_telemetry", {}),
                             "invalid_response_rate": invalid / len(episode_rows) if episode_rows else 0.0,
                             "invalid_response_episodes": invalid,
                             "episode_evidence": episode_rows,
