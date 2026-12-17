@@ -160,7 +160,7 @@ def build_report(
         lines.append(f"Markdown output: `{markdown_path.as_posix()}`")
     if json_path is not None:
         lines.append(f"JSON manifest: `{json_path.as_posix()}`")
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 def main() -> None:
