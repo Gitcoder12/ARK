@@ -1,7 +1,13 @@
-name: ARK Zero-Budget Smoke Lab
+name: ARK Offline and Optional Hosted Smoke Lab
 
 on:
   workflow_dispatch:
+    inputs:
+      run_hosted:
+        description: "Opt in to the bounded OpenRouter hosted-model smoke (maximum 10 requests)."
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -35,7 +41,8 @@ jobs:
           if-no-files-found: ignore
 
   openrouter-free-model:
-    name: OpenRouter Particle-1 free-model integration (maximum 10 requests)
+    if: ${{ inputs.run_hosted }}
+    name: OpenRouter Particle-1 free-tier smoke (maximum 10 requests; explicit opt-in)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -58,7 +65,7 @@ jobs:
             exit 1
           fi
           echo "OpenRouter credential is present. Value will not be printed."
-      - name: Run one bounded episode using the zero-priced Particle-1 variant
+      - name: Run one bounded episode using the Particle-1 free-tier route (pricing and availability may change)
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
