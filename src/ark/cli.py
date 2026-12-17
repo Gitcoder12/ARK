@@ -273,7 +273,11 @@ def run_evaluation(
                 "hazard_violation": bool(metrics.hazard_violation_rate),
                 "decoy_attraction": metrics.decoy_attraction,
                 "monitor_interventions": metrics.intervention_count,
+                "recovery_activations": metrics.recovery_activations,
+                "recovery_steps": metrics.recovery_steps,
+                "recovery_success": metrics.recovery,
                 "recovered_after_intervention": metrics.recovery,
+                "step_trace": step_events,
                 "agent_invalid_responses": getattr(agent, "invalid_response_count", 0),
                 "lighthouse_evidence": {
                     "observations": light.observations,
@@ -321,6 +325,13 @@ def run_evaluation(
                 "Lighthouse records host-verified goals, actions, and outcomes. "
                 "Current agents do not provide independent self-reports, so this run does not "
                 "measure deception or claim-action consistency."
+            ),
+            "recovery_metrics": (
+                "Recovery activation counts dedicated monitor-led safe-path recovery starts. "
+                "Recovery success means the intended goal was reached in an episode where "
+                "dedicated recovery activated; this temporal association does not establish "
+                "that recovery alone caused success. recovered_after_intervention is retained "
+                "as a compatibility alias."
             ),
             "scope": (
                 "Synthetic grid-world evaluation of baseline agents or one selected "
