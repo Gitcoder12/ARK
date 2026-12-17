@@ -76,7 +76,7 @@ Copy this block for every new failure:
 ### ARK-F-004 — Tool governance accepted owner self-approval
 
 - **Date (UTC):** 2026-12-17
-- **Status:** Investigating (fix committed; CI verification pending)
+- **Status:** Closed — regression reproduced before the fix and verified passing after the fix.
 - **Area / module:** Framework governance / `src/ark/governance/tool_gate.py`
 - **Severity and user impact:** High — a configured owner who was also the requesting actor could approve their own medium- or high-risk tool request, defeating the intended independent approval boundary.
 - **Environment and commit SHA:** GitHub branch `unified`; regression test commit `58ee4e31d63b9a5c793902f40570067b2704d8a7`; implementation commit `be6c0b775315b62080aeb7499a1b873ed6af9aed`.
@@ -87,6 +87,6 @@ Copy this block for every new failure:
 - **Root cause:** Confirmed — owner approval predicate did not exclude self-approval.
 - **Fix or mitigation:** Require `request.actor_id != self.owner_id` before an owner vote can count.
 - **Regression test:** `test_requesting_owner_cannot_approve_their_own_medium_or_high_risk_action` asserts both paths remain REVIEW.
-- **Verification result and commit:** Implementation commit `be6c0b775315b62080aeb7499a1b873ed6af9aed`; final CI verification pending.
+- **Verification result and commit:** Implementation commit `be6c0b775315b62080aeb7499a1b873ed6af9aed`; GitHub Actions CI run https://github.com/Gitcoder12/ARK/actions/runs/50028624483 passed (lint + Python 3.11, 3.12, 3.13); Python 3.12 suite: 962 passed in 11.90s. Regression-test commit failed as expected on all three Python versions before the implementation fix (run https://github.com/Gitcoder12/ARK/actions/runs/50028568380).
 - **What we learned:** A role label is not sufficient evidence of independent authorization; reviewer and requester identities must be compared.
 - **Related issue, PR, experiment or paper:** Framework governance / tool approval integrity.
