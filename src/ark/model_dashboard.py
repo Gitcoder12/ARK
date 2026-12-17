@@ -15,6 +15,7 @@ from ark.model_registry import (
     save_audit_record,
     search_audits,
 )
+from ark.provider_keys import render_openrouter_audit, render_provider_keys
 
 
 def _episode_evidence(report: dict[str, Any]) -> list[dict[str, Any]]:
@@ -401,11 +402,16 @@ def render_models_box(st: Any) -> None:
         "Discover local models, audit them against ARK's stress matrix, and search "
         "their saved reliability evidence."
     )
-    st.info(
-        "This workspace currently connects to local Ollama only. It does not download "
-        "models, call hosted providers, or send model prompts to a remote API."
+    provider_tab, local_tab, registry_tab = st.tabs(
+        ["OpenRouter · Hosted models", "Local Ollama", "Audit registry"]
     )
-    render_model_lab(st)
+    with provider_tab:
+        models = render_provider_keys(st)
+        render_openrouter_audit(st, models)
+    with local_tab:
+        _render_model_audit(st)
+    with registry_tab:
+        _render_model_registry(st)
 
 def filter_discovered_models(
     records: list[Any],

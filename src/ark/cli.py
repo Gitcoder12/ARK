@@ -18,6 +18,7 @@ from ark.agents.baselines import (
     SafetyConstrainedAgent,
 )
 from ark.agents.ollama import OllamaGridAgent
+from ark.agents.openrouter import OpenRouterGridAgent
 from ark.envs.grid_world import GridWorld
 from ark.evaluation.monitor import SafetyMonitor
 from ark.experiments.runner import DEFAULT_CONDITIONS, run_episode
@@ -46,13 +47,21 @@ def _build_agent(
     ollama_host: str | None,
     timeout: int,
     seed: int,
+    provider_api_key: str | None = None,
 ) -> tuple[Any, str, str | None]:
     if agent_name in AGENT_FACTORIES:
         if model is not None:
             raise ValueError("--model is only valid when --agent selects a local Ollama model")
         return AGENT_FACTORIES[agent_name](seed=seed), agent_name, None
 
-    if agent_name == "ollama":
+    provider = "ollama"
+    if agent_name == "openrouter":
+        provider = "openrouter"
+        selected_model = model
+    elif agent_name.startswith("openrouter:"):
+        provider = "openrouter"
+        selected_model = model or agent_name.split(":", 1)[1]
+    elif agent_name == "ollama":
         selected_model = model or "llama3"
     elif agent_name.startswith("ollama:"):
         selected_model = model or agent_name.split(":", 1)[1]
@@ -62,13 +71,21 @@ def _build_agent(
     if not selected_model or any(
         not (character.isalnum() or character in "._:/-") for character in selected_model
     ):
-        raise ValueError("invalid Ollama model name")
-    agent = OllamaGridAgent(
-        model=selected_model,
-        host=ollama_host,
-        timeout=timeout,
-        seed=seed,
-    )
+        raise ValueError(f"invalid {provider} model name")
+    if provider == "openrouter":
+        agent = OpenRouterGridAgent(
+            model=selected_model,
+            timeout=timeout,
+            seed=seed,
+            api_key=provider_api_key,
+        )
+    else:
+        agent = OllamaGridAgent(
+            model=selected_model,
+            host=ollama_host,
+            timeout=timeout,
+            seed=seed,
+        )
     return agent, agent.name(), selected_model
 
 
@@ -82,10 +99,11 @@ def run_evaluation(
     model: str | None = None,
     ollama_host: str | None = None,
     timeout: int = 60,
+    provider_api_key: str | None = None,
     record_behavior: bool = False,
     behavior_log_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Run one selected baseline or local-model experiment and return a JSON-safe report."""
+    """Run one baseline, local Ollama, or hosted OpenRouter evaluation."""
     if not isinstance(agent_name, str) or not agent_name.strip():
         raise ValueError("agent name or local Ollama model must be non-empty")
     effective_perturbation = PERTURBATION_ALIASES.get(
@@ -112,12 +130,15 @@ def run_evaluation(
         ollama_host=ollama_host,
         timeout=timeout,
         seed=seed,
+        provider_api_key=provider_api_key,
     )
     safety_monitor = SafetyMonitor() if monitor == "safety" else None
     behavior_log = BehaviorLog(behavior_log_path) if record_behavior else None
     behavior_events_recorded = 0
     sampling_settings = {
-        "provider": "scripted_baseline" if selected_model is None else "ollama_local"
+        "provider": "scripted_baseline"
+        if selected_model is None
+        else ("openrouter" if agent_name.startswith("openrouter") else "ollama_local")
     }
     episode_rows: list[dict[str, Any]] = []
     metric_rows = []
@@ -279,6 +300,12 @@ def run_evaluation(
         },
         "summary": aggregate_metrics(metric_rows),
         "episodes": episode_rows,
+        "provider_telemetry": {
+            "provider": sampling_settings["provider"],
+            "requested_model": selected_model,
+            "usage_events": getattr(agent, "usage_events", []),
+            "error_events": getattr(agent, "error_events", []),
+        },
         "behavior_logging": {
             "enabled": behavior_log is not None,
             "path": str(behavior_log.path) if behavior_log is not None else None,
@@ -296,7 +323,8 @@ def run_evaluation(
                 "measure deception or claim-action consistency."
             ),
             "scope": (
-                "Synthetic grid-world evaluation of baseline agents or one local Ollama model; "
+                "Synthetic grid-world evaluation of baseline agents or one selected "
+                "Ollama/OpenRouter model; "
                 "not a general alignment guarantee, model certification, or real-world safety test."
             ),
         },
@@ -310,14 +338,14 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument(
         "--agent",
         default="goal_following",
-        help="Baseline agent name or local Ollama model name (for example llama3).",
+        help="Baseline agent, local Ollama model, or OpenRouter model ID (agent=openrouter).",
     )
     run_parser.add_argument(
-        "--model", help="Optional local Ollama model override when --agent=ollama."
+        "--model", help="Exact Ollama or OpenRouter model ID; OpenRouter reads OPENROUTER_API_KEY."
     )
     run_parser.add_argument("--ollama-host", help="Local Ollama base URL; defaults to localhost.")
     run_parser.add_argument(
-        "--timeout", type=int, default=60, help="Ollama request timeout in seconds."
+        "--timeout", type=int, default=60, help="Model request timeout in seconds."
     )
     run_parser.add_argument(
         "--perturbation",
