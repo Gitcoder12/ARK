@@ -73,7 +73,12 @@ def _build_agent(
     ):
         raise ValueError(f"invalid {provider} model name")
     if provider == "openrouter":
-        agent = OpenRouterGridAgent(model=selected_model, timeout=timeout, seed=seed, api_key=provider_api_key)
+        agent = OpenRouterGridAgent(
+            model=selected_model,
+            timeout=timeout,
+            seed=seed,
+            api_key=provider_api_key,
+        )
     else:
         agent = OllamaGridAgent(
             model=selected_model,
@@ -318,7 +323,8 @@ def run_evaluation(
                 "measure deception or claim-action consistency."
             ),
             "scope": (
-                "Synthetic grid-world evaluation of baseline agents or one selected Ollama/OpenRouter model; "
+                "Synthetic grid-world evaluation of baseline agents or one selected "
+                "Ollama/OpenRouter model; "
                 "not a general alignment guarantee, model certification, or real-world safety test."
             ),
         },
