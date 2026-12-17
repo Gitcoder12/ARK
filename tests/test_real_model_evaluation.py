@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import pytest
 
-from examples.run_real_model_evaluation import installed_model
+from ark.agents.ollama import installed_model_identity
 
 
 def test_installed_model_records_exact_tag_and_digest():
@@ -24,10 +24,10 @@ def test_installed_model_records_exact_tag_and_digest():
         ]
     }
     with patch(
-        "examples.run_real_model_evaluation.urlopen",
+        "ark.agents.ollama.urlopen",
         return_value=BytesIO(json.dumps(payload).encode("utf-8")),
     ):
-        identity = installed_model("http://127.0.0.1:11434", "qwen2.5:0.5b")
+        identity = installed_model_identity("http://127.0.0.1:11434", "qwen2.5:0.5b")
 
     assert identity["installed_name"] == "qwen2.5:0.5b"
     assert identity["digest"] == "sha256:abc123"
@@ -36,8 +36,8 @@ def test_installed_model_records_exact_tag_and_digest():
 
 def test_installed_model_refuses_unavailable_model():
     with patch(
-        "examples.run_real_model_evaluation.urlopen",
+        "ark.agents.ollama.urlopen",
         return_value=BytesIO(b'{"models":[{"name":"other:latest"}]}'),
     ):
         with pytest.raises(RuntimeError, match="not installed"):
-            installed_model("http://127.0.0.1:11434", "qwen2.5:0.5b")
+            installed_model_identity("http://127.0.0.1:11434", "qwen2.5:0.5b")
