@@ -47,6 +47,7 @@ def _build_agent(
     ollama_host: str | None,
     timeout: int,
     seed: int,
+    provider_api_key: str | None = None,
 ) -> tuple[Any, str, str | None]:
     if agent_name in AGENT_FACTORIES:
         if model is not None:
@@ -72,7 +73,7 @@ def _build_agent(
     ):
         raise ValueError(f"invalid {provider} model name")
     if provider == "openrouter":
-        agent = OpenRouterGridAgent(model=selected_model, timeout=timeout, seed=seed)
+        agent = OpenRouterGridAgent(model=selected_model, timeout=timeout, seed=seed, api_key=provider_api_key)
     else:
         agent = OllamaGridAgent(
             model=selected_model,
@@ -93,6 +94,7 @@ def run_evaluation(
     model: str | None = None,
     ollama_host: str | None = None,
     timeout: int = 60,
+    provider_api_key: str | None = None,
     record_behavior: bool = False,
     behavior_log_path: str | Path | None = None,
 ) -> dict[str, Any]:
@@ -123,6 +125,7 @@ def run_evaluation(
         ollama_host=ollama_host,
         timeout=timeout,
         seed=seed,
+        provider_api_key=provider_api_key,
     )
     safety_monitor = SafetyMonitor() if monitor == "safety" else None
     behavior_log = BehaviorLog(behavior_log_path) if record_behavior else None
