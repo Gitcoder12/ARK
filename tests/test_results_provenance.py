@@ -70,3 +70,35 @@ def test_report_discloses_commit_scope_and_exact_reproduction_command():
     assert "does not include Q-learning" in report
     assert "--fixed-layout" in report
     assert "docs/RESULTS.json" in report
+
+
+
+def test_report_uses_real_line_breaks_and_preserves_result_values():
+    report = build_report(
+        episodes=40,
+        seed=42,
+        results=_sample_results(),
+        provenance=_sample_provenance(),
+    )
+
+    assert "\\n" in report
+    assert "\\\\n" not in report
+    assert "| without_monitor | goal_following__none | 0.50 | 0.10 | 0.20 |" in report
+    assert "| with_monitor | goal_following__none | 0.50 | 0.10 | 0.20 |" in report
+
+
+def test_report_writes_machine_readable_manifest(tmp_path):
+    import json
+
+    manifest_path = tmp_path / "results.json"
+    build_report(
+        episodes=40,
+        seed=42,
+        results=_sample_results(),
+        provenance=_sample_provenance(),
+        json_path=manifest_path,
+    )
+
+    saved = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert saved["source"]["git_commit"] == "abc123"
+    assert saved["results"] == _sample_results()
