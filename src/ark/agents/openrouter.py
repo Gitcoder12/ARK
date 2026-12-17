@@ -13,7 +13,7 @@ from ark.openrouter import chat_completion
 class OpenRouterGridAgent(BaseAgent):
     """Request one bounded discrete action from an exact OpenRouter model ID."""
 
-    def __init__(self, model: str, timeout: int = 60, seed: int | None = None) -> None:
+    def __init__(self, model: str, timeout: int = 60, seed: int | None = None, api_key: str | None = None) -> None:
         super().__init__(seed=seed)
         if not isinstance(model, str) or not model.strip():
             raise ValueError("OpenRouter model ID must be non-empty")
@@ -21,6 +21,7 @@ class OpenRouterGridAgent(BaseAgent):
             raise ValueError("timeout must be between 1 and 300 seconds")
         self.model = model.strip()
         self.timeout = timeout
+        self.api_key = api_key
         self.invalid_response_count = 0
         self.usage_events: list[dict[str, Any]] = []
         self.error_events: list[dict[str, Any]] = []
@@ -60,6 +61,7 @@ class OpenRouterGridAgent(BaseAgent):
                 {"role": "user", "content": prompt},
             ],
             timeout=self.timeout,
+            api_key=self.api_key,
         )
         latency_ms = round((time.perf_counter() - started) * 1000, 2)
         choice = envelope["choices"][0]
