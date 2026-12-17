@@ -101,12 +101,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if not 1 <= args.max_models <= 10:
+            raise ValueError("--max-models must be between 1 and 10")
+        installed = discover_local_ollama_models()
         if args.model:
             models = list(dict.fromkeys(item.strip() for item in args.model if item.strip()))
+            missing = sorted(set(models) - set(installed))
+            if missing:
+                raise ValueError("model tags are not installed in local Ollama: " + ", ".join(missing))
         else:
-            if not 1 <= args.max_models <= 10:
-                raise ValueError("--max-models must be between 1 and 10")
-            models = discover_local_ollama_models()[: args.max_models]
+            models = installed[: args.max_models]
         report = run_local_ollama_scan(
             models,
             episodes_per_case=args.episodes,
