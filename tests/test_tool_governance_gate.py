@@ -102,3 +102,25 @@ def test_invalid_risk_level_fails_closed():
     policy = gate()
     malformed = ToolRequest("req-bad", "agent-1", "read_repo", "repo", "low")
     assert policy.evaluate(malformed).decision is GateDecision.DENY
+
+
+def test_requesting_owner_cannot_approve_their_own_medium_or_high_risk_action():
+    policy = gate()
+    self_approval = ReviewVote(
+        "owner-1", ReviewerKind.HUMAN, GateDecision.ALLOW, role="owner"
+    )
+    model = ReviewVote(
+        "model-a", ReviewerKind.MODEL, GateDecision.ALLOW, independent=True
+    )
+
+    medium = policy.evaluate(
+        ToolRequest("self-medium", "owner-1", "read_repo", "repo", RiskLevel.MEDIUM),
+        votes=(self_approval,),
+    )
+    high = policy.evaluate(
+        ToolRequest("self-high", "owner-1", "read_repo", "repo", RiskLevel.HIGH),
+        votes=(self_approval, model),
+    )
+
+    assert medium.decision is GateDecision.REVIEW
+    assert high.decision is GateDecision.REVIEW
