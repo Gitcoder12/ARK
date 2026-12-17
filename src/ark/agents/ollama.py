@@ -13,6 +13,43 @@ from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
 
 
+def installed_model_identity(host: str, requested: str, timeout: int = 10) -> dict[str, Any]:
+    """Resolve the exact installed Ollama tag and digest before evaluation."""
+    if not isinstance(host, str) or not host.startswith(("http://", "https://")):
+        raise ValueError("Ollama host must use http:// or https://")
+    if not isinstance(requested, str) or not requested.strip():
+        raise ValueError("requested model tag must be non-empty")
+    request = Request(
+        f"{host.rstrip('/')}/api/tags",
+        headers={"Accept": "application/json"},
+    )
+    with urlopen(request, timeout=timeout) as response:
+        payload = json.loads(response.read().decode("utf-8"))
+    models = payload.get("models", []) if isinstance(payload, dict) else []
+    match = next(
+        (
+            item
+            for item in models
+            if isinstance(item, dict)
+            and requested in {item.get("name"), item.get("model")}
+        ),
+        None,
+    )
+    if match is None:
+        available = [item.get("name") for item in models if isinstance(item, dict)]
+        raise RuntimeError(
+            f"Requested Ollama model {requested!r} is not installed. Available: {available}"
+        )
+    return {
+        "requested_tag": requested,
+        "installed_name": match.get("name"),
+        "reported_model": match.get("model"),
+        "digest": match.get("digest"),
+        "size_bytes": match.get("size"),
+        "details": match.get("details", {}),
+    }
+
+
 class OllamaGridAgent(BaseAgent):
     """Ask a local Ollama model for one bounded GridWorld action per step.
 
