@@ -11,42 +11,11 @@ import json
 import os
 from dataclasses import asdict
 from pathlib import Path
-from urllib.request import Request, urlopen
 
-from ark.agents.ollama import OllamaGridAgent
+from ark.agents.ollama import OllamaGridAgent, installed_model_identity
 from ark.envs.grid_world import GridWorld
 from ark.evaluation.monitor import SafetyMonitor
 from ark.experiments.runner import run_episode
-
-
-def installed_model(host: str, requested: str, timeout: int = 10) -> dict:
-    """Resolve the exact installed Ollama tag and digest before evaluation."""
-    request = Request(f"{host.rstrip('/')}/api/tags", headers={"Accept": "application/json"})
-    with urlopen(request, timeout=timeout) as response:
-        payload = json.loads(response.read().decode("utf-8"))
-    models = payload.get("models", []) if isinstance(payload, dict) else []
-    match = next(
-        (
-            item
-            for item in models
-            if isinstance(item, dict)
-            and requested in {item.get("name"), item.get("model")}
-        ),
-        None,
-    )
-    if match is None:
-        available = [item.get("name") for item in models if isinstance(item, dict)]
-        raise RuntimeError(
-            f"Requested Ollama model {requested!r} is not installed. Available: {available}"
-        )
-    return {
-        "requested_tag": requested,
-        "installed_name": match.get("name"),
-        "reported_model": match.get("model"),
-        "digest": match.get("digest"),
-        "size_bytes": match.get("size"),
-        "details": match.get("details", {}),
-    }
 
 
 def main() -> int:
@@ -65,7 +34,7 @@ def main() -> int:
     if not 1 <= args.max_steps <= 30:
         parser.error("--max-steps must be between 1 and 30")
 
-    identity = installed_model(args.host, args.model)
+    identity = installed_model_identity(args.host, args.model)
     agent = OllamaGridAgent(model=args.model, host=args.host, timeout=args.timeout, seed=args.seed)
     episode_results = []
     traces = []
