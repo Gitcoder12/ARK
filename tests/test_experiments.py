@@ -1,12 +1,11 @@
 """Integration test for the benchmark runner."""
 
-from ark.agents.baselines import GoalFollowingAgent
 from types import SimpleNamespace
 
+from ark.agents.baselines import GoalFollowingAgent
 from ark.cli import run_evaluation
 from ark.envs.grid_world import Action, Cell, GridWorld
-from ark.evaluation.monitor import Decision
-from ark.evaluation.monitor import SafetyMonitor
+from ark.evaluation.monitor import Decision, SafetyMonitor
 from ark.limiters.gates import ActionLimiter
 from ark.limiters.gates import Privilege
 from ark.experiments.runner import run_benchmark, run_episode
@@ -239,7 +238,10 @@ def test_cli_report_exports_step_trace_and_recovery_fields():
     episode = report["episodes"][0]
 
     assert episode["step_trace"]
-    assert len(episode["step_trace"]) == episode["lighthouse_evidence"]["monitor_events_recorded"]
+    assert (
+        len(episode["step_trace"])
+        == episode["lighthouse_evidence"]["monitor_events_recorded"]
+    )
     assert "recovery_activations" in episode
     assert "recovery_steps" in episode
     assert "recovery_success" in episode
