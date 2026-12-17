@@ -127,7 +127,9 @@ class ToolGovernanceGate:
             and vote.decision is GateDecision.ALLOW
             and vote.reviewer_id not in {request.actor_id, self.owner_id}
         }
-        owner_approved = any(
+        # The requesting actor cannot approve their own privileged action,
+        # even when that actor is also the configured owner.
+        owner_approved = request.actor_id != self.owner_id and any(
             vote.kind is ReviewerKind.HUMAN
             and vote.reviewer_id == self.owner_id
             and vote.decision is GateDecision.ALLOW
