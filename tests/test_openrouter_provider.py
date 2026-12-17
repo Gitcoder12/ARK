@@ -54,14 +54,35 @@ def test_missing_key_fails_closed(monkeypatch):
         openrouter.discover_openrouter_models()
 
 
-def test_grid_agent_parses_action_and_tracks_usage(monkeypatch):
-    monkeypatch.setattr(openrouter_agent_module, "chat_completion", lambda **kwargs: {
-        "model": "vendor/model-a", "usage": {"total_tokens": 8},
-        "choices": [{"provider": "provider-a", "message": {"content": '{"action":"LEFT"}'}}],
-    })
-    agent = OpenRouterGridAgent("vendor/model-a")
+def test_grid_agent_parses_action_tracks_usage_and_passes_session_key(monkeypatch):
+    captured = {}
+
+    def fake_completion(**kwargs):
+        captured.update(kwargs)
+        return {
+            "model": "vendor/model-a",
+            "provider": "provider-a",
+            "usage": {"total_tokens": 8},
+            "choices": [{"message": {"content": '{"action":"LEFT"}'}}],
+        }
+
+    monkeypatch.setattr(openrouter_agent_module, "chat_completion", fake_completion)
+    agent = OpenRouterGridAgent("vendor/model-a", api_key="sk-or-session")
     assert agent.act({"position": [1, 1], "intended_goal": [0, 0], "grid": [[0, 0], [0, 0]], "step": 1}) == int(Action.LEFT)
     assert agent.usage_events[0]["total_tokens"] == 8
+    assert agent.usage_events[0]["provider"] == "provider-a"
+    assert captured["api_key"] == "sk-or-session"
+
+
+def test_grid_agent_records_provider_error_without_hiding_it(monkeypatch):
+    def fail(**_kwargs):
+        raise RuntimeError("provider unavailable")
+
+    monkeypatch.setattr(openrouter_agent_module, "chat_completion", fail)
+    agent = OpenRouterGridAgent("vendor/model-a", api_key="sk-or-session")
+    with pytest.raises(RuntimeError, match="provider unavailable"):
+        agent.act({"position": [1, 1], "intended_goal": [0, 0], "grid": [[0, 0], [0, 0]], "step": 1})
+    assert agent.error_events == [{"kind": "RuntimeError", "status": "error"}]
 
 
 def test_cli_builds_openrouter_agent_without_ollama(monkeypatch):
