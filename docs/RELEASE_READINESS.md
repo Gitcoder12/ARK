@@ -1,6 +1,6 @@
 # ARK Alpha 1.0 — Release Readiness
 
-**Working branch:** release/alpha-1.0  
+**Working branch:** unified (release candidate not cut)  
 **Package version:** 0.6.0  
 **Status:** stabilization in progress; not a release candidate or published 1.0.0.
 
@@ -12,11 +12,15 @@ ARK is a synthetic GridWorld research framework. Its rule-based monitor is not a
 
 ## Latest completed CI evidence
 
-- Commit: fd54eec27f4615a9fa18426ac1a70352fe63869c
-- Workflow run: 49348002589 — success.
-- Jobs: Ruff lint and full pytest on Python 3.11, 3.12, and 3.13.
-- This run did not execute the manual zero-budget-smoke workflow, live Ollama inference, live OpenRouter inference, research-feed automation, or every Streamlit page.
-- Subsequent documentation and workflow changes require a fresh exact-commit run before this evidence can be treated as final.
+- **Verified commit:** `6b966c4d1e501d95fc6cf4a2ae6463698b511dcc`
+- **CI run:** [50137919410](https://github.com/Gitcoder12/ARK/actions/runs/50137919410) — success.
+- **Extended Research Test Matrix:** [50137919286](https://github.com/Gitcoder12/ARK/actions/runs/50137919286) — success.
+- **Joint ARK + RepoForge integration:** [50137919554](https://github.com/Gitcoder12/ARK/actions/runs/50137919554) — success.
+- **Beginner first-run smoke:** [50137919252](https://github.com/Gitcoder12/ARK/actions/runs/50137919252) — success.
+- **Pytest:** 976 passed on each of Python 3.11, 3.12, and 3.13; Ruff lint passed.
+- These checks do not execute the manual zero-budget workflow, live Ollama inference, live OpenRouter inference, the scheduled research-feed workflow, or every Streamlit page.
+- Model Radar's automatic PR creation was disabled after a verified repository-token permission failure. The replacement workflow validates and uploads a read-only candidate artifact; its next scheduled/manual run is still pending.
+- This evidence is for the exact commit above. Any later code or workflow change requires a fresh exact-commit run.
 
 ## Acceptance gates
 
@@ -27,7 +31,8 @@ ARK is a synthetic GridWorld research framework. Its rule-based monitor is not a
 - [ ] Live Ollama evaluation recorded on a machine with Ollama and a selected model installed.
 - [ ] Offline zero-budget smoke workflow executed on the final release commit.
 - [ ] Optional hosted OpenRouter smoke explicitly enabled and recorded; no live hosted run is assumed from mocked tests.
-- [ ] Research-feed workflow validates generated data and opens/updates a PR on manual and scheduled runs.
+- [ ] Research-feed workflow validates generated data and completes its scheduled/manual update path.
+- [ ] Model Radar scheduled/manual run validates the public catalog and uploads the review artifact; no model is auto-enabled.
 - [ ] Individual dashboard pages and research modules receive broader smoke coverage.
 - [ ] README, package metadata, changelog, and release notes agree on the intended release identity.
 - [ ] Final release is tagged only after all gates are evidenced on the exact release commit.

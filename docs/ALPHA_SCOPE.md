@@ -1,6 +1,6 @@
 # ARK Alpha 1.0 — Scope and Stop Line
 
-**Branch:** release/alpha-1.0  
+**Branch:** unified (release candidate not cut)  
 **Package version:** 0.6.0  
 **Release state:** stabilization in progress; not a release candidate or published 1.0.0.
 
@@ -16,9 +16,13 @@ This document is the capability contract. “Implemented” means code exists; i
 | Monitor | Rule-based ALLOW/BLOCK/REPLAN and bounded monitor-led recovery | Not a learned safety layer or OS sandbox |
 | Metrics | Episode outcomes, hazards, decoy attraction, interventions, recovery activations/steps/success, per-step trace | Metrics depend on the synthetic environment; temporal association is not causation |
 | Local model | Ollama HTTP adapter for one selected local model | Requires a local Ollama service and installed model |
-| Hosted models | Explicit OpenAI-compatible adapters for OpenRouter, OpenAI, DeepSeek, and Groq; custom endpoint support in the Python adapter | Environment-only keys, no hidden fallback, no visual model catalogue; live provider behavior is not certified |
+| Hosted models | Explicit OpenAI-compatible adapters for OpenRouter, OpenAI, DeepSeek, and Groq; OpenRouter live catalog and multi-model audit UI; custom endpoint support in the Python adapter | Explicit model selection; CLI environment keys and session-only UI key handling; no hidden fallback; live provider behavior is not certified |
 | Dashboard | Streamlit ARKWorld hub and listed research pages | No drag-and-drop multi-agent GridWorld editor |
 | Tests | Pytest, Ruff, compile checks, mocked Ollama/hosted transport tests | Mocked transport does not establish live model quality |
+
+## Model discovery boundary
+
+Model Radar reads public catalog metadata and uploads inactive discovery candidates for human review. It does not enable, trust, benchmark-qualify, or route to newly discovered models. Automatic pull-request creation is disabled because repository Actions policy rejects token-created PRs.
 
 ## Where Alpha stops
 
@@ -32,7 +36,7 @@ The Alpha line does not claim:
 
 ## Hosted-model boundary
 
-The hosted adapter accepts one explicitly selected provider and model per run. It sends a bounded observation and requests one JSON action. Invalid or truncated output becomes STAY and is counted; transport errors fail the run. OpenRouter usage metadata is aggregate key/account information, not per-model quota. The manual smoke workflow's hosted job requires explicit opt-in and is capped at ten requests.
+A single hosted inference request uses one explicitly selected provider and model and requests one bounded JSON action. The Model Audit UI can compare a selected set of exact OpenRouter model IDs across the same seven GridWorld conditions with the monitor enabled and disabled. Invalid or truncated output becomes STAY and is counted; transport errors fail visibly; there is no automatic provider fallback. OpenRouter usage metadata is aggregate key/account information, not per-model quota. The manual smoke workflow's hosted job requires explicit opt-in and is capped at ten requests. No live hosted inference is claimed from mocked CI.
 
 ## Acceptance gates
 
