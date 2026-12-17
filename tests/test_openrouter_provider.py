@@ -1,10 +1,8 @@
 import json
-from urllib.error import HTTPError
-from io import BytesIO
-
 import pytest
 
 from ark import openrouter
+from ark.agents import openrouter as openrouter_agent_module
 from ark.agents.openrouter import OpenRouterGridAgent
 from ark.cli import _build_agent
 from ark.envs.grid_world import Action
@@ -57,7 +55,7 @@ def test_missing_key_fails_closed(monkeypatch):
 
 
 def test_grid_agent_parses_action_and_tracks_usage(monkeypatch):
-    monkeypatch.setattr(openrouter, "chat_completion", lambda **kwargs: {
+    monkeypatch.setattr(openrouter_agent_module, "chat_completion", lambda **kwargs: {
         "model": "vendor/model-a", "usage": {"total_tokens": 8},
         "choices": [{"provider": "provider-a", "message": {"content": '{"action":"LEFT"}'}}],
     })
