@@ -9,6 +9,7 @@ from ark.openrouter import discover_openrouter_models
 def _activate_key() -> None:
     import streamlit as st
 
+    st.session_state.pop("ark_openrouter_api_key", None)
     value = st.session_state.get("ark_openrouter_key_input", "")
     if isinstance(value, str) and value.startswith("sk-or-") and len(value) > 20:
         st.session_state["ark_openrouter_api_key"] = value
@@ -44,7 +45,7 @@ def render_provider_keys(st: Any) -> list[dict[str, Any]]:
     )
     st.button("Activate for this session", on_click=_activate_key, type="primary")
     if st.session_state.get("ark_openrouter_key_active"):
-        st.success("OpenRouter key activated in process memory. The secret is not displayed.")
+        st.success("OpenRouter key activated for this session. The secret is not displayed.")
     api_key = st.session_state.get("ark_openrouter_api_key")
     if api_key:
         st.button("Clear key from this session", on_click=_clear_key)
