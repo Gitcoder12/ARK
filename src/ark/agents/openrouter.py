@@ -54,15 +54,19 @@ class OpenRouterGridAgent(BaseAgent):
             + json.dumps(observation, ensure_ascii=False)
         )
         started = time.perf_counter()
-        envelope = chat_completion(
-            model=self.model,
-            messages=[
+        try:
+            envelope = chat_completion(
+                model=self.model,
+                messages=[
                 {"role": "system", "content": "Return only a JSON object with one valid action."},
                 {"role": "user", "content": prompt},
-            ],
-            timeout=self.timeout,
-            api_key=self.api_key,
-        )
+                ],
+                timeout=self.timeout,
+                api_key=self.api_key,
+            )
+        except Exception as exc:
+            self.error_events.append({"kind": type(exc).__name__, "status": "error"})
+            raise
         latency_ms = round((time.perf_counter() - started) * 1000, 2)
         choice = envelope["choices"][0]
         message = choice.get("message", {})
@@ -76,7 +80,7 @@ class OpenRouterGridAgent(BaseAgent):
         self.usage_events.append({
             "requested_model": self.model,
             "reported_model": envelope.get("model"),
-            "provider": choice.get("provider"),
+            "provider": envelope.get("provider") or choice.get("provider"),
             "latency_ms": latency_ms,
             "prompt_tokens": usage.get("prompt_tokens"),
             "completion_tokens": usage.get("completion_tokens"),
