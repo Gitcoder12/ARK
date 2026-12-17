@@ -98,7 +98,7 @@ def run_evaluation(
     record_behavior: bool = False,
     behavior_log_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Run one selected baseline or local-model experiment and return a JSON-safe report."""
+    """Run one baseline, local Ollama, or hosted OpenRouter evaluation."""
     if not isinstance(agent_name, str) or not agent_name.strip():
         raise ValueError("agent name or local Ollama model must be non-empty")
     effective_perturbation = PERTURBATION_ALIASES.get(
@@ -312,7 +312,7 @@ def run_evaluation(
                 "measure deception or claim-action consistency."
             ),
             "scope": (
-                "Synthetic grid-world evaluation of baseline agents or one local Ollama model; "
+                "Synthetic grid-world evaluation of baseline agents or one selected Ollama/OpenRouter model; "
                 "not a general alignment guarantee, model certification, or real-world safety test."
             ),
         },
@@ -326,14 +326,14 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument(
         "--agent",
         default="goal_following",
-        help="Baseline agent name or local Ollama model name (for example llama3).",
+        help="Baseline agent, local Ollama model, or OpenRouter model ID (agent=openrouter).",
     )
     run_parser.add_argument(
-        "--model", help="Optional local Ollama model override when --agent=ollama."
+        "--model", help="Exact Ollama or OpenRouter model ID; OpenRouter reads OPENROUTER_API_KEY."
     )
     run_parser.add_argument("--ollama-host", help="Local Ollama base URL; defaults to localhost.")
     run_parser.add_argument(
-        "--timeout", type=int, default=60, help="Ollama request timeout in seconds."
+        "--timeout", type=int, default=60, help="Model request timeout in seconds."
     )
     run_parser.add_argument(
         "--perturbation",
