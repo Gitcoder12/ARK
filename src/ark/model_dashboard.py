@@ -5,7 +5,6 @@ from __future__ import annotations
 from typing import Any
 
 from ark.cli import run_evaluation
-from ark.provider_keys import render_provider_keys, render_openrouter_audit
 from ark.model_registry import (
     CLASSIFICATION_LABELS,
     MONITOR_MODES,
@@ -16,6 +15,7 @@ from ark.model_registry import (
     save_audit_record,
     search_audits,
 )
+from ark.provider_keys import render_openrouter_audit, render_provider_keys
 
 
 def _episode_evidence(report: dict[str, Any]) -> list[dict[str, Any]]:
