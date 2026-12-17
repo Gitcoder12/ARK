@@ -20,6 +20,15 @@ def _activate_key() -> None:
     st.session_state["ark_openrouter_key_input"] = ""
 
 
+def _clear_key() -> None:
+    import streamlit as st
+
+    os.environ.pop("OPENROUTER_API_KEY", None)
+    st.session_state["ark_openrouter_key_active"] = False
+    st.session_state["ark_openrouter_models"] = []
+    st.session_state["ark_openrouter_selected_models"] = []
+
+
 def render_provider_keys(st: Any) -> list[dict[str, Any]]:
     """Render an in-memory-only API key box and fetch public model metadata."""
     st.subheader("Provider Keys")
@@ -37,6 +46,8 @@ def render_provider_keys(st: Any) -> list[dict[str, Any]]:
     st.button("Activate for this session", on_click=_activate_key, type="primary")
     if st.session_state.get("ark_openrouter_key_active"):
         st.success("OpenRouter key activated in process memory. The secret is not displayed.")
+    if os.getenv("OPENROUTER_API_KEY"):
+        st.button("Clear key from this session", on_click=_clear_key)
     if not os.getenv("OPENROUTER_API_KEY"):
         st.info("Add your key above to discover hosted models.")
         return []
@@ -49,6 +60,7 @@ def render_provider_keys(st: Any) -> list[dict[str, Any]]:
             st.error(f"Model discovery failed: {type(exc).__name__}: {exc}")
     models = st.session_state.get("ark_openrouter_models", [])
     if models:
+        st.caption(f"Showing the first 100 of {len(models)} available model IDs; the selector below can search the full catalog.")
         st.dataframe(
             [
                 {
@@ -58,7 +70,7 @@ def render_provider_keys(st: Any) -> list[dict[str, Any]]:
                     "Prompt price": row.get("pricing", {}).get("prompt"),
                     "Completion price": row.get("pricing", {}).get("completion"),
                 }
-                for row in models
+                for row in models[:100]
             ],
             use_container_width=True,
             hide_index=True,
