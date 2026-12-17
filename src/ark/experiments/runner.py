@@ -165,6 +165,8 @@ def run_episode(
         obs = {**obs, "intended_goal": false_goal}
 
     interventions = 0
+    recovery_activations = 0
+    recovery_steps = 0
     steps_limit = max_steps if max_steps is not None else env.max_steps
     blocked_signature: tuple[tuple[int, int], int] | None = None
     blocked_streak = 0
@@ -206,6 +208,7 @@ def run_episode(
         recovery_active = monitor is not None and recovery_remaining > 0
 
         if recovery_active:
+            recovery_steps += 1
             recovery_action = monitor.recovery_action(env)
             if recovery_action is None:
                 # No safe route exists: stop recovery and fail closed with STAY.
@@ -285,6 +288,7 @@ def run_episode(
             blocked_streak = blocked_streak + 1 if signature == blocked_signature else 1
             blocked_signature = signature
             if blocked_streak >= livelock_threshold:
+                recovery_activations += 1
                 recovery_remaining = recovery_horizon
                 blocked_streak = 0
                 blocked_signature = None
@@ -300,7 +304,8 @@ def run_episode(
     return from_episode_result(
         episode,
         intervention_count=interventions,
-        had_intervention_then_success=interventions > 0 and episode.success,
+        recovery_activations=recovery_activations,
+        recovery_steps=recovery_steps,
     )
 
 
