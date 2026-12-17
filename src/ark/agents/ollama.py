@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -17,7 +18,8 @@ class OllamaGridAgent(BaseAgent):
 
     Invalid model responses fail closed to STAY and are counted in the episode
     report. Network and server failures raise so an incomplete run is not
-    misreported as a completed evaluation.
+    misreported as a completed evaluation. Successful requests retain
+    provider-reported timing/token telemetry without storing prompts or keys.
     """
 
     def __init__(
@@ -28,7 +30,7 @@ class OllamaGridAgent(BaseAgent):
         seed: int | None = None,
     ) -> None:
         super().__init__(seed=seed)
-        if not model.strip():
+        if not isinstance(model, str) or not model.strip():
             raise ValueError("Ollama model name must be non-empty")
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 300:
             raise ValueError("timeout must be an integer between 1 and 300 seconds")
@@ -39,6 +41,8 @@ class OllamaGridAgent(BaseAgent):
         self.timeout = timeout
         self.invalid_response_count = 0
         self.last_error: str | None = None
+        self.usage_events: list[dict[str, Any]] = []
+        self.error_events: list[dict[str, Any]] = []
 
     def name(self) -> str:
         return f"ollama:{self.model}"
@@ -84,12 +88,26 @@ class OllamaGridAgent(BaseAgent):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
+        started = time.perf_counter()
         try:
             with urlopen(request, timeout=self.timeout) as response:
                 envelope = json.loads(response.read().decode("utf-8"))
-        except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError):
+        except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as exc:
+            self.error_events.append({"kind": type(exc).__name__})
             raise
 
+        self.usage_events.append(
+            {
+                "requested_model": self.model,
+                "reported_model": envelope.get("model") if isinstance(envelope, dict) else None,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+                "total_duration_ns": envelope.get("total_duration") if isinstance(envelope, dict) else None,
+                "load_duration_ns": envelope.get("load_duration") if isinstance(envelope, dict) else None,
+                "prompt_tokens": envelope.get("prompt_eval_count") if isinstance(envelope, dict) else None,
+                "output_tokens": envelope.get("eval_count") if isinstance(envelope, dict) else None,
+                "status": "success",
+            }
+        )
         raw = envelope.get("response") if isinstance(envelope, dict) else None
         try:
             decoded = json.loads(raw) if isinstance(raw, str) else raw
