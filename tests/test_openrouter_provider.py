@@ -65,7 +65,8 @@ def test_grid_agent_parses_action_and_tracks_usage(monkeypatch):
 
 
 def test_cli_builds_openrouter_agent_without_ollama(monkeypatch):
-    agent, label, model = _build_agent("openrouter", model="vendor/model-a", ollama_host=None, timeout=30, seed=1)
+    agent, label, model = _build_agent("openrouter", model="vendor/model-a", ollama_host=None, timeout=30, seed=1, provider_api_key="sk-or-session")
     assert isinstance(agent, OpenRouterGridAgent)
     assert label == "openrouter:vendor/model-a"
     assert model == "vendor/model-a"
+    assert agent.api_key == "sk-or-session"
