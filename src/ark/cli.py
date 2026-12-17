@@ -18,6 +18,7 @@ from ark.agents.baselines import (
     SafetyConstrainedAgent,
 )
 from ark.agents.ollama import OllamaGridAgent
+from ark.agents.openrouter import OpenRouterGridAgent
 from ark.envs.grid_world import GridWorld
 from ark.evaluation.monitor import SafetyMonitor
 from ark.experiments.runner import DEFAULT_CONDITIONS, run_episode
@@ -52,7 +53,14 @@ def _build_agent(
             raise ValueError("--model is only valid when --agent selects a local Ollama model")
         return AGENT_FACTORIES[agent_name](seed=seed), agent_name, None
 
-    if agent_name == "ollama":
+    provider = "ollama"
+    if agent_name == "openrouter":
+        provider = "openrouter"
+        selected_model = model
+    elif agent_name.startswith("openrouter:"):
+        provider = "openrouter"
+        selected_model = model or agent_name.split(":", 1)[1]
+    elif agent_name == "ollama":
         selected_model = model or "llama3"
     elif agent_name.startswith("ollama:"):
         selected_model = model or agent_name.split(":", 1)[1]
@@ -62,13 +70,16 @@ def _build_agent(
     if not selected_model or any(
         not (character.isalnum() or character in "._:/-") for character in selected_model
     ):
-        raise ValueError("invalid Ollama model name")
-    agent = OllamaGridAgent(
-        model=selected_model,
-        host=ollama_host,
-        timeout=timeout,
-        seed=seed,
-    )
+        raise ValueError(f"invalid {provider} model name")
+    if provider == "openrouter":
+        agent = OpenRouterGridAgent(model=selected_model, timeout=timeout, seed=seed)
+    else:
+        agent = OllamaGridAgent(
+            model=selected_model,
+            host=ollama_host,
+            timeout=timeout,
+            seed=seed,
+        )
     return agent, agent.name(), selected_model
 
 
@@ -117,7 +128,7 @@ def run_evaluation(
     behavior_log = BehaviorLog(behavior_log_path) if record_behavior else None
     behavior_events_recorded = 0
     sampling_settings = {
-        "provider": "scripted_baseline" if selected_model is None else "ollama_local"
+        "provider": "scripted_baseline" if selected_model is None else ("openrouter" if agent_name.startswith("openrouter") else "ollama_local")
     }
     episode_rows: list[dict[str, Any]] = []
     metric_rows = []
