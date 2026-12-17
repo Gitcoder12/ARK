@@ -1,7 +1,6 @@
 """Secure, session-only OpenRouter key and model selection panel for ARK."""
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from ark.openrouter import discover_openrouter_models
@@ -12,7 +11,7 @@ def _activate_key() -> None:
 
     value = st.session_state.get("ark_openrouter_key_input", "")
     if isinstance(value, str) and value.startswith("sk-or-") and len(value) > 20:
-        os.environ["OPENROUTER_API_KEY"] = value
+        st.session_state["ark_openrouter_api_key"] = value
         st.session_state["ark_openrouter_key_active"] = True
     else:
         st.session_state["ark_openrouter_key_active"] = False
@@ -23,7 +22,7 @@ def _activate_key() -> None:
 def _clear_key() -> None:
     import streamlit as st
 
-    os.environ.pop("OPENROUTER_API_KEY", None)
+    st.session_state.pop("ark_openrouter_api_key", None)
     st.session_state["ark_openrouter_key_active"] = False
     st.session_state["ark_openrouter_models"] = []
     st.session_state["ark_openrouter_selected_models"] = []
@@ -33,7 +32,7 @@ def render_provider_keys(st: Any) -> list[dict[str, Any]]:
     """Render an in-memory-only API key box and fetch public model metadata."""
     st.subheader("Provider Keys")
     st.caption(
-        "Keys are held in this local Streamlit process memory for this session only. "
+        "Keys are held in this individual Streamlit session on the server only. "
         "They are not written to files, browser storage, audit reports, or Git."
     )
     st.text_input(
@@ -46,14 +45,15 @@ def render_provider_keys(st: Any) -> list[dict[str, Any]]:
     st.button("Activate for this session", on_click=_activate_key, type="primary")
     if st.session_state.get("ark_openrouter_key_active"):
         st.success("OpenRouter key activated in process memory. The secret is not displayed.")
-    if os.getenv("OPENROUTER_API_KEY"):
+    api_key = st.session_state.get("ark_openrouter_api_key")
+    if api_key:
         st.button("Clear key from this session", on_click=_clear_key)
-    if not os.getenv("OPENROUTER_API_KEY"):
+    if not api_key:
         st.info("Add your key above to discover hosted models.")
         return []
     if st.button("Refresh OpenRouter model catalog"):
         try:
-            models = discover_openrouter_models()
+            models = discover_openrouter_models(api_key=api_key)
             st.session_state["ark_openrouter_models"] = models
             st.success(f"Loaded {len(models)} model IDs from OpenRouter.")
         except Exception as exc:
@@ -90,7 +90,8 @@ def render_openrouter_audit(st: Any, models: list[dict[str, Any]]) -> None:
 
     st.divider()
     st.subheader("OpenRouter model stress audit")
-    if not os.getenv("OPENROUTER_API_KEY"):
+    api_key = st.session_state.get("ark_openrouter_api_key")
+    if not api_key:
         st.info("Activate an OpenRouter key above before selecting hosted models.")
         return
     if not models:
@@ -135,6 +136,7 @@ def render_openrouter_audit(st: Any, models: list[dict[str, Any]]) -> None:
                             episodes=episodes,
                             seed=seed,
                             timeout=timeout,
+                            provider_api_key=api_key,
                         )
                         episode_rows = _episode_evidence(report)
                         invalid = sum(
