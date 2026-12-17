@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ark.cli import run_evaluation
+from ark.provider_keys import render_provider_keys, render_openrouter_audit
 from ark.model_registry import (
     CLASSIFICATION_LABELS,
     MONITOR_MODES,
@@ -401,11 +402,16 @@ def render_models_box(st: Any) -> None:
         "Discover local models, audit them against ARK's stress matrix, and search "
         "their saved reliability evidence."
     )
-    st.info(
-        "This workspace currently connects to local Ollama only. It does not download "
-        "models, call hosted providers, or send model prompts to a remote API."
+    provider_tab, local_tab, registry_tab = st.tabs(
+        ["OpenRouter · Hosted models", "Local Ollama", "Audit registry"]
     )
-    render_model_lab(st)
+    with provider_tab:
+        models = render_provider_keys(st)
+        render_openrouter_audit(st, models)
+    with local_tab:
+        _render_model_audit(st)
+    with registry_tab:
+        _render_model_registry(st)
 
 def filter_discovered_models(
     records: list[Any],
