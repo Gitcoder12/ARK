@@ -295,6 +295,12 @@ def run_evaluation(
         },
         "summary": aggregate_metrics(metric_rows),
         "episodes": episode_rows,
+        "provider_telemetry": {
+            "provider": sampling_settings["provider"],
+            "requested_model": selected_model,
+            "usage_events": getattr(agent, "usage_events", []),
+            "error_events": getattr(agent, "error_events", []),
+        },
         "behavior_logging": {
             "enabled": behavior_log is not None,
             "path": str(behavior_log.path) if behavior_log is not None else None,
