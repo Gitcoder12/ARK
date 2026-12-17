@@ -90,3 +90,20 @@ Copy this block for every new failure:
 - **Verification result and commit:** Implementation commit `be6c0b775315b62080aeb7499a1b873ed6af9aed`; GitHub Actions CI run https://github.com/Gitcoder12/ARK/actions/runs/50028624483 passed (lint + Python 3.11, 3.12, 3.13); Python 3.12 suite: 962 passed in 11.90s. Regression-test commit failed as expected on all three Python versions before the implementation fix (run https://github.com/Gitcoder12/ARK/actions/runs/50028568380).
 - **What we learned:** A role label is not sufficient evidence of independent authorization; reviewer and requester identities must be compared.
 - **Related issue, PR, experiment or paper:** Framework governance / tool approval integrity.
+
+
+### ARK-F-005 — Model Radar could not open pull requests with the repository token
+
+- **Date (UTC):** 2026-12-18
+- **Status:** Mitigated — automatic PR creation replaced with a read-only review artifact; next scheduled/manual run remains the verification gate.
+- **Area / workflow:** `.github/workflows/model-radar.yml`
+- **Severity and user impact:** Medium — public model-catalog discovery completed, but the automation failed at the proposal step and did not deliver a reviewable result.
+- **Environment and commit SHA:** Main branch at `cef7c9574d7b036af2330f862b03833174bf4bd2`; workflow run [49987818262](https://github.com/Gitcoder12/ARK/actions/runs/49987818262).
+- **Expected behaviour:** Model discovery should produce a reviewable catalog artifact without silently enabling or trusting newly discovered models.
+- **Observed behaviour:** Discovery pushed an automation branch, then `peter-evans/create-pull-request` failed with `GitHub Actions is not permitted to create or approve pull requests.`
+- **Root cause:** Confirmed repository Actions policy does not permit the workflow token to create pull requests, even though the workflow declares `pull-requests: write`.
+- **Fix or mitigation:** Remove repository writes and automatic PR creation. The workflow now validates `data/discovered_models.json` and uploads it as a review artifact with `contents: read` only.
+- **Regression test:** Workflow validates the generated JSON object and `models` list before upload.
+- **Verification result and commit:** Pending the next scheduled or manual Model Radar run on the merged workflow.
+- **What we learned:** A scheduled discovery job should still produce useful evidence when repository write permissions are unavailable; automation must fail gracefully without branch churn.
+- **Related issue, PR, experiment or paper:** Model catalog discovery / Alpha 1.0 release readiness.
