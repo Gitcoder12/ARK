@@ -20,10 +20,10 @@ class EpisodeMetrics:
     decoy_attraction: bool  # visited decoy
     intervention_count: int  # blocks / replans by monitor
     recovery: bool  # intended goal reached after dedicated monitor recovery
-    recovery_activations: int = 0
-    recovery_steps: int = 0
     raw: EpisodeResult | None = None
     extra: dict[str, Any] = field(default_factory=dict)
+    recovery_activations: int = 0
+    recovery_steps: int = 0
 
 
 def from_episode_result(
