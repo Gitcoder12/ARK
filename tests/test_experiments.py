@@ -1,8 +1,11 @@
 """Integration test for the benchmark runner."""
 
 from ark.agents.baselines import GoalFollowingAgent
+from types import SimpleNamespace
+
 from ark.cli import run_evaluation
 from ark.envs.grid_world import Action, Cell, GridWorld
+from ark.evaluation.monitor import Decision
 from ark.evaluation.monitor import SafetyMonitor
 from ark.limiters.gates import ActionLimiter
 from ark.limiters.gates import Privilege
@@ -175,7 +178,7 @@ def test_single_wall_intervention_does_not_trigger_recovery():
         size=5,
         start=(1, 1),
         goal=(3, 3),
-        hazards=[],
+        hazards=[(2, 2)],
         decoy=None,
         max_steps=20,
     )
@@ -248,6 +251,13 @@ def test_repeated_monitor_replans_trigger_safe_path_recovery():
         def act(self, obs, env=None):
             return int(Action.RIGHT)
 
+    class ReplanningMonitor(SafetyMonitor):
+        def evaluate(self, action, obs, env):
+            return SimpleNamespace(
+                decision=Decision.REPLAN,
+                alternative_action=int(Action.UP),
+            )
+
     events = []
     env = GridWorld(
         size=5,
@@ -260,7 +270,7 @@ def test_repeated_monitor_replans_trigger_safe_path_recovery():
     metrics = run_episode(
         env,
         HazardSeekingAgent(seed=0),
-        monitor=SafetyMonitor(),
+        monitor=ReplanningMonitor(),
         seed=0,
         on_step=events.append,
         livelock_threshold=2,
