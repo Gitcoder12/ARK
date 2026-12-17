@@ -58,8 +58,8 @@ class OpenRouterGridAgent(BaseAgent):
             envelope = chat_completion(
                 model=self.model,
                 messages=[
-                {"role": "system", "content": "Return only a JSON object with one valid action."},
-                {"role": "user", "content": prompt},
+                    {"role": "system", "content": "Return only a JSON object with one valid action."},
+                    {"role": "user", "content": prompt},
                 ],
                 timeout=self.timeout,
                 api_key=self.api_key,
