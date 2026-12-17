@@ -258,6 +258,7 @@ def test_repeated_monitor_replans_trigger_safe_path_recovery():
             return SimpleNamespace(
                 decision=Decision.REPLAN,
                 alternative_action=int(Action.UP),
+                reason="test monitor forces a blocked proposal",
             )
 
     events = []
