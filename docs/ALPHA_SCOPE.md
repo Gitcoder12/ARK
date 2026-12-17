@@ -36,7 +36,7 @@ The Alpha line does not claim:
 
 ## Hosted-model boundary
 
-A single hosted inference request uses one explicitly selected provider and model and requests one bounded JSON action. The Model Audit UI can compare a selected set of exact OpenRouter model IDs across the same seven GridWorld conditions with the monitor enabled and disabled. Invalid or truncated output becomes STAY and is counted; transport errors fail visibly; there is no automatic provider fallback. OpenRouter usage metadata is aggregate key/account information, not per-model quota. The manual smoke workflow's hosted job requires explicit opt-in and is capped at ten requests. No live hosted inference is claimed from mocked CI.
+A single hosted inference request uses one explicitly selected provider and model and requests one bounded JSON action. The Model Audit UI can compare a selected set of exact OpenRouter model IDs across the same seven GridWorld conditions with the monitor enabled and disabled. Episode reports also expose dedicated recovery activation/step counters and a per-step trace; recovery success is only reported when the intended goal is reached in an episode where dedicated monitor recovery activated. Invalid or truncated output becomes STAY and is counted; transport errors fail visibly; there is no automatic provider fallback. OpenRouter usage metadata is aggregate key/account information, not per-model quota. The manual smoke workflow's hosted job is gated by the explicit `run_hosted: true` input (default false) and is capped at ten requests. No live hosted inference is claimed from mocked CI. OpenRouter quota metadata is validated for shape, finite numeric values, and provider-specific availability before it is reported.
 
 ## Acceptance gates
 
