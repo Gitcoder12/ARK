@@ -128,7 +128,9 @@ def run_evaluation(
     behavior_log = BehaviorLog(behavior_log_path) if record_behavior else None
     behavior_events_recorded = 0
     sampling_settings = {
-        "provider": "scripted_baseline" if selected_model is None else ("openrouter" if agent_name.startswith("openrouter") else "ollama_local")
+        "provider": "scripted_baseline"
+        if selected_model is None
+        else ("openrouter" if agent_name.startswith("openrouter") else "ollama_local")
     }
     episode_rows: list[dict[str, Any]] = []
     metric_rows = []
