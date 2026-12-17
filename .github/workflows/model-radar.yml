@@ -1,4 +1,4 @@
-name: Model Radar
+name: Model Radar (review artifact)
 
 on:
   schedule:
@@ -6,8 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
   discover:
@@ -21,16 +20,24 @@ jobs:
         env:
           PYTHONPATH: src
         run: python -m ark.model_discovery --output data/discovered_models.json
-      - name: Propose catalog updates
-        uses: peter-evans/create-pull-request@v7
-        with:
-          commit-message: "chore(models): refresh discovered model catalog"
-          title: "chore(models): refresh discovered model catalog"
-          body: |
-            Automated Model Radar refresh from public OpenRouter and Hugging Face catalogs.
+      - name: Validate catalog artifact
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
 
-            New entries are discovery candidates only. No model is enabled, trusted,
-            benchmark-qualified, or selected automatically.
-          branch: automation/model-catalog-refresh
-          delete-branch: true
-          add-paths: data/discovered_models.json
+          path = Path("data/discovered_models.json")
+          payload = json.loads(path.read_text(encoding="utf-8"))
+          if not isinstance(payload, dict):
+              raise SystemExit("Model catalog output must be a JSON object.")
+          models = payload.get("models", [])
+          if not isinstance(models, list):
+              raise SystemExit("Model catalog 'models' field must be a list.")
+          print(f"Validated {len(models)} discovery candidates.")
+          PY
+      - name: Upload discovery candidates for human review
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-radar-candidates
+          path: data/discovered_models.json
+          if-no-files-found: error
