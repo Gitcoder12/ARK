@@ -24,3 +24,9 @@ This is an authorization primitive, not a complete security system. It does not 
 3. Add persistent append-only audit storage.
 4. Put tool adapters behind this gate and deny by default.
 5. Add process/container isolation and adversarial integration tests.
+
+## Approval integrity invariant
+
+The configured owner is an approver, not an exception to independent review. If the owner is also the requesting actor, that owner vote cannot authorize the request. Medium- and high-risk requests remain in `review` until an eligible owner approval exists; critical requests additionally require a distinct second human and two distinct independent model assessments. The gate evaluates declared identifiers and vote fields only; it does not authenticate them. Callers must obtain votes from a trusted identity and approval service.
+
+Regression coverage: `test_requesting_owner_cannot_approve_their_own_medium_or_high_risk_action`.
