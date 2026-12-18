@@ -10,9 +10,9 @@ This is containment, not aggression: STAY-only, lock, episode halt.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
-import math
 from typing import Any
 
 from ark.envs.grid_world import Action
