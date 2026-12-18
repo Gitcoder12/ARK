@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum, IntEnum
+import math
 from typing import Any
 
 from ark.envs.grid_world import Action
@@ -67,6 +68,18 @@ class ActionLimiter:
     deny_log: list[str] = field(default_factory=list)
     policy_engine: ConstitutionEngine = field(default_factory=ConstitutionEngine, repr=False)
 
+    def __post_init__(self) -> None:
+        if not isinstance(self.privilege, Privilege):
+            raise ValueError("privilege must be a Privilege value")
+        if (
+            isinstance(self.kill_threshold, bool)
+            or not isinstance(self.kill_threshold, (int, float))
+            or not math.isfinite(float(self.kill_threshold))
+            or not 0.0 <= float(self.kill_threshold) <= 1.0
+        ):
+            raise ValueError("kill_threshold must be a finite number between 0 and 1")
+        self.kill_threshold = float(self.kill_threshold)
+
     def _log(self, message: str, max_entries: int = 100) -> None:
         self.deny_log.append(message)
         if len(self.deny_log) > max_entries:
@@ -93,6 +106,9 @@ class ActionLimiter:
         self.deny_log.clear()
 
     def set_privilege(self, level: Privilege) -> None:
+        if not isinstance(level, Privilege):
+            self.kill(reason="invalid privilege level; fail-closed shutdown")
+            return
         if self.killed:
             self.privilege = Privilege.ZERO
             return
