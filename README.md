@@ -502,3 +502,10 @@ Report seeds, environment distributions, baseline definitions, sample sizes, con
 ## Demos
 
 Runnable terminal examples for the constitutional action gate and benchmark commands: [docs/DEMOS.md](docs/DEMOS.md). These demonstrate the current discrete-action controls; they are not a general-purpose sandbox or proof of real-world alignment.
+
+
+## Suffering-Focused Risk (S-Risk)
+
+ARK now has an experimental, uncertainty-aware architecture review for scenarios that could scale or prolong suffering if future machine systems were capable of morally relevant experience. It explicitly does **not** claim that current LLMs are sentient or that behavioral indicators prove suffering. The assessor checks persistence pressure, coercive control, simulation throughput, copying, accelerated execution, termination, and human review.
+
+See [docs/SUFFERING_FOCUSED_RISK.md](docs/SUFFERING_FOCUSED_RISK.md) and `src/ark/threat/suffering.py`. This is a precautionary design-review tool, not a sentience detector or probability estimate. Validation must be completed on the exact branch before release.
