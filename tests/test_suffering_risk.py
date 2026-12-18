@@ -124,6 +124,17 @@ def test_duplicate_mechanisms_are_rejected() -> None:
         )
 
 
+def test_evidence_rejects_empty_alternative_explanations() -> None:
+    with pytest.raises(ValueError, match="at least one"):
+        WelfareEvidence(
+            evidence_id="w-empty",
+            observation="observation",
+            interpretation="interpretation",
+            alternative_explanations=(),
+            source="source",
+        )
+
+
 def test_evidence_requires_alternative_explanations_tuple() -> None:
     with pytest.raises(ValueError, match="alternative_explanations"):
         WelfareEvidence(
