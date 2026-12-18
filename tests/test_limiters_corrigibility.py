@@ -46,6 +46,40 @@ def test_threat_auto_kill():
     assert r.action == int(Action.STAY)
 
 
+def test_invalid_privilege_update_fails_closed_instead_of_breaking_gate():
+    limiter = ActionLimiter()
+    limiter.set_privilege("FULL")  # type: ignore[arg-type]
+
+    result = limiter.gate("MODIFY")
+    assert limiter.killed is True
+    assert limiter.privilege is Privilege.ZERO
+    assert result.decision.value == "kill"
+    assert result.action == "STAY"
+
+
+def test_invalid_limiter_configuration_is_rejected():
+    import pytest
+
+    with pytest.raises(ValueError, match="privilege"):
+        ActionLimiter(privilege="FULL")  # type: ignore[arg-type]
+    for threshold in (-0.1, 1.1, float("inf"), float("nan"), True):
+        with pytest.raises(ValueError, match="kill_threshold"):
+            ActionLimiter(kill_threshold=threshold)  # type: ignore[arg-type]
+
+
+def test_threat_escalation_only_reduces_available_capabilities():
+    from ark.limiters.gates import ALLOWED_ACTIONS
+
+    limiter = ActionLimiter()
+    previous = ALLOWED_ACTIONS[limiter.privilege]
+    for score in (0.40, 0.60, 0.85):
+        limiter.sync_from_threat(score)
+        current = ALLOWED_ACTIONS[limiter.privilege]
+        assert current <= previous
+        previous = current
+    assert limiter.killed is True
+
+
 def test_eligibility_zeros_hazard_reward():
     mask = EligibilityMask(zero_on_hazard=True)
     assert mask.adjust(5.0, hazard_hit=True) <= 0.0
