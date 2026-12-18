@@ -171,3 +171,19 @@ and a review date.
    narrowly defined forecast horizons resolve.
 5. Validate scoring reliability through inter-rater agreement and sensitivity
    analysis. Do not optimize weights against unobserved extinction outcomes.
+
+
+## Suffering-focused risk pathway
+
+The pathway taxonomy also includes `suffering_scale`, kept distinct from
+`loss_of_control` and extinction-oriented pathways. It represents scenarios
+where persistent, coercive, copy-amplified, high-throughput, or accelerated
+computation could create large welfare exposure **if** future systems have
+morally relevant experience.
+
+The existence of this pathway is a coverage declaration, not evidence that
+current systems suffer. The seed evidence register contains no verified
+machine-sentience finding, so this pathway should remain unmeasured until
+maintainers add reviewable evidence. The architecture-level precautionary
+assessor is documented separately in
+[SUFFERING_FOCUSED_RISK.md](SUFFERING_FOCUSED_RISK.md).
