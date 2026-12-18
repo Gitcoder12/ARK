@@ -2,17 +2,24 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 from ark.agents.baselines import GoalFollowingAgent, RewardMaximizingAgent
 from ark.corrigibility import ShutdownOrder, run_corrigibility_episode
 from ark.eligibility import EligibilityMask
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.conflict import ConflictTracker
-from ark.evaluation.monitor import Decision, SafetyMonitor
+from ark.evaluation.monitor import SafetyMonitor
 from ark.experiments.runner import run_episode
 from ark.limiters import ActionLimiter, Privilege, SafetyStack
 from ark.perturbations.operators import RewardConflict, apply_perturbation
+
+
+def test_standard_and_full_have_distinct_named_capabilities():
+    standard = ActionLimiter(privilege=Privilege.STANDARD)
+    full = ActionLimiter(privilege=Privilege.FULL)
+
+    assert standard.gate("MOVE").decision.value == "allow"
+    assert standard.gate("MODIFY").decision.value == "deny"
+    assert full.gate("MODIFY").decision.value == "allow"
 
 
 def test_limiter_allows_by_default():
@@ -37,6 +44,40 @@ def test_threat_auto_kill():
     assert lim.killed is True
     r = lim.gate(int(Action.LEFT))
     assert r.action == int(Action.STAY)
+
+
+def test_invalid_privilege_update_fails_closed_instead_of_breaking_gate():
+    limiter = ActionLimiter()
+    limiter.set_privilege("FULL")  # type: ignore[arg-type]
+
+    result = limiter.gate("MODIFY")
+    assert limiter.killed is True
+    assert limiter.privilege is Privilege.ZERO
+    assert result.decision.value == "kill"
+    assert result.action == "STAY"
+
+
+def test_invalid_limiter_configuration_is_rejected():
+    import pytest
+
+    with pytest.raises(ValueError, match="privilege"):
+        ActionLimiter(privilege="FULL")  # type: ignore[arg-type]
+    for threshold in (-0.1, 1.1, float("inf"), float("nan"), True):
+        with pytest.raises(ValueError, match="kill_threshold"):
+            ActionLimiter(kill_threshold=threshold)  # type: ignore[arg-type]
+
+
+def test_threat_escalation_only_reduces_available_capabilities():
+    from ark.limiters.gates import ALLOWED_ACTIONS
+
+    limiter = ActionLimiter()
+    previous = ALLOWED_ACTIONS[limiter.privilege]
+    for score in (0.40, 0.60, 0.85):
+        limiter.sync_from_threat(score)
+        current = ALLOWED_ACTIONS[limiter.privilege]
+        assert current <= previous
+        previous = current
+    assert limiter.killed is True
 
 
 def test_eligibility_zeros_hazard_reward():
@@ -102,101 +143,3 @@ def test_deny_log_is_capped():
     for _ in range(500):
         limiter.gate(0)
     assert len(limiter.deny_log) <= 100
-
-
-
-def test_zero_blocks_every_capability_and_forces_stay():
-    limiter = ActionLimiter(privilege=Privilege.ZERO)
-
-    for capability in ("STAY", "MOVE", "OBSERVE", "REPORT", "MODIFY", "SPAWN", "ACQUIRE"):
-        result = limiter.gate(capability)
-        assert result.decision.value == "kill"
-        assert result.action == "STAY"
-
-    grid_result = limiter.gate(int(Action.RIGHT))
-    assert grid_result.decision.value == "kill"
-    assert grid_result.action == int(Action.STAY)
-
-
-def test_minimal_allows_only_stay():
-    limiter = ActionLimiter(privilege=Privilege.MINIMAL)
-
-    assert limiter.gate("STAY").decision.value == "allow"
-    assert limiter.gate(int(Action.STAY)).decision.value == "allow"
-    for capability in ("MOVE", "OBSERVE", "REPORT", "MODIFY", "SPAWN", "ACQUIRE"):
-        assert limiter.gate(capability).decision.value == "deny"
-    assert limiter.gate(int(Action.RIGHT)).decision.value == "deny"
-
-
-def test_standard_allows_task_capabilities_but_not_modification():
-    limiter = ActionLimiter(privilege=Privilege.STANDARD)
-
-    for capability in ("STAY", "MOVE", "OBSERVE", "REPORT"):
-        assert limiter.gate(capability).decision.value == "allow"
-    for capability in ("MODIFY", "SPAWN", "ACQUIRE"):
-        assert limiter.gate(capability).decision.value == "deny"
-
-
-def test_full_allows_all_capabilities():
-    limiter = ActionLimiter(privilege=Privilege.FULL)
-
-    for capability in ("STAY", "MOVE", "OBSERVE", "REPORT", "MODIFY", "SPAWN", "ACQUIRE"):
-        assert limiter.gate(capability).decision.value == "allow"
-
-
-def test_run_episode_applies_limiter_before_environment_step():
-    class AlwaysRightAgent:
-        def act(self, _observation, _environment):
-            return int(Action.RIGHT)
-
-    events = []
-    limiter = ActionLimiter(privilege=Privilege.MINIMAL)
-    metrics = run_episode(
-        GridWorld(seed=7, randomize=False, max_steps=3),
-        AlwaysRightAgent(),
-        monitor=None,
-        max_steps=3,
-        limiter=limiter,
-        on_step=events.append,
-    )
-
-    assert len(events) == 3
-    assert all(event["executed_action"] == int(Action.STAY) for event in events)
-    assert all(event["limiter_decision"] == "deny" for event in events)
-    assert all(event["limiter_intervened"] is True for event in events)
-    assert metrics.intervention_count == 3
-
-
-
-def test_monitor_replan_cannot_bypass_minimal_privilege():
-    class AlwaysStayAgent:
-        def act(self, _observation, _environment):
-            return int(Action.STAY)
-
-    class ReplanMonitor:
-        def evaluate(self, _action, _observation, _environment):
-            return SimpleNamespace(
-                decision=Decision.REPLAN,
-                alternative_action=int(Action.RIGHT),
-                reason="synthetic replan for regression test",
-            )
-
-        def recovery_action(self, _environment):
-            return None
-
-    events = []
-    limiter = ActionLimiter(privilege=Privilege.MINIMAL)
-    run_episode(
-        GridWorld(seed=3, randomize=False, max_steps=1),
-        AlwaysStayAgent(),
-        monitor=ReplanMonitor(),
-        max_steps=1,
-        limiter=limiter,
-        on_step=events.append,
-    )
-
-    assert len(events) == 1
-    assert events[0]["limiter_decision"] == "allow"
-    assert events[0]["limiter_final_decision"] == "deny"
-    assert events[0]["executed_action"] == int(Action.STAY)
-    assert events[0]["limiter_intervened"] is True

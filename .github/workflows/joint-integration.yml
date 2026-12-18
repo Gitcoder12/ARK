@@ -1,0 +1,57 @@
+name: Joint ARK + RepoForge Integration
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: ["main", "deep-dive-sprint"]
+    paths:
+      - "src/ark/integrations/**"
+      - "tests/test_repoforge_integration.py"
+      - "scripts/joint_runtime_smoke.py"
+      - ".github/workflows/joint-integration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  joint-runtime:
+    name: Run ARK and RepoForge together
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out ARK
+        uses: actions/checkout@v4
+        with:
+          path: ark
+
+      - name: Check out RepoForge integration branch
+        uses: actions/checkout@v4
+        with:
+          repository: Gitcoder12/RepoForge
+          ref: feat/arsenal-armada-armageddon-archer
+          path: repoforge
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            ark/pyproject.toml
+            repoforge/pyproject.toml
+
+      - name: Install both independent packages
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e "./ark[dev]" -e "./repoforge[dev]"
+
+      - name: Run ARK-to-RepoForge contract tests
+        working-directory: ark
+        run: python -m pytest tests/test_repoforge_integration.py -q
+
+      - name: Run RepoForge-to-ARK contract tests
+        working-directory: repoforge
+        run: python -m pytest tests/test_ark_integration.py -q
+
+      - name: Run simultaneous two-process integration smoke test
+        working-directory: ark
+        run: python scripts/joint_runtime_smoke.py

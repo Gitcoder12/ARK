@@ -12,8 +12,8 @@ import re
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
+from urllib.parse import urlparse
 
 from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
@@ -25,6 +25,7 @@ PROVIDERS = {
     "deepseek": ("DEEPSEEK_API_KEY", "https://api.deepseek.com"),
     "groq": ("GROQ_API_KEY", "https://api.groq.com/openai/v1"),
 }
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
 
 class HostedGridAgent(BaseAgent):
@@ -41,6 +42,8 @@ class HostedGridAgent(BaseAgent):
         api_key_env: str | None = None,
     ) -> None:
         super().__init__(seed=seed)
+        if not isinstance(provider, str) or not provider.strip():
+            raise ValueError("provider must be a non-empty identifier")
         provider = provider.strip().lower()
         if not isinstance(model, str) or not model.strip():
             raise ValueError("model must be a non-empty model ID")
@@ -50,56 +53,72 @@ class HostedGridAgent(BaseAgent):
         if provider in PROVIDERS:
             if base_url is not None or api_key_env is not None:
                 raise ValueError(
-                    "Built-in provider endpoints cannot be overridden through custom settings."
+                    f"built-in provider {provider!r} endpoint and credential cannot be overridden"
                 )
-            env_name, base_url = PROVIDERS[provider]
-        else:
-            if not isinstance(base_url, str) or not base_url.strip():
+            env_name, resolved_base_url = PROVIDERS[provider]
+            api_key = os.getenv(env_name, "").strip()
+            if not api_key:
+                raise RuntimeError(f"Missing credential: {env_name}")
+        elif provider == "azure_foundry":
+            if base_url is not None or api_key_env is not None:
                 raise ValueError(
-                    "Custom providers require an explicit OpenAI-compatible base_url."
+                    "Azure Foundry endpoint and credential must use their environment settings"
                 )
-            if api_key_env is not None and (
-                not isinstance(api_key_env, str)
-                or not re.fullmatch(r"[A-Z_][A-Z0-9_]*", api_key_env)
-            ):
-                raise ValueError("api_key_env must be a valid environment-variable name.")
-            base_url = base_url.strip().rstrip("/")
-            try:
-                parsed = urlsplit(base_url)
-                hostname = (parsed.hostname or "").lower()
-                _ = parsed.port
-            except ValueError as exc:
-                raise ValueError("Custom provider base_url is invalid.") from exc
-            loopback = hostname in {"localhost", "127.0.0.1", "::1"}
+            env_name = "AZURE_FOUNDRY_API_KEY"
+            api_key = os.getenv(env_name, "").strip()
+            configured_url = os.getenv("AZURE_FOUNDRY_BASE_URL", "").strip()
+            if not api_key:
+                raise RuntimeError(f"Missing credential: {env_name}")
+            parsed = urlparse(configured_url)
             if (
-                parsed.scheme not in {"https", "http"}
-                or not hostname
-                or parsed.username is not None
-                or parsed.password is not None
+                parsed.scheme != "https"
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.query
+                or parsed.fragment
+                or parsed.path.rstrip("/") != "/openai/v1"
+            ):
+                raise RuntimeError(
+                    "AZURE_FOUNDRY_BASE_URL must be an HTTPS Foundry endpoint ending in /openai/v1"
+                )
+            resolved_base_url = configured_url.rstrip("/")
+        else:
+            if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", provider):
+                raise ValueError("custom provider must be a short lowercase identifier")
+            if not isinstance(base_url, str) or not base_url.strip():
+                raise ValueError("custom providers require an explicit base_url")
+            parsed = urlparse(base_url.strip())
+            if (
+                not parsed.hostname
+                or parsed.username
+                or parsed.password
                 or parsed.query
                 or parsed.fragment
                 or parsed.path.rstrip("/").endswith("/chat/completions")
             ):
-                raise ValueError(
-                    "Custom provider base_url must be an HTTP(S) API base URL without "
-                    "embedded credentials, query strings, or fragments."
-                )
-            if parsed.scheme == "http" and not loopback:
-                raise ValueError("Custom remote providers must use HTTPS.")
-            if not api_key_env and not (parsed.scheme == "http" and loopback):
-                raise ValueError(
-                    "Custom remote providers require api_key_env; only loopback HTTP "
-                    "endpoints may omit authentication."
-                )
-            env_name = api_key_env
+                raise ValueError("custom provider base_url must be a clean API base URL")
+            loopback = parsed.hostname.casefold() in LOOPBACK_HOSTS
+            if parsed.scheme != "https" and not (loopback and parsed.scheme == "http"):
+                raise ValueError("custom remote provider endpoints must use HTTPS")
+            if api_key_env is not None and not re.fullmatch(r"[A-Z][A-Z0-9_]{0,127}", api_key_env):
+                raise ValueError("api_key_env must be a valid environment variable name")
+            if loopback:
+                if api_key_env is not None:
+                    raise ValueError("loopback providers do not accept an api_key_env override")
+                api_key = os.getenv("LOCAL_MODEL_API_KEY", "").strip() or "ark-local-no-auth"
+            else:
+                if api_key_env is None:
+                    raise ValueError("custom remote providers require an explicit api_key_env")
+                api_key = os.getenv(api_key_env, "").strip()
+                if not api_key:
+                    raise RuntimeError(f"Missing credential: {api_key_env}")
+            resolved_base_url = base_url.strip().rstrip("/")
 
-        api_key = os.getenv(env_name, "").strip() if env_name else "ark-local-no-auth"
-        if not api_key:
-            raise RuntimeError(f"Missing credential: {env_name}")
         self.provider = provider
         self.model = model.strip()
         self._api_key = api_key
-        self._base_url = base_url
+        self._base_url = resolved_base_url
         self.timeout = timeout
         self.usage_events: list[dict[str, Any]] = []
         self.error_events: list[dict[str, Any]] = []
@@ -142,11 +161,10 @@ class HostedGridAgent(BaseAgent):
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0,
-            "max_tokens": 256,
+            "max_tokens": 64,
         }
         if self.provider == "openrouter":
             body["usage"] = {"include": True}
-            body["response_format"] = {"type": "json_object"}
         headers = {
             "Authorization": f"Bearer {self._api_key}",
             "Content-Type": "application/json",
@@ -192,15 +210,7 @@ class HostedGridAgent(BaseAgent):
             }
         )
         choices = envelope.get("choices", []) if isinstance(envelope, dict) else []
-        choice = choices[0] if choices and isinstance(choices[0], dict) else {}
-        message = choice.get("message", {}) if isinstance(choice, dict) else {}
-        finish_reason = choice.get("finish_reason") if isinstance(choice, dict) else None
-        self.usage_events[-1]["finish_reason"] = finish_reason
-        if finish_reason == "length":
-            self.invalid_response_count += 1
-            self.error_events.append({"kind": "truncated_output"})
-            return int(Action.STAY)
-        content = message.get("content") if isinstance(message, dict) else None
+        content = choices[0].get("message", {}).get("content") if choices else None
         try:
             decoded = json.loads(content) if isinstance(content, str) else None
         except json.JSONDecodeError:
@@ -212,5 +222,4 @@ class HostedGridAgent(BaseAgent):
             except KeyError:
                 pass
         self.invalid_response_count += 1
-        self.error_events.append({"kind": "invalid_action_payload"})
         return int(Action.STAY)

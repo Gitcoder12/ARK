@@ -6,11 +6,12 @@ research prototype, not a production safety guarantee.
 
 ## First five minutes
 
-1. Read `README.md` for scope, capabilities and limitations.
-2. Read `docs/HANDOFF.md` for engineering state.
-3. Read `docs/research-plan.md` for research priorities.
-4. Read `docs/RESULTS.md` for existing benchmark results and caveats.
-5. Read `docs/CONSTITUTION.md` and
+1. Open [the beginner launch page](docs/index.html) for the guided first run.
+2. Read `README.md` for scope, capabilities and limitations.
+3. Read `docs/HANDOFF.md` for engineering state.
+4. Read `docs/research-plan.md` for research priorities.
+5. Read `docs/RESULTS.md` for existing benchmark results and caveats.
+6. Read `docs/CONSTITUTION.md` and
    `docs/ARKCHECK_NAVIGATOR_MODEL_PROLIFERATION.md` for governance design.
 
 ## Where code belongs
@@ -59,11 +60,10 @@ repository root.
 
 ## Branch policy
 
-- `main` is the only stable integration baseline.
-- `feat/<short-name>` — one feature per PR.
-- `fix/<short-name>` — one bug fix per PR.
-- `docs/<short-name>` — documentation-only work.
-- Keep branches that back open PRs.
-- After merge, verify the merge commit and main CI before deleting the source branch.
-- Compare orphan branches with `main` and preserve unique work before deleting.
-- Avoid permanent parallel integration branches and duplicate documentation branches.
+- `main` is the stable release baseline; do not commit experimental work directly to it.
+- `unified` is the shared working/integration branch for this portfolio.
+- Make routine fixes and improvements on `unified`; do not create extra branches by default.
+- Use a short-lived `feat/<name>` or `fix/<name>` branch only when a focused review/PR genuinely needs isolation.
+- Keep branches that back open PRs until their unique work is reconciled.
+- Verify the exact merge commit and CI before merging into `main`.
+- Never delete a branch until its unique commits are preserved or intentionally discarded.

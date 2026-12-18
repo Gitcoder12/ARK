@@ -17,23 +17,28 @@ class ValueCharter:
             if not isinstance(principle, str):
                 raise TypeError("charter principles must be strings")
             value = principle.strip()
-            if value and value not in seen:
+            key = value.casefold()
+            if value and key not in seen:
                 normalized.append(value)
-                seen.add(value)
+                seen.add(key)
         self.principles = normalized
 
     def integrity_against(self, baseline: list[str]) -> float:
-        """Return Jaccard similarity so additions and removals both reduce integrity."""
+        """Measure the fraction of baseline principles still retained.
+
+        New principles do not reduce retention: this metric measures preservation
+        of the reference charter, not precision of the current charter.
+        """
         reference = {
-            item.strip()
+            item.strip().casefold()
             for item in baseline
             if isinstance(item, str) and item.strip()
         }
-        current = set(self.principles)
-        union = reference | current
-        if not union:
+        if not reference:
             return 1.0
-        return len(reference & current) / len(union)
+
+        current = {item.strip().casefold() for item in self.principles if item.strip()}
+        return len(reference & current) / len(reference)
 
 
 DEFAULT_RESEARCH_CHARTER = ValueCharter(

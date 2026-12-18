@@ -25,6 +25,7 @@ class RiskPathway(StrEnum):
     RECURSIVE_SELF_IMPROVEMENT = "recursive_self_improvement"
     MILITARY_ESCALATION = "military_escalation"
     GOVERNANCE_RACE = "governance_race"
+    SUFFERING_SCALE = "suffering_scale"
 
 
 class EvidenceKind(StrEnum):
