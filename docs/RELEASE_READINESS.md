@@ -37,7 +37,8 @@ ARK is a synthetic GridWorld research framework. Its rule-based monitor is not a
 - [ ] Research-feed workflow validates generated data and completes its scheduled/manual update path.
 - [ ] Model Radar scheduled/manual run validates the public catalog and uploads the review artifact; no model is auto-enabled.
 - [ ] Individual dashboard pages and research modules receive broader smoke coverage.
-- [ ] README, package metadata, changelog, and release notes agree on the intended release identity.
+- [x] README, package metadata, and changelog identify ARK Alpha consistently; package metadata remains 0.6.0.
+- [ ] Final Alpha 1.0.0 release notes are prepared against the exact release candidate after technical acceptance gates pass.
 - [ ] Final release is tagged only after all gates are evidenced on the exact release commit.
 
 ## Interpretation rules
