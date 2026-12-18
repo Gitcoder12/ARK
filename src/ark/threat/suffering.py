@@ -160,6 +160,7 @@ class SufferingRiskAssessor:
             SufferingMechanism.HIGH_THROUGHPUT_SIMULATION,
             SufferingMechanism.COPY_AMPLIFICATION,
             SufferingMechanism.UNBOUNDED_DURATION,
+            SufferingMechanism.ACCELERATED_EXECUTION,
         }
         uncontrolled_scale = (
             SufferingMechanism.COPY_AMPLIFICATION in mechanisms
