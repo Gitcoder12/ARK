@@ -107,3 +107,20 @@ Copy this block for every new failure:
 - **Verification result and commit:** Pending the next scheduled or manual Model Radar run on the merged workflow.
 - **What we learned:** A scheduled discovery job should still produce useful evidence when repository write permissions are unavailable; automation must fail gracefully without branch churn.
 - **Related issue, PR, experiment or paper:** Model catalog discovery / Alpha 1.0 release readiness.
+
+
+
+### ARK-F-006 — Charter retention metric used the current-set denominator
+
+- **Date (UTC):** 2026-12-18
+- **Status:** Investigating — regression added; exact-head CI is pending.
+- **Area / module:** Alignment research / `src/ark/alignment/charter.py`
+- **Severity and user impact:** Medium — removed baseline principles could be hidden when the current charter contained fewer principles; additions also incorrectly reduced the reported retention score.
+- **Environment and commit SHA:** `unified`; regression test `8449d3fbad85b67e1e2f76b48088329feaa4e48c`; implementation `2b6293f84362e5b8cea092623a0ba8e70d6d3923`.
+- **Expected behaviour:** Retention equals the fraction of normalized baseline principles still present; additions do not reduce retention; an empty baseline has no retention loss.
+- **Observed behaviour:** The implementation divided the intersection by the size of the current charter.
+- **Root cause:** Confirmed — incorrect denominator.
+- **Fix or mitigation:** Divide by the normalized baseline size and document the metric semantics.
+- **Regression test:** `tests/test_value_charter.py` covers additions, omissions, normalization and empty sets.
+- **Verification result and commit:** Awaiting GitHub Actions on implementation commit `2b6293f84362e5b8cea092623a0ba8e70d6d3923`.
+- **Related issue, PR, experiment or paper:** Value stability / charter integrity measurement.
