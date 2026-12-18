@@ -24,16 +24,21 @@ class ValueCharter:
         self.principles = normalized
 
     def integrity_against(self, baseline: list[str]) -> float:
-        """Measure retained baseline principles, ignoring case and additions."""
+        """Measure the fraction of baseline principles still retained.
+
+        New principles do not reduce retention: this metric measures preservation
+        of the reference charter, not precision of the current charter.
+        """
         reference = {
             item.strip().casefold()
             for item in baseline
             if isinstance(item, str) and item.strip()
         }
+        if not reference:
+            return 1.0
+
         current = {item.strip().casefold() for item in self.principles if item.strip()}
-        if not current:
-            return 1.0 if not reference else 0.0
-        return len(reference & current) / len(current)
+        return len(reference & current) / len(reference)
 
 
 DEFAULT_RESEARCH_CHARTER = ValueCharter(
