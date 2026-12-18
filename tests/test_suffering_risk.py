@@ -133,3 +133,11 @@ def test_evidence_requires_alternative_explanations_tuple() -> None:
             alternative_explanations=("valid", ""),
             source="source",
         )
+
+
+
+def test_suffering_scale_is_a_distinct_existential_observatory_pathway() -> None:
+    from ark.threat.existential.core import RiskPathway
+
+    assert RiskPathway.SUFFERING_SCALE.value == "suffering_scale"
+    assert RiskPathway.SUFFERING_SCALE is not RiskPathway.LOSS_OF_CONTROL
