@@ -28,6 +28,21 @@ Use this page as the navigation index for module-level design notes. Add a dedic
 | ARK GLOBAL | Cross-organization research registry and commitments | Local in-memory MVP on its feature branch/PR; not a deployed federation | Persistence, identity, authorization, federation tests |
 | SENTINEL / containment network | Threat detection and controlled containment architecture | Proposed until separately implemented and verified | Sandbox boundary tests, approval and recovery tests |
 
+## Functional module groups
+
+These categories describe module responsibility, not maturity. Keep one primary category per module and use tags for cross-cutting concerns.
+
+| Functional group | Modules / responsibilities | Required evidence streams |
+|---|---|---|
+| Agent & environment simulation | agents, envs, perturbations, world/scenario systems | seeded episode traces, state transitions, reward and termination reasons |
+| Evaluation & measurement | evaluation, metrics, calibration, risk scoring | metric definitions, raw observations, confidence intervals, false-positive/negative counts |
+| Memory & cognition | memory, prompting, hallucinator, cognition, identity | memory mutations, retrieval provenance, prompt/version IDs, drift observations |
+| Models & integrations | adapters, model registry, hosted/local model connectors | provider, immutable model ID, request metadata, latency, token/cost totals, errors |
+| Governance & safety | governance, ownership, tool gates, containment policies, threat catalogues | authorization decisions, policy versions, interventions, blocked/replanned actions |
+| Research & experiments | experiments, reproducibility, audit, research library | hypothesis, seed, config fingerprint, code/data revision, raw result artifacts |
+| Operations & observability | CLI, dashboards, audit trail, failure register, run reporting | run lifecycle, exceptions, environment, artifact references, verification status |
+| Documentation & release | module catalog, research notes, paper/release packaging | doc version, evidence links, release gate decisions |
+
 ## Module page template
 
 Each substantial module page should contain:
