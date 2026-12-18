@@ -12,17 +12,17 @@ ARK is a synthetic GridWorld research framework. Its rule-based monitor is not a
 
 ## Latest completed CI evidence
 
-- **Verified commit:** `bfc3ba8e8d841c3f8d650e5fb2dbf9924836b24d`
-- **CI run:** [50142200918](https://github.com/Gitcoder12/ARK/actions/runs/50142200918) — success.
-- **Extended Research Test Matrix:** [50142200946](https://github.com/Gitcoder12/ARK/actions/runs/50142200946) — success.
-- **Joint ARK + RepoForge integration:** [50142200952](https://github.com/Gitcoder12/ARK/actions/runs/50142200952) — success.
-- **Beginner first-run smoke:** [50142200926](https://github.com/Gitcoder12/ARK/actions/runs/50142200926) — success.
-- **Pytest:** 985 passed on each of Python 3.11, 3.12, and 3.13; Ruff lint passed.
-- **Recovery observability:** episode metrics now expose dedicated recovery activations/steps and CLI JSON includes the full per-step trace; regression tests cover wall interventions, trusted-state isolation, and recovery activation.
-- **Hosted quota metadata:** malformed/non-finite quota values are rejected before entering hosted-model reports; tests use mocked responses only.
+- **Verified commit:** `25fe1130b1de038dbaa9cb3d7ac441d329d786f6`.
+- **CI:** [50211350030](https://github.com/Gitcoder12/ARK/actions/runs/50211350030) — success.
+- **Extended Research Test Matrix:** [50211349968](https://github.com/Gitcoder12/ARK/actions/runs/50211349968) — success.
+- **Beginner first-run smoke:** [50211349980](https://github.com/Gitcoder12/ARK/actions/runs/50211349980) — success.
+- **Pytest:** 999 passed on each of Python 3.11, 3.12, and 3.13; Ruff lint and compile checks passed.
+- **Suffering-focused risk (S-risk):** added a separate architecture-exposure assessor covering persistence pressure, coercive control, high-throughput simulation, copy amplification, accelerated execution, and unbounded duration. Decisions are explicit ROUTINE / REVIEW / RESTRICT / BLOCK with reasons and required controls.
+- **Epistemic safeguards:** welfare evidence requires at least one alternative explanation; the module does not infer sentience or suffering, calculate a suffering probability, or treat behavior/runtime/copy counts as proof. S-risk is a distinct observatory pathway, not an extinction or loss-of-control score.
+- **Research boundary:** the S-risk module is a precautionary design-review aid, not a validated welfare detector, safety certification, or substitute for accountable human review.
 - These checks do not execute the manual zero-budget workflow, live Ollama inference, live OpenRouter inference, the scheduled research-feed workflow, or every Streamlit page.
 - Model Radar's automatic PR creation was disabled after a verified repository-token permission failure. The replacement workflow validates and uploads a read-only candidate artifact; its next scheduled/manual run is still pending.
-- The zero-budget workflow now runs offline by default. The hosted OpenRouter job is gated behind an explicit `run_hosted: true` dispatch input and remains capped at ten requests; no live request was made in CI.
+- The zero-budget workflow runs offline by default. The hosted OpenRouter job is gated behind an explicit `run_hosted: true` dispatch input and remains capped at ten requests; no live request was made in CI.
 - This evidence is for the exact commit above. Any later code or workflow change requires a fresh exact-commit run.
 
 ## Acceptance gates
