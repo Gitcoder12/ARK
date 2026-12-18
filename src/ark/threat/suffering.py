@@ -58,10 +58,15 @@ class WelfareEvidence:
             raise TypeError("status must be a WelfareEvidenceStatus")
         if (
             not isinstance(self.alternative_explanations, tuple)
-            or any(not isinstance(item, str) or not item.strip()
-                   for item in self.alternative_explanations)
+            or not self.alternative_explanations
+            or any(
+                not isinstance(item, str) or not item.strip()
+                for item in self.alternative_explanations
+            )
         ):
-            raise ValueError("alternative_explanations must be a tuple of non-empty strings")
+            raise ValueError(
+                "alternative_explanations must contain at least one non-empty string"
+            )
 
 
 @dataclass(frozen=True)
