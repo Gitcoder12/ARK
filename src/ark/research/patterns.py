@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Iterable, Literal, Mapping
 
 RelationType = Literal["supports", "contradicts", "depends_on", "extends", "replicates"]
+RELATION_TYPES = frozenset({"supports", "contradicts", "depends_on", "extends", "replicates"})
+CLAIM_STATUSES = frozenset({"observed", "interpretation", "hypothesis", "open_question"})
 
 
 class PatternAnalysisError(ValueError):
@@ -114,8 +116,15 @@ class ResearchPatternAnalyzer:
         for field in ("claim_id", "statement", "concept", "domain", "evidence_kind"):
             if not getattr(claim, field).strip():
                 raise PatternAnalysisError(f"{field} must not be empty")
-        if not claim.source_ids:
-            raise PatternAnalysisError(f"claim {claim.claim_id!r} needs source attribution")
+        if claim.status not in CLAIM_STATUSES:
+            raise PatternAnalysisError(f"claim {claim.claim_id!r} has an invalid evidence status")
+        if not claim.source_ids or any(
+            not isinstance(source_id, str) or not source_id.strip()
+            for source_id in claim.source_ids
+        ):
+            raise PatternAnalysisError(f"claim {claim.claim_id!r} needs valid source attribution")
+        if len(claim.source_ids) != len(set(claim.source_ids)):
+            raise PatternAnalysisError(f"claim {claim.claim_id!r} repeats a source id")
 
     def analyze(
         self,
@@ -144,6 +153,8 @@ class ResearchPatternAnalyzer:
                 raise PatternAnalysisError("relation references an unknown claim")
             if relation.source_claim == relation.target_claim:
                 raise PatternAnalysisError("self-relations are not allowed")
+            if relation.relation not in RELATION_TYPES:
+                raise PatternAnalysisError(f"unsupported relation type: {relation.relation}")
             if not relation.rationale.strip():
                 raise PatternAnalysisError("every relation needs an explicit rationale")
             key = (relation.source_claim, relation.target_claim, relation.relation)
