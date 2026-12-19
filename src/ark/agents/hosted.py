@@ -19,6 +19,9 @@ from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
 
 
+MAX_PROVIDER_RESPONSE_BYTES = 1_048_576
+
+
 PROVIDERS = {
     "openrouter": ("OPENROUTER_API_KEY", "https://openrouter.ai/api/v1"),
     "openai": ("OPENAI_API_KEY", "https://api.openai.com/v1"),
@@ -163,7 +166,16 @@ class HostedGridAgent(BaseAgent):
         started = time.perf_counter()
         try:
             with urlopen(request, timeout=self.timeout) as response:
-                envelope = json.loads(response.read().decode("utf-8"))
+                raw_response = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+                if len(raw_response) > MAX_PROVIDER_RESPONSE_BYTES:
+                    self.error_events.append(
+                        {"kind": "response_too_large", "limit_hit": False}
+                    )
+                    raise RuntimeError(
+                        f"{self.provider} response exceeded the "
+                        f"{MAX_PROVIDER_RESPONSE_BYTES}-byte limit."
+                    )
+                envelope = json.loads(raw_response.decode("utf-8"))
         except HTTPError as exc:
             self.error_events.append(
                 {"status_code": exc.code, "kind": "http_error", "limit_hit": exc.code in (402, 429)}
