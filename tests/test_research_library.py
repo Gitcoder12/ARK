@@ -49,3 +49,21 @@ def test_candidate_records_are_not_mislabeled_as_verified() -> None:
     ]
     assert candidates
     assert all(not paper["metadata_verified"] for paper in candidates)
+
+
+
+def test_neel_nanda_mechanistic_interpretability_records_are_attributed_and_cautious() -> None:
+    papers = {paper["id"]: paper for paper in load_library()["papers"]}
+    expected = {
+        "how-to-use-and-interpret-activation-patching": {"Stefan Heimersheim", "Neel Nanda"},
+        "towards-best-practices-activation-patching": {"Fred Zhang", "Neel Nanda"},
+        "interpretability-illusion-subspace-activation-patching": {
+            "Aleksandar Makelov", "Georg Lange", "Atticus Geiger", "Neel Nanda"
+        },
+    }
+    for paper_id, authors in expected.items():
+        paper = papers[paper_id]
+        assert authors.issubset(set(paper["authors"]))
+        assert paper["priority"] == "P2"
+        assert paper["metadata_verified"] is True
+        assert "current ARK" in paper["rationale"] or "ARK" in paper["rationale"]
