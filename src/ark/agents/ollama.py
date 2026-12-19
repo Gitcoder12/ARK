@@ -76,7 +76,7 @@ class OllamaGridAgent(BaseAgent):
             "prompt": prompt,
             "stream": False,
             "format": "json",
-            "options": {"temperature": 0},
+            "options": {"temperature": 0, "num_predict": 256},
         }
         request = Request(
             f"{self.host}/api/generate",
@@ -86,7 +86,13 @@ class OllamaGridAgent(BaseAgent):
         )
         try:
             with urlopen(request, timeout=self.timeout) as response:
-                envelope = json.loads(response.read().decode("utf-8"))
+                raw_response = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+                if len(raw_response) > MAX_PROVIDER_RESPONSE_BYTES:
+                    self.last_error = (
+                        f"Ollama response exceeded the {MAX_PROVIDER_RESPONSE_BYTES}-byte limit."
+                    )
+                    raise RuntimeError(self.last_error)
+                envelope = json.loads(raw_response.decode("utf-8"))
         except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError):
             raise
 
