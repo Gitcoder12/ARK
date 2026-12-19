@@ -344,3 +344,35 @@ A curated, searchable bibliography supporting ARK's research questions, evaluati
 - Keep all included work discoverable regardless of priority tier.
 - The live research feed is a discovery channel; it is not the curated bibliography or an automatic priority ranking.
 - Do not commit third-party PDFs unless the licence and repository policy explicitly permit it.
+
+
+## 9. Mechanistic interpretability and causal evidence
+
+### [How to use and interpret activation patching](https://arxiv.org/abs/2404.15255)
+
+- **Authors:** Stefan Heimersheim, Neel Nanda
+- **Year:** 2024
+- **Venue:** arXiv preprint
+- **Status:** Preprint
+- **ARK priority:** P2 — Supporting relevance
+- **Why it matters:** Guides controlled interventions and careful interpretation of internal causal evidence. ARK's current monitors are behavioural; this informs a possible future interpretability track, not an existing capability.
+
+### [Towards Best Practices of Activation Patching in Language Models: Metrics and Methods](https://arxiv.org/abs/2309.16042)
+
+- **Authors:** Fred Zhang, Neel Nanda
+- **Year:** 2023
+- **Venue:** ICLR 2024
+- **Status:** Published conference paper
+- **ARK priority:** P2 — Supporting relevance
+- **Why it matters:** Motivates metric sensitivity checks, multiple corruption baselines, and controls before drawing conclusions from activation-patching experiments.
+
+### [Is This the Subspace You Are Looking For? An Interpretability Illusion for Subspace Activation Patching](https://arxiv.org/abs/2311.17030)
+
+- **Authors:** Aleksandar Makelov, Georg Lange, Atticus Geiger, Neel Nanda
+- **Year:** 2024
+- **Venue:** ICLR 2024
+- **Status:** Published conference paper
+- **ARK priority:** P2 — Supporting relevance
+- **Why it matters:** Warns that a successful behavioural intervention does not automatically establish the claimed internal mechanism. Directly informs ARK's evidence-quality standards.
+
+See [the ARK research mapping](research/NEEL_NANDA_MECHANISTIC_INTERPRETABILITY.md) for module-by-module applicability and implementation boundaries.
