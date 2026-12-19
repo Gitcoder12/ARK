@@ -114,11 +114,12 @@ class ResearchPatternAnalyzer:
     @staticmethod
     def _validate_claim(claim: ResearchClaim) -> None:
         for field in ("claim_id", "statement", "concept", "domain", "evidence_kind"):
-            if not getattr(claim, field).strip():
-                raise PatternAnalysisError(f"{field} must not be empty")
-        if claim.status not in CLAIM_STATUSES:
+            value = getattr(claim, field)
+            if not isinstance(value, str) or not value.strip():
+                raise PatternAnalysisError(f"{field} must be a non-empty string")
+        if not isinstance(claim.status, str) or claim.status not in CLAIM_STATUSES:
             raise PatternAnalysisError(f"claim {claim.claim_id!r} has an invalid evidence status")
-        if not claim.source_ids or any(
+        if not isinstance(claim.source_ids, (tuple, list)) or not claim.source_ids or any(
             not isinstance(source_id, str) or not source_id.strip()
             for source_id in claim.source_ids
         ):
@@ -153,9 +154,9 @@ class ResearchPatternAnalyzer:
                 raise PatternAnalysisError("relation references an unknown claim")
             if relation.source_claim == relation.target_claim:
                 raise PatternAnalysisError("self-relations are not allowed")
-            if relation.relation not in RELATION_TYPES:
+            if not isinstance(relation.relation, str) or relation.relation not in RELATION_TYPES:
                 raise PatternAnalysisError(f"unsupported relation type: {relation.relation}")
-            if not relation.rationale.strip():
+            if not isinstance(relation.rationale, str) or not relation.rationale.strip():
                 raise PatternAnalysisError("every relation needs an explicit rationale")
             key = (relation.source_claim, relation.target_claim, relation.relation)
             if key in seen_relations:
