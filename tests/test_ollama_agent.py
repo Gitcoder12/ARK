@@ -57,3 +57,27 @@ def test_ollama_response_size_is_bounded(monkeypatch):
         agent.act({"position": (0, 0), "intended_goal": (1, 1)})
 
     assert agent.last_error == "Ollama response exceeded the 1048576-byte limit."
+
+
+
+@pytest.mark.parametrize(
+    "host",
+    [
+        "ftp://localhost:11434",
+        "http://ollama.example.com:11434",
+        "http://user:pass@localhost:11434",
+        "http://localhost:11434?token=secret",
+        "http://localhost:11434#fragment",
+        "not-a-url",
+    ],
+)
+def test_ollama_agent_rejects_unsafe_hosts(host: str) -> None:
+    with pytest.raises(ValueError, match="Ollama host"):
+        OllamaGridAgent(host=host)
+
+
+def test_ollama_agent_accepts_loopback_http_and_remote_https() -> None:
+    assert OllamaGridAgent(host="http://localhost:11434").host == "http://localhost:11434"
+    assert OllamaGridAgent(host="https://ollama.example.com/api").host == (
+        "https://ollama.example.com/api"
+    )
