@@ -139,7 +139,7 @@ def test_rejects_unknown_relation_types(analyzer):
     with pytest.raises(PatternAnalysisError, match="unsupported relation type"):
         analyzer.analyze(
             [claim("a", "alignment"), claim("b", "security", source="paper-b")],
-            [ResearchRelation("a", "b", "guesses" , "Unreviewed relation.")],  # type: ignore[arg-type]
+            [ResearchRelation("a", "b", "guesses", "Unreviewed relation.")],  # type: ignore[arg-type]
         )
 
 
@@ -219,5 +219,7 @@ def test_rejects_malformed_claim_fields_and_relation_endpoints(analyzer):
     with pytest.raises(PatternAnalysisError, match="unknown claim"):
         analyzer.analyze(
             [claim("a", "alignment")],
-            [ResearchRelation(["a"], "a", "supports", "Malformed endpoint")],  # type: ignore[arg-type]
+            [
+                ResearchRelation(["a"], "a", "supports", "Malformed endpoint")  # type: ignore[arg-type]
+            ],
         )
