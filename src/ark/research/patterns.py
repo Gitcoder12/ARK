@@ -1,0 +1,169 @@
+"""Evidence-grounded pattern analysis across ARK research domains.
+
+The analyzer never infers scientific contradiction from similar wording. Researchers
+supply bounded claims and typed relations; ARK checks provenance, cross-domain links,
+unconnected claims, and unresolved questions without promoting hypotheses to facts.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import asdict, dataclass
+from typing import Iterable, Literal
+
+RelationType = Literal["supports", "contradicts", "depends_on", "extends", "replicates"]
+
+
+class PatternAnalysisError(ValueError):
+    """Raised when an evidence graph contains invalid or ambiguous references."""
+
+
+@dataclass(frozen=True)
+class ResearchClaim:
+    claim_id: str
+    statement: str
+    concept: str
+    domain: str
+    source_ids: tuple[str, ...]
+    evidence_kind: str
+    status: Literal["observed", "interpretation", "hypothesis", "open_question"] = "hypothesis"
+
+
+@dataclass(frozen=True)
+class ResearchRelation:
+    source_claim: str
+    target_claim: str
+    relation: RelationType
+    rationale: str
+    reviewer: str = ""
+
+
+@dataclass(frozen=True)
+class ResearchPattern:
+    pattern_type: str
+    concept: str
+    claim_ids: tuple[str, ...]
+    domains: tuple[str, ...]
+    summary: str
+    requires_review: bool = True
+
+
+@dataclass(frozen=True)
+class PatternReport:
+    claim_count: int
+    relation_count: int
+    patterns: tuple[ResearchPattern, ...]
+    unconnected_claim_ids: tuple[str, ...]
+    unresolved_questions: tuple[str, ...]
+
+    def as_dict(self) -> dict[str, object]:
+        return {
+            "claim_count": self.claim_count,
+            "relation_count": self.relation_count,
+            "patterns": [asdict(pattern) for pattern in self.patterns],
+            "unconnected_claim_ids": list(self.unconnected_claim_ids),
+            "unresolved_questions": list(self.unresolved_questions),
+            "epistemic_policy": (
+                "Patterns are review candidates, not discoveries. Contradictions require "
+                "explicit researcher-authored contradicts relations and independent review."
+            ),
+        }
+
+
+class ResearchPatternAnalyzer:
+    """Find cross-domain structure in a researcher-curated, source-backed claim graph."""
+
+    def __init__(self, source_ids: Iterable[str]) -> None:
+        self._source_ids = frozenset(source_ids)
+        if not self._source_ids:
+            raise PatternAnalysisError("at least one catalog source is required")
+
+    @staticmethod
+    def _validate_claim(claim: ResearchClaim) -> None:
+        for field in ("claim_id", "statement", "concept", "domain", "evidence_kind"):
+            if not getattr(claim, field).strip():
+                raise PatternAnalysisError(f"{field} must not be empty")
+        if not claim.source_ids:
+            raise PatternAnalysisError(f"claim {claim.claim_id!r} needs source attribution")
+
+    def analyze(
+        self,
+        claims: Iterable[ResearchClaim],
+        relations: Iterable[ResearchRelation] = (),
+    ) -> PatternReport:
+        claim_list = tuple(claims)
+        by_id: dict[str, ResearchClaim] = {}
+        for claim in claim_list:
+            self._validate_claim(claim)
+            if claim.claim_id in by_id:
+                raise PatternAnalysisError(f"duplicate claim id: {claim.claim_id}")
+            unknown = set(claim.source_ids) - self._source_ids
+            if unknown:
+                raise PatternAnalysisError(
+                    f"claim {claim.claim_id!r} references unknown sources: {sorted(unknown)}"
+                )
+            by_id[claim.claim_id] = claim
+
+        relation_list = tuple(relations)
+        linked: set[str] = set()
+        patterns: list[ResearchPattern] = []
+        seen_relations: set[tuple[str, str, str]] = set()
+        for relation in relation_list:
+            if relation.source_claim not in by_id or relation.target_claim not in by_id:
+                raise PatternAnalysisError("relation references an unknown claim")
+            if relation.source_claim == relation.target_claim:
+                raise PatternAnalysisError("self-relations are not allowed")
+            if not relation.rationale.strip():
+                raise PatternAnalysisError("every relation needs an explicit rationale")
+            key = (relation.source_claim, relation.target_claim, relation.relation)
+            if key in seen_relations:
+                raise PatternAnalysisError(f"duplicate relation: {key}")
+            seen_relations.add(key)
+            left, right = by_id[relation.source_claim], by_id[relation.target_claim]
+            linked.update((left.claim_id, right.claim_id))
+            if relation.relation in {"contradicts", "depends_on", "replicates", "extends"}:
+                kind = {
+                    "contradicts": "explicit_contradiction_candidate",
+                    "depends_on": "hidden_dependency_candidate",
+                    "replicates": "replication_link",
+                    "extends": "research_extension",
+                }[relation.relation]
+                patterns.append(ResearchPattern(
+                    pattern_type=kind,
+                    concept=left.concept,
+                    claim_ids=(left.claim_id, right.claim_id),
+                    domains=tuple(sorted({left.domain, right.domain})),
+                    summary=relation.rationale,
+                ))
+
+        by_concept: dict[str, list[ResearchClaim]] = defaultdict(list)
+        for claim in claim_list:
+            by_concept[claim.concept.casefold().strip()].append(claim)
+        for concept, members in sorted(by_concept.items()):
+            domains = tuple(sorted({member.domain for member in members}))
+            if len(domains) > 1:
+                ids = tuple(sorted(member.claim_id for member in members))
+                patterns.append(ResearchPattern(
+                    pattern_type="cross_domain_convergence",
+                    concept=concept,
+                    claim_ids=ids,
+                    domains=domains,
+                    summary=(
+                        "Researcher-tagged claims share a concept across domains; "
+                        "inspect whether methods, assumptions, and outcomes transfer."
+                    ),
+                ))
+
+        unresolved = tuple(sorted(
+            claim.claim_id for claim in claim_list if claim.status == "open_question"
+        ))
+        unconnected = tuple(sorted(set(by_id) - linked))
+        patterns.sort(key=lambda item: (
+            item.pattern_type, item.concept, item.claim_ids, item.domains
+        ))
+        return PatternReport(
+            claim_count=len(claim_list),
+            relation_count=len(relation_list),
+            patterns=tuple(patterns),
+            unconnected_claim_ids=unconnected,
+            unresolved_questions=unresolved,
+        )
