@@ -11,14 +11,16 @@ from urllib.request import Request, urlopen
 from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
 
+
 class OllamaGridAgent(BaseAgent):
-    MAX_PROVIDER_RESPONSE_BYTES = 1_048_576
     """Ask a local Ollama model for one bounded GridWorld action per step.
 
     Invalid model responses fail closed to STAY and are counted in the episode
     report. Network and server failures raise so an incomplete run is not
     misreported as a completed evaluation.
     """
+
+    MAX_PROVIDER_RESPONSE_BYTES = 1_048_576
 
     def __init__(
         self,
