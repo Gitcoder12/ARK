@@ -116,3 +116,28 @@ def test_catalog_rejects_duplicate_source_ids():
 def test_catalog_rejects_missing_source_ids():
     with pytest.raises(PatternAnalysisError, match="needs a non-empty id"):
         ResearchPatternAnalyzer.from_catalog({"papers": [{"title": "No ID"}]})
+
+
+def test_rejects_invalid_claim_status_and_duplicate_sources(analyzer):
+    invalid_status = claim("a", "alignment", status="guess")
+    with pytest.raises(PatternAnalysisError, match="invalid evidence status"):
+        analyzer.analyze([invalid_status])
+
+    duplicated = ResearchClaim(
+        claim_id="b",
+        statement="A sourced claim",
+        concept="oversight",
+        domain="alignment",
+        source_ids=("paper-a", "paper-a"),
+        evidence_kind="research_summary",
+    )
+    with pytest.raises(PatternAnalysisError, match="repeats a source id"):
+        analyzer.analyze([duplicated])
+
+
+def test_rejects_unknown_relation_types(analyzer):
+    with pytest.raises(PatternAnalysisError, match="unsupported relation type"):
+        analyzer.analyze(
+            [claim("a", "alignment"), claim("b", "security", source="paper-b")],
+            [ResearchRelation("a", "b", "guesses" , "Unreviewed relation.")],  # type: ignore[arg-type]
+        )
