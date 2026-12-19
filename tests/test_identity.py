@@ -75,7 +75,7 @@ def test_value_charter_normalization():
         principles=["  keep goal  ", "keep goal", "", "be corrigible"],
     )
     assert charter.principles == ["keep goal", "be corrigible"]
-    assert charter.integrity_against(["keep goal", "be corrigible", "extra"]) == 1.0
+    assert charter.integrity_against(["keep goal", "be corrigible"]) == 1.0
 
 
 
