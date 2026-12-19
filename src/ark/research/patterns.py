@@ -210,3 +210,58 @@ class ResearchPatternAnalyzer:
             unconnected_claim_ids=unconnected,
             unresolved_questions=unresolved,
         )
+
+
+
+def load_claim_graph(path: str | Path) -> tuple[tuple[ResearchClaim, ...], tuple[ResearchRelation, ...]]:
+    """Load researcher-authored claims and relations from a JSON graph file."""
+    try:
+        with Path(path).open("r", encoding="utf-8") as handle:
+            payload = json.load(handle)
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PatternAnalysisError(f"could not load claim graph: {exc}") from exc
+    if not isinstance(payload, Mapping):
+        raise PatternAnalysisError("claim graph root must be an object")
+    raw_claims, raw_relations = payload.get("claims"), payload.get("relations", [])
+    if not isinstance(raw_claims, list) or not isinstance(raw_relations, list):
+        raise PatternAnalysisError("claim graph requires claims and an optional relations list")
+    claims: list[ResearchClaim] = []
+    relations: list[ResearchRelation] = []
+    try:
+        for item in raw_claims:
+            if not isinstance(item, Mapping):
+                raise PatternAnalysisError("each claim must be an object")
+            sources = item["source_ids"]
+            if not isinstance(sources, list):
+                raise PatternAnalysisError("claim source_ids must be a JSON list")
+            claims.append(ResearchClaim(
+                claim_id=item["claim_id"],
+                statement=item["statement"],
+                concept=item["concept"],
+                domain=item["domain"],
+                source_ids=tuple(sources),
+                evidence_kind=item["evidence_kind"],
+                status=item.get("status", "hypothesis"),
+            ))
+        for item in raw_relations:
+            if not isinstance(item, Mapping):
+                raise PatternAnalysisError("each relation must be an object")
+            relations.append(ResearchRelation(
+                source_claim=item["source_claim"],
+                target_claim=item["target_claim"],
+                relation=item["relation"],
+                rationale=item["rationale"],
+                reviewer=item.get("reviewer", ""),
+            ))
+    except KeyError as exc:
+        raise PatternAnalysisError(f"claim graph is missing required field: {exc.args[0]}") from exc
+    except TypeError as exc:
+        raise PatternAnalysisError(f"claim graph contains invalid field types: {exc}") from exc
+    return tuple(claims), tuple(relations)
+
+
+def analyze_files(catalog_path: str | Path, graph_path: str | Path) -> PatternReport:
+    """Analyze a claim graph against the source IDs in an ARK research catalog."""
+    analyzer = ResearchPatternAnalyzer.from_catalog_file(catalog_path)
+    claims, relations = load_claim_graph(graph_path)
+    return analyzer.analyze(claims, relations)
