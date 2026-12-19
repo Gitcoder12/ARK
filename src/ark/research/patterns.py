@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-from typing import Iterable, Literal
+import json
+from pathlib import Path
+from typing import Iterable, Literal, Mapping
 
 RelationType = Literal["supports", "contradicts", "depends_on", "extends", "replicates"]
 
@@ -76,6 +78,36 @@ class ResearchPatternAnalyzer:
         self._source_ids = frozenset(source_ids)
         if not self._source_ids:
             raise PatternAnalysisError("at least one catalog source is required")
+
+    @classmethod
+    def from_catalog(cls, catalog: Mapping[str, object]) -> "ResearchPatternAnalyzer":
+        """Build a provenance validator from ARK's research-library data."""
+        papers = catalog.get("papers")
+        if not isinstance(papers, list) or not papers:
+            raise PatternAnalysisError("research catalog must contain a non-empty papers list")
+        source_ids: list[str] = []
+        for index, paper in enumerate(papers):
+            if not isinstance(paper, Mapping):
+                raise PatternAnalysisError(f"catalog paper at index {index} must be an object")
+            source_id = paper.get("id")
+            if not isinstance(source_id, str) or not source_id.strip():
+                raise PatternAnalysisError(f"catalog paper at index {index} needs a non-empty id")
+            source_ids.append(source_id.strip())
+        if len(source_ids) != len(set(source_ids)):
+            raise PatternAnalysisError("research catalog contains duplicate paper ids")
+        return cls(source_ids)
+
+    @classmethod
+    def from_catalog_file(cls, path: str | Path) -> "ResearchPatternAnalyzer":
+        """Load source identifiers from a JSON research catalog."""
+        try:
+            with Path(path).open("r", encoding="utf-8") as handle:
+                catalog = json.load(handle)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise PatternAnalysisError(f"could not load research catalog: {exc}") from exc
+        if not isinstance(catalog, Mapping):
+            raise PatternAnalysisError("research catalog root must be an object")
+        return cls.from_catalog(catalog)
 
     @staticmethod
     def _validate_claim(claim: ResearchClaim) -> None:
