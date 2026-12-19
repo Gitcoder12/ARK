@@ -5,6 +5,9 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
+import shutil
+import subprocess
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -56,6 +59,52 @@ def discover_local_ollama_models(timeout: int = 3) -> list[str]:
     with urlopen(request, timeout=timeout) as response:
         payload = json.loads(response.read().decode("utf-8"))
     return parse_ollama_tags(payload)
+
+
+def install_local_ollama_model(model: str, timeout: int = 1800) -> dict[str, Any]:
+    """Pull one explicitly named model through the local Ollama CLI.
+
+    The helper never installs Ollama itself, invokes a shell, or contacts a
+    hosted model provider. Output is bounded before it is returned to the UI.
+    """
+    selected = model.strip() if isinstance(model, str) else ""
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}", selected):
+        return {"status": "invalid", "message": "Enter a valid exact Ollama model tag."}
+    if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 7200:
+        return {"status": "invalid", "message": "timeout must be an integer from 1 to 7200 seconds."}
+
+    executable = shutil.which("ollama")
+    if executable is None:
+        return {
+            "status": "unavailable",
+            "message": "Ollama CLI was not found. Install Ollama, then reopen the terminal.",
+        }
+
+    try:
+        result = subprocess.run(
+            [executable, "pull", selected],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            check=False,
+        )
+    except subprocess.TimeoutExpired:
+        return {
+            "status": "timeout",
+            "message": f"Model download exceeded the {timeout}-second limit.",
+        }
+    except OSError as exc:
+        return {"status": "error", "message": f"Could not start Ollama: {type(exc).__name__}."}
+
+    output = (result.stdout or "") + (result.stderr or "")
+    output = output[-4000:]
+    if result.returncode != 0:
+        return {
+            "status": "failed",
+            "message": f"Ollama could not install {selected!r} (exit {result.returncode}).",
+            "output": output,
+        }
+    return {"status": "installed", "model": selected, "output": output}
 
 
 def registry_path(path: str | Path | None = None) -> Path:
