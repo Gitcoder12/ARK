@@ -222,9 +222,7 @@ def test_rejects_malformed_claim_fields_and_relation_endpoints(analyzer):
         analyzer.analyze([malformed])
 
     with pytest.raises(PatternAnalysisError, match="unknown claim"):
-        analyzer.analyze(
-            [claim("a", "alignment")],
-            [
-                ResearchRelation(["a"], "a", "supports", "Malformed endpoint")  # type: ignore[arg-type]
-            ],
-        )
+        malformed_relation = ResearchRelation(
+            ["a"], "a", "supports", "Malformed endpoint"
+        )  # type: ignore[arg-type]
+        analyzer.analyze([claim("a", "alignment")], [malformed_relation])
