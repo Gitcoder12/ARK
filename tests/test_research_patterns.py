@@ -97,3 +97,22 @@ def test_empty_graph_has_a_valid_empty_report(analyzer):
     assert report.claim_count == 0
     assert report.patterns == ()
     assert report.as_dict()["epistemic_policy"].startswith("Patterns are review candidates")
+
+
+def test_loads_real_ark_research_library():
+    catalog_path = Path(__file__).parents[1] / "data" / "research_library.json"
+    analyzer = ResearchPatternAnalyzer.from_catalog_file(catalog_path)
+    assert analyzer._source_ids
+    assert "concrete-problems-ai-safety" in analyzer._source_ids
+
+
+def test_catalog_rejects_duplicate_source_ids():
+    with pytest.raises(PatternAnalysisError, match="duplicate paper ids"):
+        ResearchPatternAnalyzer.from_catalog({
+            "papers": [{"id": "same"}, {"id": "same"}]
+        })
+
+
+def test_catalog_rejects_missing_source_ids():
+    with pytest.raises(PatternAnalysisError, match="needs a non-empty id"):
+        ResearchPatternAnalyzer.from_catalog({"papers": [{"title": "No ID"}]})
