@@ -150,7 +150,12 @@ class ResearchPatternAnalyzer:
         patterns: list[ResearchPattern] = []
         seen_relations: set[tuple[str, str, str]] = set()
         for relation in relation_list:
-            if relation.source_claim not in by_id or relation.target_claim not in by_id:
+            if (
+                not isinstance(relation.source_claim, str)
+                or not isinstance(relation.target_claim, str)
+                or relation.source_claim not in by_id
+                or relation.target_claim not in by_id
+            ):
                 raise PatternAnalysisError("relation references an unknown claim")
             if relation.source_claim == relation.target_claim:
                 raise PatternAnalysisError("self-relations are not allowed")
