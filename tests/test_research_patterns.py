@@ -1,6 +1,8 @@
 """Tests for evidence-grounded research pattern analysis."""
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 from ark.research.patterns import (
