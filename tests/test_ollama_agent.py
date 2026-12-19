@@ -1,4 +1,5 @@
 import json
+import pytest
 from io import BytesIO
 
 from ark.agents.ollama import OllamaGridAgent
