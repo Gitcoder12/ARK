@@ -708,6 +708,62 @@
       "metadata_source": "Project repository and conflicting project-page title",
       "metadata_verified": false,
       "metadata_note": "A separate project page uses the title 'Apparent Cross-Language Invariance Reflects Shared Identifiers in Parallel Programs' and lists named authors. The repository's citation section gives an anonymous under-review citation under a different title. Verify the final accepted manuscript and author list before attribution."
+    },
+    {
+      "id": "how-to-use-and-interpret-activation-patching",
+      "title": "How to use and interpret activation patching",
+      "authors": [
+        "Stefan Heimersheim",
+        "Neel Nanda"
+      ],
+      "year": 2024,
+      "venue": "arXiv preprint",
+      "publication_status": "Preprint",
+      "doi": "10.48550/arXiv.2404.15255",
+      "url": "https://arxiv.org/abs/2404.15255",
+      "category": "Mechanistic interpretability and causal evidence",
+      "priority": "P2",
+      "rationale": "Practical guidance for designing activation-patching experiments and interpreting what interventions do and do not establish. Supports a future ARK internal-mechanism research track; current ARK monitors remain behavioural and do not perform activation patching.",
+      "metadata_source": "arXiv",
+      "metadata_verified": true
+    },
+    {
+      "id": "towards-best-practices-activation-patching",
+      "title": "Towards Best Practices of Activation Patching in Language Models: Metrics and Methods",
+      "authors": [
+        "Fred Zhang",
+        "Neel Nanda"
+      ],
+      "year": 2023,
+      "venue": "ICLR 2024",
+      "publication_status": "Published conference paper",
+      "doi": "10.48550/arXiv.2309.16042",
+      "url": "https://arxiv.org/abs/2309.16042",
+      "category": "Mechanistic interpretability and causal evidence",
+      "priority": "P2",
+      "rationale": "Shows that patching metrics, corruption methods, and hyperparameters can materially change localization results. Directly motivates controls, multiple corruption baselines, metric sensitivity checks, and cautious claims in any future ARK interpretability experiments.",
+      "metadata_source": "arXiv and ICLR proceedings",
+      "metadata_verified": true
+    },
+    {
+      "id": "interpretability-illusion-subspace-activation-patching",
+      "title": "Is This the Subspace You Are Looking For? An Interpretability Illusion for Subspace Activation Patching",
+      "authors": [
+        "Aleksandar Makelov",
+        "Georg Lange",
+        "Atticus Geiger",
+        "Neel Nanda"
+      ],
+      "year": 2024,
+      "venue": "ICLR 2024",
+      "publication_status": "Published conference paper",
+      "doi": "10.48550/arXiv.2311.17030",
+      "url": "https://arxiv.org/abs/2311.17030",
+      "category": "Mechanistic interpretability and causal evidence",
+      "priority": "P2",
+      "rationale": "Demonstrates that an intervention can change behaviour without proving the targeted subspace is the causal representation claimed. Informs ARK evidence standards: distinguish behavioural effect from mechanistic attribution and require independent causal controls.",
+      "metadata_source": "arXiv and ICLR proceedings",
+      "metadata_verified": true
     }
   ]
 }
