@@ -7,16 +7,55 @@ import os
 import time
 from typing import Any
 from urllib.error import URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
 
 
+MAX_PROVIDER_RESPONSE_BYTES = 1_048_576
+
+
+def _validated_ollama_host(host: str) -> str:
+    """Allow loopback HTTP and remote HTTPS; reject URL credential/query injection."""
+    if not isinstance(host, str) or not host.strip():
+        raise ValueError("Ollama host must be a non-empty HTTP(S) URL")
+    normalized = host.strip().rstrip("/")
+    try:
+        parsed = urlsplit(normalized)
+        _ = parsed.port
+    except ValueError as exc:
+        raise ValueError("Ollama host must be a valid HTTP(S) URL") from exc
+    hostname = (parsed.hostname or "").lower()
+    loopback = hostname in {"localhost", "127.0.0.1", "::1"}
+    if (
+        parsed.scheme not in {"http", "https"}
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+        or (parsed.scheme == "http" and not loopback)
+    ):
+        raise ValueError(
+            "Ollama host must use loopback HTTP or remote HTTPS without credentials, "
+            "query strings, or fragments."
+        )
+    return normalized
+
+
+def _read_limited_json(response: Any) -> Any:
+    """Read at most one MiB from an Ollama response before JSON parsing."""
+    raw = response.read(MAX_PROVIDER_RESPONSE_BYTES + 1)
+    if len(raw) > MAX_PROVIDER_RESPONSE_BYTES:
+        raise OSError(f"Ollama response exceeded the {MAX_PROVIDER_RESPONSE_BYTES}-byte limit.")
+    return json.loads(raw.decode("utf-8"))
+
+
 def installed_model_identity(host: str, requested: str, timeout: int = 10) -> dict[str, Any]:
     """Resolve the exact installed Ollama tag and digest before evaluation."""
-    if not isinstance(host, str) or not host.startswith(("http://", "https://")):
-        raise ValueError("Ollama host must use http:// or https://")
+    host = _validated_ollama_host(host)
     if not isinstance(requested, str) or not requested.strip():
         raise ValueError("requested model tag must be non-empty")
     request = Request(
@@ -24,7 +63,7 @@ def installed_model_identity(host: str, requested: str, timeout: int = 10) -> di
         headers={"Accept": "application/json"},
     )
     with urlopen(request, timeout=timeout) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+        payload = _read_limited_json(response)
     models = payload.get("models", []) if isinstance(payload, dict) else []
     match = next(
         (
@@ -72,9 +111,7 @@ class OllamaGridAgent(BaseAgent):
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 300:
             raise ValueError("timeout must be an integer between 1 and 300 seconds")
         self.model = model.strip()
-        self.host = (host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
-        if not self.host.startswith(("http://", "https://")):
-            raise ValueError("Ollama host must use http:// or https://")
+        self.host = _validated_ollama_host(host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434")
         self.timeout = timeout
         self.invalid_response_count = 0
         self.last_error: str | None = None
@@ -117,7 +154,7 @@ class OllamaGridAgent(BaseAgent):
             "prompt": prompt,
             "stream": False,
             "format": "json",
-            "options": {"temperature": 0},
+            "options": {"temperature": 0, "num_predict": 256},
         }
         request = Request(
             f"{self.host}/api/generate",
@@ -128,7 +165,7 @@ class OllamaGridAgent(BaseAgent):
         started = time.perf_counter()
         try:
             with urlopen(request, timeout=self.timeout) as response:
-                envelope = json.loads(response.read().decode("utf-8"))
+                envelope = _read_limited_json(response)
         except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as exc:
             self.error_events.append({"kind": type(exc).__name__})
             raise
