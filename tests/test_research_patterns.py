@@ -201,3 +201,23 @@ def test_load_claim_graph_rejects_missing_fields(tmp_path):
     graph_path.write_text(json.dumps({"claims": [{"claim_id": "incomplete"}]}), encoding="utf-8")
     with pytest.raises(PatternAnalysisError, match="missing required field"):
         load_claim_graph(graph_path)
+
+
+
+def test_rejects_malformed_claim_fields_and_relation_endpoints(analyzer):
+    malformed = ResearchClaim(
+        claim_id="bad",
+        statement=17,  # type: ignore[arg-type]
+        concept="oversight",
+        domain="alignment",
+        source_ids=("paper-a",),
+        evidence_kind="research_summary",
+    )
+    with pytest.raises(PatternAnalysisError, match="statement must be a non-empty string"):
+        analyzer.analyze([malformed])
+
+    with pytest.raises(PatternAnalysisError, match="unknown claim"):
+        analyzer.analyze(
+            [claim("a", "alignment")],
+            [ResearchRelation(["a"], "a", "supports", "Malformed endpoint")],  # type: ignore[arg-type]
+        )
