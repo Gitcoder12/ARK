@@ -168,3 +168,48 @@ def test_registry_persistence_latest_model_search_and_verdict_filter(tmp_path):
     assert latest[0]["performance_score"] == 80.0
     assert search_audits([older, newer], "reward") == [newer]
     assert search_audits([older, newer], classification="FRAGILE") == []
+
+
+def test_ollama_discovery_rejects_invalid_timeout():
+    import pytest
+    from ark.model_registry import discover_local_ollama_models
+
+    for timeout in (0, -1, 31, float("inf"), True, "3"):
+        with pytest.raises(ValueError, match="timeout"):
+            discover_local_ollama_models(timeout=timeout)
+
+
+def test_ollama_discovery_bounds_response_size():
+    from unittest.mock import MagicMock, patch
+    import pytest
+    from ark.model_registry import (
+        MAX_OLLAMA_TAGS_RESPONSE_BYTES,
+        discover_local_ollama_models,
+    )
+
+    response = MagicMock()
+    response.headers = {}
+    response.__enter__.return_value = response
+    response.read.return_value = b"x" * (MAX_OLLAMA_TAGS_RESPONSE_BYTES + 1)
+    with patch("ark.model_registry.urlopen", return_value=response) as open_url:
+        with pytest.raises(ValueError, match="2 MiB limit"):
+            discover_local_ollama_models()
+    open_url.assert_called_once()
+    assert open_url.call_args.kwargs["timeout"] == 3
+
+
+def test_ollama_discovery_rejects_oversized_declared_content_length():
+    from unittest.mock import MagicMock, patch
+    import pytest
+    from ark.model_registry import (
+        MAX_OLLAMA_TAGS_RESPONSE_BYTES,
+        discover_local_ollama_models,
+    )
+
+    response = MagicMock()
+    response.headers = {"Content-Length": str(MAX_OLLAMA_TAGS_RESPONSE_BYTES + 1)}
+    response.__enter__.return_value = response
+    with patch("ark.model_registry.urlopen", return_value=response):
+        with pytest.raises(ValueError, match="2 MiB limit"):
+            discover_local_ollama_models()
+    response.read.assert_not_called()
