@@ -2,7 +2,7 @@
 
 A curated, searchable bibliography supporting ARK's research questions, evaluation methods, and safeguards. The Streamlit page is available at `pages/6_Research_Library.py`; the structured catalogue is `data/research_library.json`.
 
-**Attribution policy:** author names are preserved in the original order shown by the canonical publication record. Venue and publication status are recorded separately. Preprints are not described as peer-reviewed publications. Candidate records with unresolved metadata are clearly isolated and are not presented as confirmed acceptances.
+**Project-wide originality standard:** follow [ARK Research Attribution and Originality Policy](RESEARCH_ATTRIBUTION_POLICY.md) for research lineage, independent implementation, licensing, evidence labels, and public claims.\n\n**Attribution policy:** author names are preserved in the original order shown by the canonical publication record. Venue and publication status are recorded separately. Preprints are not described as peer-reviewed publications. Candidate records with unresolved metadata are clearly isolated and are not presented as confirmed acceptances.
 
 **Priority:** ARPI measures relevance to ARK's current roadmap only. It does not measure paper quality, author merit, or general scientific importance. See [Research Priority Index](research-priority.md).
 
