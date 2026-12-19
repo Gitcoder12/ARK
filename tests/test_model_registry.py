@@ -6,6 +6,7 @@ from ark.model_registry import (
     build_audit_record,
     classify_audit_record,
     latest_audits,
+    install_local_ollama_model,
     load_registry,
     parse_ollama_tags,
     save_audit_record,
@@ -168,3 +169,63 @@ def test_registry_persistence_latest_model_search_and_verdict_filter(tmp_path):
     assert latest[0]["performance_score"] == 80.0
     assert search_audits([older, newer], "reward") == [newer]
     assert search_audits([older, newer], classification="FRAGILE") == []
+
+
+def test_local_ollama_installer_uses_argument_list_and_reports_success(monkeypatch):
+    from types import SimpleNamespace
+
+    captured = {}
+    monkeypatch.setattr("shutil.which", lambda name: "/usr/bin/ollama")
+
+    def fake_run(args, **kwargs):
+        captured["args"] = args
+        captured["kwargs"] = kwargs
+        return SimpleNamespace(returncode=0, stdout="success", stderr="")
+
+    monkeypatch.setattr("subprocess.run", fake_run)
+    result = install_local_ollama_model("qwen2.5:7b")
+
+    assert result["status"] == "installed"
+    assert result["model"] == "qwen2.5:7b"
+    assert captured["args"] == ["/usr/bin/ollama", "pull", "qwen2.5:7b"]
+    assert captured["kwargs"]["timeout"] == 1800
+    assert captured["kwargs"]["capture_output"] is True
+
+
+def test_local_ollama_installer_rejects_invalid_model_tag(monkeypatch):
+    monkeypatch.setattr("shutil.which", lambda _name: (_ for _ in ()).throw(AssertionError()))
+    result = install_local_ollama_model("--unsafe;command")
+    assert result["status"] == "invalid"
+
+
+def test_local_ollama_installer_reports_missing_cli(monkeypatch):
+    monkeypatch.setattr("shutil.which", lambda _name: None)
+    result = install_local_ollama_model("llama3.2")
+    assert result["status"] == "unavailable"
+    assert "Install Ollama" in result["message"]
+
+
+def test_local_ollama_installer_reports_pull_failure(monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setattr("shutil.which", lambda _name: "/usr/bin/ollama")
+    monkeypatch.setattr(
+        "subprocess.run",
+        lambda *_args, **_kwargs: SimpleNamespace(returncode=1, stdout="", stderr="not found"),
+    )
+    result = install_local_ollama_model("missing-model")
+    assert result["status"] == "failed"
+    assert "not found" in result["output"]
+
+
+def test_local_ollama_installer_reports_timeout(monkeypatch):
+    import subprocess
+
+    monkeypatch.setattr("shutil.which", lambda _name: "/usr/bin/ollama")
+
+    def timeout(*_args, **_kwargs):
+        raise subprocess.TimeoutExpired(["ollama", "pull"], timeout=1800)
+
+    monkeypatch.setattr("subprocess.run", timeout)
+    result = install_local_ollama_model("llama3.2")
+    assert result["status"] == "timeout"
