@@ -141,3 +141,63 @@ def test_rejects_unknown_relation_types(analyzer):
             [claim("a", "alignment"), claim("b", "security", source="paper-b")],
             [ResearchRelation("a", "b", "guesses" , "Unreviewed relation.")],  # type: ignore[arg-type]
         )
+
+
+
+def test_load_claim_graph_and_analyze_against_catalog(tmp_path):
+    import json
+
+    catalog = {"papers": [{"id": "paper-a"}, {"id": "paper-b"}]}
+    graph = {
+        "claims": [
+            {
+                "claim_id": "a",
+                "statement": "Bounded claim A",
+                "concept": "oversight",
+                "domain": "interpretability",
+                "source_ids": ["paper-a"],
+                "evidence_kind": "research_summary",
+                "status": "interpretation",
+            },
+            {
+                "claim_id": "b",
+                "statement": "Bounded claim B",
+                "concept": "oversight",
+                "domain": "security",
+                "source_ids": ["paper-b"],
+                "evidence_kind": "research_summary",
+                "status": "open_question",
+            },
+        ],
+        "relations": [
+            {
+                "source_claim": "a",
+                "target_claim": "b",
+                "relation": "depends_on",
+                "rationale": "The second claim depends on the first threat-model boundary.",
+            }
+        ],
+    }
+    catalog_path, graph_path = tmp_path / "catalog.json", tmp_path / "graph.json"
+    catalog_path.write_text(json.dumps(catalog), encoding="utf-8")
+    graph_path.write_text(json.dumps(graph), encoding="utf-8")
+
+    from ark.research.patterns import analyze_files
+
+    report = analyze_files(catalog_path, graph_path)
+    assert report.claim_count == 2
+    assert report.unresolved_questions == ("b",)
+    assert {pattern.pattern_type for pattern in report.patterns} == {
+        "cross_domain_convergence", "hidden_dependency_candidate"
+    }
+
+
+def test_load_claim_graph_rejects_missing_fields(tmp_path):
+    import json
+
+    from ark.research.patterns import PatternAnalysisError, load_claim_graph
+
+    graph_path = tmp_path / "bad.json"
+    graph_path.write_text(json.dumps({"claims": [{"claim_id": "incomplete"}]}), encoding="utf-8")
+    with pytest.raises(PatternAnalysisError, match="missing required field"):
+        load_claim_graph(graph_path)
