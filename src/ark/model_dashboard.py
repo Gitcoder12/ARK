@@ -416,7 +416,9 @@ def _render_ollama_installer(st: Any) -> None:
             try:
                 st.session_state.ark_discovered_ollama_models = discover_local_ollama_models()
             except Exception:
-                st.info("The model was downloaded. Start Ollama to refresh the installed-model list.")
+                st.info(
+                    "The model was downloaded. Start Ollama to refresh the installed-model list."
+                )
         else:
             st.error(result.get("message", "Model installation failed."))
         if result.get("output"):
