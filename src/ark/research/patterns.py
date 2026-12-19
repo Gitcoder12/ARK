@@ -219,7 +219,9 @@ class ResearchPatternAnalyzer:
 
 
 
-def load_claim_graph(path: str | Path) -> tuple[tuple[ResearchClaim, ...], tuple[ResearchRelation, ...]]:
+def load_claim_graph(
+    path: str | Path,
+) -> tuple[tuple[ResearchClaim, ...], tuple[ResearchRelation, ...]]:
     """Load researcher-authored claims and relations from a JSON graph file."""
     try:
         with Path(path).open("r", encoding="utf-8") as handle:
