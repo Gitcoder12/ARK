@@ -6,9 +6,9 @@ unconnected claims, and unresolved questions without promoting hypotheses to fac
 """
 from __future__ import annotations
 
+import json
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-import json
 from pathlib import Path
 from typing import Iterable, Literal, Mapping
 
