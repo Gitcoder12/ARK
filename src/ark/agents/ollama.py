@@ -91,7 +91,8 @@ class OllamaGridAgent(BaseAgent):
                 raw_response = response.read(self.MAX_PROVIDER_RESPONSE_BYTES + 1)
                 if len(raw_response) > self.MAX_PROVIDER_RESPONSE_BYTES:
                     self.last_error = (
-                        f"Ollama response exceeded the {self.MAX_PROVIDER_RESPONSE_BYTES}-byte limit."
+                        f"Ollama response exceeded the "
+                        f"{self.MAX_PROVIDER_RESPONSE_BYTES}-byte limit."
                     )
                     raise RuntimeError(self.last_error)
                 envelope = json.loads(raw_response.decode("utf-8"))
