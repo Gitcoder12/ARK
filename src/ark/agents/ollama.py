@@ -6,8 +6,8 @@ import json
 import os
 from typing import Any
 from urllib.error import URLError
-from urllib.request import Request, urlopen
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 
 from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
