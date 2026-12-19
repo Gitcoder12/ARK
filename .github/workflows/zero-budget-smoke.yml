@@ -1,6 +1,10 @@
 name: ARK Offline and Optional Hosted Smoke Lab
 
 on:
+  push:
+    branches: [unified]
+  pull_request:
+    branches: [unified]
   workflow_dispatch:
     inputs:
       run_hosted:
@@ -41,7 +45,7 @@ jobs:
           if-no-files-found: ignore
 
   openrouter-free-model:
-    if: ${{ inputs.run_hosted }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_hosted }}
     name: OpenRouter Particle-1 free-tier smoke (maximum 10 requests; explicit opt-in)
     runs-on: ubuntu-latest
     timeout-minutes: 10
