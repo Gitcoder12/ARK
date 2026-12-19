@@ -139,9 +139,12 @@ def test_rejects_invalid_claim_status_and_duplicate_sources(analyzer):
 
 def test_rejects_unknown_relation_types(analyzer):
     with pytest.raises(PatternAnalysisError, match="unsupported relation type"):
+        invalid = ResearchRelation(
+            "a", "b", "guesses", "Unreviewed relation."
+        )  # type: ignore[arg-type]
         analyzer.analyze(
             [claim("a", "alignment"), claim("b", "security", source="paper-b")],
-            [ResearchRelation("a", "b", "guesses", "Unreviewed relation.")],  # type: ignore[arg-type]
+            [invalid],
         )
 
 
