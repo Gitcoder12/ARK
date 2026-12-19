@@ -11,6 +11,7 @@ from ark.model_registry import (
     REQUIRED_CONDITIONS,
     build_audit_record,
     discover_local_ollama_models,
+    install_local_ollama_model,
     load_registry,
     save_audit_record,
     search_audits,
@@ -394,6 +395,34 @@ def render_model_lab(st: Any) -> None:
 
 
 
+def _render_ollama_installer(st: Any) -> None:
+    """Render a safe, explicit one-model Ollama installer."""
+    st.subheader("Install a local model")
+    st.caption(
+        "Enter an exact Ollama model tag. This downloads the model to your machine; "
+        "it does not install Ollama or use a hosted API."
+    )
+    model_tag = st.text_input(
+        "Ollama model tag",
+        value="llama3.2",
+        key="ark_ollama_install_tag",
+        placeholder="llama3.2 or qwen2.5:7b",
+    )
+    if st.button("Install model", key="ark_ollama_install_button"):
+        with st.spinner(f"Downloading {model_tag.strip()} through Ollama…"):
+            result = install_local_ollama_model(model_tag)
+        if result["status"] == "installed":
+            st.success(f"Installed {result['model']}.")
+            try:
+                st.session_state.ark_discovered_ollama_models = discover_local_ollama_models()
+            except Exception:
+                st.info("The model was downloaded. Start Ollama to refresh the installed-model list.")
+        else:
+            st.error(result.get("message", "Model installation failed."))
+        if result.get("output"):
+            st.code(result["output"], language="text")
+
+
 def render_models_box(st: Any) -> None:
     """Render the standalone ARK Models Box workspace."""
     st.set_page_config(page_title="ARK Models Box", page_icon="🧠", layout="wide")
@@ -409,6 +438,7 @@ def render_models_box(st: Any) -> None:
         models = render_provider_keys(st)
         render_openrouter_audit(st, models)
     with local_tab:
+        _render_ollama_installer(st)
         _render_model_audit(st)
     with registry_tab:
         _render_model_registry(st)
