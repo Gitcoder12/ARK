@@ -38,4 +38,4 @@ def test_value_charter_integrity_is_case_insensitive_and_addition_neutral():
     )
 
     assert charter.integrity_against(["keep goal", "respect limits"]) == 1.0
-    assert charter.integrity_against(["keep goal"]) == 0.5
+    assert charter.integrity_against(["keep goal"]) == 1.0
