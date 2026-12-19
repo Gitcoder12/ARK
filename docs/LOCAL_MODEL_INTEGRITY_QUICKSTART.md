@@ -3,6 +3,23 @@
 This integration uses Ollama on loopback only. It makes no hosted-provider
 requests and has no paid fallback.
 
+## Install a local model through ARK Models Box
+
+1. Install the Ollama application for your operating system and start it.
+2. From the ARK repository, launch the model workspace:
+
+   ```powershell
+   streamlit run pages/6_Models_Box.py
+   ```
+
+3. Open **Local Ollama**, enter an exact model tag such as `llama3.2` or
+   `qwen2.5:7b`, and select **Install model**.
+4. After the download completes, use **Find installed Ollama models** to refresh
+   the local model list and select the model for an audit.
+
+The installer runs `ollama pull` with the supplied model tag. It does not install
+Ollama itself, contact a hosted provider, or switch models automatically.
+
 ```powershell
 ollama list
 ollama run qwen2.5vl:3b
