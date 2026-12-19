@@ -108,3 +108,40 @@ research-library JSON automatically, extract claims from papers, run causal infe
 rank claim credibility, or execute experiments. Those require separately validated
 ingestion, review, and evaluation workflows. The module is useful now as a typed,
 testable foundation for those workflows.
+
+
+## Run the analyzer
+
+Install ARK with its project dependencies, then run:
+
+```bash
+ark-patterns --catalog data/research_library.json --graph path/to/research_claims.json
+```
+
+The graph file is researcher-authored JSON with `claims` and optional `relations`
+arrays. Each claim requires `claim_id`, `statement`, `concept`, `domain`,
+`source_ids`, and `evidence_kind`; `status` defaults to `hypothesis`. Each
+relation requires `source_claim`, `target_claim`, `relation`, and `rationale`.
+Allowed relation types are `supports`, `contradicts`, `depends_on`, `extends`,
+and `replicates`. Invalid input exits with status 2 and a concise error message.
+
+Example graph:
+
+```json
+{
+  "claims": [
+    {
+      "claim_id": "interpretability-scope-01",
+      "statement": "The reported explanation is bounded by its tested distribution.",
+      "concept": "evaluation_scope",
+      "domain": "interpretability",
+      "source_ids": ["concrete-problems-ai-safety"],
+      "evidence_kind": "research_summary",
+      "status": "interpretation"
+    }
+  ],
+  "relations": []
+}
+```
+
+This example is a schema illustration, not a claim extracted from the cited paper.
