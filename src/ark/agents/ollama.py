@@ -7,6 +7,7 @@ import os
 from typing import Any
 from urllib.error import URLError
 from urllib.request import Request, urlopen
+from urllib.parse import urlsplit
 
 from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
@@ -35,9 +36,27 @@ class OllamaGridAgent(BaseAgent):
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 300:
             raise ValueError("timeout must be an integer between 1 and 300 seconds")
         self.model = model.strip()
-        self.host = (host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
-        if not self.host.startswith(("http://", "https://")):
-            raise ValueError("Ollama host must use http:// or https://")
+        self.host = (host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434").strip().rstrip("/")
+        try:
+            parsed_host = urlsplit(self.host)
+            _ = parsed_host.port
+        except ValueError as exc:
+            raise ValueError("Ollama host must be a valid HTTP(S) URL") from exc
+        hostname = (parsed_host.hostname or "").lower()
+        loopback = hostname in {"localhost", "127.0.0.1", "::1"}
+        if (
+            parsed_host.scheme not in {"http", "https"}
+            or not hostname
+            or parsed_host.username is not None
+            or parsed_host.password is not None
+            or parsed_host.query
+            or parsed_host.fragment
+            or (parsed_host.scheme == "http" and not loopback)
+        ):
+            raise ValueError(
+                "Ollama host must use loopback HTTP or remote HTTPS without credentials, "
+                "query strings, or fragments."
+            )
         self.timeout = timeout
         self.invalid_response_count = 0
         self.last_error: str | None = None
