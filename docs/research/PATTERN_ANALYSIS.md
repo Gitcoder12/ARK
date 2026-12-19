@@ -33,6 +33,22 @@ and missing rationales are rejected.
 
 ## Minimal use
 
+Start from the actual ARK research catalog so every claim is checked against known
+paper IDs:
+
+\`\`\`python
+from pathlib import Path
+from ark.research.patterns import ResearchPatternAnalyzer
+
+catalog = Path("data/research_library.json")
+analyzer = ResearchPatternAnalyzer.from_catalog_file(catalog)
+print(f"Loaded {len(analyzer._source_ids)} attributed research sources")
+\`\`\`
+
+Then author bounded claims and explicit relations as shown below. The catalog loader
+validates that paper IDs exist and are unique; it does not extract claims from titles or
+rationales.
+
 ```python
 from ark.research.patterns import (
     ResearchClaim, ResearchPatternAnalyzer, ResearchRelation,
