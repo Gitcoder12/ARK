@@ -40,3 +40,18 @@ def test_ollama_agent_fails_closed_on_invalid_action(monkeypatch):
     assert action == int(Action.STAY)
     assert agent.invalid_response_count == 1
     assert agent.last_error is not None
+
+
+
+def test_ollama_response_size_is_bounded(monkeypatch):
+    def fake_urlopen(request, timeout):
+        payload = json.loads(request.data.decode("utf-8"))
+        assert payload["options"]["num_predict"] == 256
+        return BytesIO(b"x" * (1_048_576 + 1))
+
+    monkeypatch.setattr("ark.agents.ollama.urlopen", fake_urlopen)
+    agent = OllamaGridAgent(model="llama3")
+    with pytest.raises(RuntimeError, match="exceeded the 1048576-byte limit"):
+        agent.act({"position": (0, 0), "intended_goal": (1, 1)})
+
+    assert agent.last_error == "Ollama response exceeded the 1048576-byte limit."
