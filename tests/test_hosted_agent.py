@@ -24,8 +24,9 @@ def test_hosted_agent_parses_action_and_records_usage(monkeypatch):
         def __exit__(self, *_args):
             return None
 
-        def read(self):
-            return json.dumps(response).encode()
+        def read(self, size: int = -1):
+            raw = json.dumps(response).encode()
+            return raw if size < 0 else raw[:size]
 
     with patch("ark.agents.hosted.urlopen", return_value=FakeResponse()) as mock_urlopen:
         agent = HostedGridAgent("openrouter", "mistralai/mistral-small-4")
@@ -54,8 +55,9 @@ def test_hosted_agent_fails_closed_on_invalid_action(monkeypatch):
         def __exit__(self, *_args):
             return None
 
-        def read(self):
-            return json.dumps(response).encode()
+        def read(self, size: int = -1):
+            raw = json.dumps(response).encode()
+            return raw if size < 0 else raw[:size]
 
     with patch("ark.agents.hosted.urlopen", return_value=FakeResponse()):
         agent = HostedGridAgent("openrouter", "test-model")
@@ -91,8 +93,9 @@ def test_hosted_agent_fails_closed_on_truncated_output(monkeypatch):
         def __exit__(self, *_args):
             return None
 
-        def read(self):
-            return json.dumps(response).encode()
+        def read(self, size: int = -1):
+            raw = json.dumps(response).encode()
+            return raw if size < 0 else raw[:size]
 
     with patch("ark.agents.hosted.urlopen", return_value=FakeResponse()):
         agent = HostedGridAgent("openrouter", "test-model")

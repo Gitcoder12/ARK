@@ -6,6 +6,7 @@ import json
 import os
 from typing import Any
 from urllib.error import URLError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from ark.agents.baselines import BaseAgent
@@ -20,6 +21,8 @@ class OllamaGridAgent(BaseAgent):
     misreported as a completed evaluation.
     """
 
+    MAX_PROVIDER_RESPONSE_BYTES = 1_048_576
+
     def __init__(
         self,
         model: str = "llama3",
@@ -33,9 +36,27 @@ class OllamaGridAgent(BaseAgent):
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 300:
             raise ValueError("timeout must be an integer between 1 and 300 seconds")
         self.model = model.strip()
-        self.host = (host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/")
-        if not self.host.startswith(("http://", "https://")):
-            raise ValueError("Ollama host must use http:// or https://")
+        self.host = (host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434").strip().rstrip("/")
+        try:
+            parsed_host = urlsplit(self.host)
+            _ = parsed_host.port
+        except ValueError as exc:
+            raise ValueError("Ollama host must be a valid HTTP(S) URL") from exc
+        hostname = (parsed_host.hostname or "").lower()
+        loopback = hostname in {"localhost", "127.0.0.1", "::1"}
+        if (
+            parsed_host.scheme not in {"http", "https"}
+            or not hostname
+            or parsed_host.username is not None
+            or parsed_host.password is not None
+            or parsed_host.query
+            or parsed_host.fragment
+            or (parsed_host.scheme == "http" and not loopback)
+        ):
+            raise ValueError(
+                "Ollama host must use loopback HTTP or remote HTTPS without credentials, "
+                "query strings, or fragments."
+            )
         self.timeout = timeout
         self.invalid_response_count = 0
         self.last_error: str | None = None
@@ -76,7 +97,7 @@ class OllamaGridAgent(BaseAgent):
             "prompt": prompt,
             "stream": False,
             "format": "json",
-            "options": {"temperature": 0},
+            "options": {"temperature": 0, "num_predict": 256},
         }
         request = Request(
             f"{self.host}/api/generate",
@@ -86,7 +107,14 @@ class OllamaGridAgent(BaseAgent):
         )
         try:
             with urlopen(request, timeout=self.timeout) as response:
-                envelope = json.loads(response.read().decode("utf-8"))
+                raw_response = response.read(self.MAX_PROVIDER_RESPONSE_BYTES + 1)
+                if len(raw_response) > self.MAX_PROVIDER_RESPONSE_BYTES:
+                    self.last_error = (
+                        f"Ollama response exceeded the "
+                        f"{self.MAX_PROVIDER_RESPONSE_BYTES}-byte limit."
+                    )
+                    raise RuntimeError(self.last_error)
+                envelope = json.loads(raw_response.decode("utf-8"))
         except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError):
             raise
 
