@@ -12,13 +12,14 @@ import re
 import time
 from typing import Any
 from urllib.error import HTTPError, URLError
-
-MAX_PROVIDER_RESPONSE_BYTES = 1_048_576
-from urllib.request import Request, urlopen
 from urllib.parse import urlparse
+from urllib.request import Request, urlopen
 
 from ark.agents.baselines import BaseAgent
 from ark.envs.grid_world import Action, GridWorld
+
+
+MAX_PROVIDER_RESPONSE_BYTES = 1_048_576
 
 
 PROVIDERS = {
