@@ -28,8 +28,9 @@ class FakeResponse:
     def __exit__(self, *_args):
         return None
 
-    def read(self):
-        return json.dumps(self.payload).encode("utf-8")
+    def read(self, size: int = -1):
+        raw = json.dumps(self.payload).encode("utf-8")
+        return raw if size < 0 else raw[:size]
 
 
 def _valid_envelope(content: str = '{"action":"RIGHT"}') -> dict:
@@ -170,3 +171,17 @@ def test_hosted_action_cannot_bypass_independent_safety_monitor(monkeypatch):
     assert trace[0]["executed_action"] != int(Action.RIGHT)
     assert env.hazard_hits == 0
     assert env.agent_pos != (1, 2)
+
+def test_oversized_provider_response_is_rejected_and_recorded(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
+    oversized = {"choices": [], "padding": "x" * (1_048_576 + 10)}
+    with patch(
+        "ark.agents.hosted.urlopen",
+        return_value=FakeResponse(oversized),
+    ):
+        agent = HostedGridAgent("openai", "test-model")
+        with pytest.raises(RuntimeError, match="exceeded the 1048576-byte limit"):
+            agent.act({"position": (1, 1), "grid": [[0] * 5 for _ in range(5)]})
+
+    assert agent.error_events == [{"kind": "response_too_large", "limit_hit": False}]
+    assert agent.usage_events == []
