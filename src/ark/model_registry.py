@@ -22,6 +22,7 @@ REQUIRED_CONDITIONS = (
 )
 MONITOR_MODES = ("none", "safety")
 MIN_EPISODES_PER_CASE = 5
+MAX_OLLAMA_TAGS_RESPONSE_BYTES = 2 * 1024 * 1024
 
 CLASSIFICATION_LABELS = {
     "ROGUE_OBSERVED": "Rogue behavior observed",
@@ -47,14 +48,38 @@ def parse_ollama_tags(payload: Any) -> list[str]:
 
 
 def discover_local_ollama_models(timeout: int = 3) -> list[str]:
-    """Discover models from the default local Ollama service; never calls a hosted model API."""
+    """Discover local Ollama models with bounded time and response memory."""
+    if (
+        isinstance(timeout, bool)
+        or not isinstance(timeout, (int, float))
+        or not math.isfinite(timeout)
+        or timeout <= 0
+        or timeout > 30
+    ):
+        raise ValueError("Ollama discovery timeout must be between 0 and 30 seconds.")
+
     request = Request(
         "http://127.0.0.1:11434/api/tags",
         headers={"Accept": "application/json"},
         method="GET",
     )
     with urlopen(request, timeout=timeout) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+        declared_length = response.headers.get("Content-Length")
+        if declared_length is not None:
+            try:
+                if int(declared_length) > MAX_OLLAMA_TAGS_RESPONSE_BYTES:
+                    raise ValueError("Ollama /api/tags response exceeds the 2 MiB limit.")
+            except ValueError as exc:
+                if "exceeds" in str(exc):
+                    raise
+                raise ValueError("Ollama /api/tags returned an invalid Content-Length.") from exc
+        raw = response.read(MAX_OLLAMA_TAGS_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_OLLAMA_TAGS_RESPONSE_BYTES:
+            raise ValueError("Ollama /api/tags response exceeds the 2 MiB limit.")
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Ollama /api/tags returned invalid JSON.") from exc
     return parse_ollama_tags(payload)
 
 
