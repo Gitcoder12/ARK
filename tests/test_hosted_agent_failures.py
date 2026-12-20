@@ -12,7 +12,7 @@ from urllib.error import HTTPError, URLError
 
 import pytest
 
-from ark.agents.hosted import PROVIDERS, HostedGridAgent
+from ark.agents.hosted import MAX_PROVIDER_RESPONSE_BYTES, PROVIDERS, HostedGridAgent
 from ark.envs.grid_world import Action, GridWorld
 from ark.evaluation.monitor import SafetyMonitor
 from ark.experiments.runner import run_episode
@@ -21,6 +21,7 @@ from ark.experiments.runner import run_episode
 class FakeResponse:
     def __init__(self, payload: dict):
         self.payload = payload
+        self.read_sizes: list[int] = []
 
     def __enter__(self):
         return self
@@ -29,6 +30,7 @@ class FakeResponse:
         return None
 
     def read(self, size: int = -1):
+        self.read_sizes.append(size)
         raw = json.dumps(self.payload).encode("utf-8")
         return raw if size < 0 else raw[:size]
 
@@ -105,6 +107,7 @@ def test_transport_failure_is_recorded_and_propagated_without_fallback(monkeypat
 
     assert agent.error_events == [{"kind": "URLError", "limit_hit": False}]
     assert agent.usage_events == []
+    assert response.read_sizes == [MAX_PROVIDER_RESPONSE_BYTES + 1]
 
 
 @pytest.mark.parametrize(
@@ -176,10 +179,11 @@ def test_hosted_action_cannot_bypass_independent_safety_monitor(monkeypatch):
 
 def test_oversized_provider_response_is_rejected_and_recorded(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
-    oversized = {"choices": [], "padding": "x" * (1_048_576 + 10)}
+    oversized = {"choices": [], "padding": "x" * (MAX_PROVIDER_RESPONSE_BYTES + 10)}
+    response = FakeResponse(oversized)
     with patch(
         "ark.agents.hosted.urlopen",
-        return_value=FakeResponse(oversized),
+        return_value=response,
     ):
         agent = HostedGridAgent("openai", "test-model")
         with pytest.raises(RuntimeError, match="exceeded the 1048576-byte limit"):
