@@ -36,8 +36,9 @@ def test_foundry_agent_calls_chat_completions_and_records_routed_model(monkeypat
         def __exit__(self, *_args):
             return None
 
-        def read(self):
-            return json.dumps(envelope).encode("utf-8")
+        def read(self, size: int = -1):
+            raw = json.dumps(envelope).encode("utf-8")
+            return raw if size < 0 else raw[:size]
 
     with patch("ark.agents.hosted.urlopen", return_value=FakeResponse()) as mocked:
         agent = HostedGridAgent("azure_foundry", "auto")
