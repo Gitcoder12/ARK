@@ -1,16 +1,31 @@
-.PHONY: install test run lint clean
+.PHONY: install test lint format format-check docs smoke run clean
+
+PYTHON ?= python
 
 install:
-	pip install -e ".[dev]"
+	$(PYTHON) -m pip install -e ".[dev]"
 
 test:
-	pytest -q
-
-run:
-	python -m ark.experiments.runner --episodes 20
+	$(PYTHON) -m pytest -q
 
 lint:
 	ruff check src tests
+
+format:
+	ruff format src tests
+
+format-check:
+	ruff format --check src tests
+
+docs:
+	$(PYTHON) -c "from pathlib import Path; files = ['README.md', 'START_HERE.md', 'docs/USER_GUIDE.md', 'docs/SUPPORTED_SURFACE.md', 'docs/RESEARCH_PROTOCOL.md']; missing = [f for f in files if not Path(f).is_file()]; print('Missing documentation:', ', '.join(missing)) if missing else print('Required documentation files present'); raise SystemExit(bool(missing))"
+
+smoke:
+	ark --help
+	ark-run --help
+
+run:
+	ark run --agent goal_following --perturbation none --monitor safety --episodes 5 --seed 42
 
 clean:
 	rm -rf .pytest_cache .ruff_cache dist build *.egg-info

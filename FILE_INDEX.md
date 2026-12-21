@@ -1,43 +1,32 @@
 # ARK — File Index
 
-A navigation aid for the current Alpha stabilization branch. It is not an exhaustive inventory; file presence does not imply independent verification.
+A concise map of the active entry points and primary implementation areas. This is navigation, not a completeness or verification claim.
 
-## Entry points
+## Start here
 
-- README.md — overview, status, limits, and navigation
-- docs/USER_GUIDE.md — install and run experiments
-- docs/ALPHA_SCOPE.md — supported capability boundary
-- docs/RELEASE_READINESS.md — release gates and evidence
-- docs/MODEL_BOX_STATUS.md — local and hosted model adapter status
-- docs/BRANCH_CLEANUP.md — branch safety policy
-- docs/ARCHITECTURE_MIND_MAP.md — architecture map
-- docs/EXAMPLE_CATALOGUE.md — reproducible examples
-- docs/BENCHMARKS.md — benchmark methodology and evidence
-- docs/RESULTS.md — experiment results
+- `README.md` — project overview, installation, current limits
+- `START_HERE.md` — first-run navigation
+- `docs/USER_GUIDE.md` — operational instructions
+- `docs/SUPPORTED_SURFACE.md` — current capability boundary
+- `docs/ALPHA_SCOPE.md` — Alpha scope and explicit non-claims
+- `docs/RESEARCH_PROTOCOL.md` — reproducible experiment requirements
+- `docs/LEGACY.md` — compatibility and migration inventory
 
-## Core package
+## Package
 
-- src/ark/cli.py — single-evaluation CLI
-- src/ark/agents/baselines.py — scripted baseline agents
-- src/ark/agents/ollama.py — local Ollama adapter
-- src/ark/agents/hosted.py — explicit OpenAI-compatible hosted adapter
-- src/ark/envs/grid_world.py — synthetic environment and action space
-- src/ark/evaluation/monitor.py — rule-based safety monitor
-- src/ark/experiments/runner.py — deterministic episode and experiment runner
-- src/ark/metrics/collectors.py — episode and aggregate metrics
+- `src/ark/cli.py` — primary evaluation CLI
+- `src/ark/agents/` — baseline and model-backed agents
+- `src/ark/envs/` — synthetic environments
+- `src/ark/evaluation/` — runtime evaluation and monitor
+- `src/ark/experiments/` — experiment runner and conditions
+- `src/ark/metrics/` — episode and aggregate metrics
 
-## Hosted and offline smoke
+## Applications and evidence
 
-- examples/run_hosted_model.py — bounded explicit hosted-model experiment
-- .github/workflows/zero-budget-smoke.yml — offline smoke plus optional hosted smoke
-- .github/workflows/ci.yml — lint and test matrix
-- .github/workflows/research-feed.yml — research-feed automation
+- `arkworld.py`, `pages/` — Streamlit research hub and pages
+- `examples/` — runnable examples
+- `tests/` — automated tests
+- `.github/workflows/` — CI and research automation
+- `rust/` — experimental native workspace; see its README for integration limits
 
-## Tests
-
-- tests/test_experiments.py
-- tests/test_hosted_agent.py
-- tests/test_ollama_agent.py
-- tests/test_grid_world.py
-- tests/test_monitor.py
-- tests/test_research_feed.py
+Consult the exact `unified` branch and CI runs for current state. File presence does not imply every module or workflow is independently verified.
