@@ -15,6 +15,7 @@ A concise map of the active entry points and primary implementation areas. This 
 - `docs/architecture/MODEL_AUDIT_ROUTER.md` — independent review protocol
 - `docs/project/README_QUALITY_CHECKLIST.md` — README quality checks
 - `docs/archive/README_ADDENDUM_DRAFT.md` — archived README draft
+- `docs/architecture/PYTHON_LAYOUT.md` — functional Python layout and import audit
 - `docs/LEGACY.md` — compatibility and migration inventory
 - `docs/project/` — dated status snapshots, progress estimates and append-only work history
 

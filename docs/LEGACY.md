@@ -37,3 +37,8 @@ No path in this inventory is approved for deletion by this document. Update the 
 ## Consolidated root documentation
 
 The canonical copies of planning, project-history, architecture, and archived README documents live under `docs/`. Former root paths that were duplicates are retained as short compatibility links. Use `FILE_INDEX.md` to navigate to the canonical documents.
+
+
+## Functional Python layout audit
+
+See [Python Layout and Entry-Point Audit](architecture/PYTHON_LAYOUT.md) for current root-module classifications, canonical package responsibilities, known conflicts and evidence-backed migration order.

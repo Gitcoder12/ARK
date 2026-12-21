@@ -14,6 +14,8 @@ research prototype, not a production safety guarantee.
 6. Read `docs/CONSTITUTION.md` and
    `docs/ARKCHECK_NAVIGATOR_MODEL_PROLIFERATION.md` for governance design.
 
+For the current functional package map and root-level import audit, see [Python Layout and Entry-Point Audit](docs/architecture/PYTHON_LAYOUT.md).
+
 ## Where code belongs
 
 | Area | Purpose |
