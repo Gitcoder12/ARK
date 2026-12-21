@@ -11,6 +11,7 @@ A concise map of the active entry points and primary implementation areas. This 
 - `docs/ALPHA_SCOPE.md` — Alpha scope and explicit non-claims
 - `docs/RESEARCH_PROTOCOL.md` — reproducible experiment requirements
 - `docs/LEGACY.md` — compatibility and migration inventory
+- `docs/project/` — dated status snapshots, progress estimates and append-only work history
 
 ## Package
 

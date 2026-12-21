@@ -1,3 +1,5 @@
+> **Append-only project history.** Entries below are historical and may not describe the current branch state. See [Supported Surface](../SUPPORTED_SURFACE.md) for current capability boundaries.
+
 # ARK — Activity Log
 
 **Snapshot:** 2026-11-16  

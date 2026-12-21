@@ -1,3 +1,5 @@
+> **Historical engineering worklog.** Entries record earlier work and verification; they are not proof that the same checks pass on the current commit. See [Supported Surface](../SUPPORTED_SURFACE.md).
+
 # AI Engineering Worklog
 
 ## ✅ Work Done

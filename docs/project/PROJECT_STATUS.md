@@ -1,3 +1,5 @@
+> **Historical snapshot — not a current status report.** This record describes an earlier repository review and branch state. For the current implemented capability boundary, see [Supported Surface](../SUPPORTED_SURFACE.md).
+
 # Project Status — ARK
 
 **Snapshot date:** 2026-11-16  
