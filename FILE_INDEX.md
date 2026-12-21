@@ -10,6 +10,11 @@ A concise map of the active entry points and primary implementation areas. This 
 - `docs/SUPPORTED_SURFACE.md` — current capability boundary
 - `docs/ALPHA_SCOPE.md` — Alpha scope and explicit non-claims
 - `docs/RESEARCH_PROTOCOL.md` — reproducible experiment requirements
+- `docs/planning/FEATURE_UPGRADE_PLAN.md` — scoped feature priorities
+- `docs/planning/COMPANY_FIT.md` — role and company research notes
+- `docs/architecture/MODEL_AUDIT_ROUTER.md` — independent review protocol
+- `docs/project/README_QUALITY_CHECKLIST.md` — README quality checks
+- `docs/archive/README_ADDENDUM_DRAFT.md` — archived README draft
 - `docs/LEGACY.md` — compatibility and migration inventory
 - `docs/project/` — dated status snapshots, progress estimates and append-only work history
 

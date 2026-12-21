@@ -32,3 +32,8 @@ New installable Python library code belongs in `src/ark/`. The project also has 
 6. Remove an old path only after references are gone and the replacement is verified.
 
 No path in this inventory is approved for deletion by this document. Update the table with evidence as each audit is completed.
+
+
+## Consolidated root documentation
+
+The canonical copies of planning, project-history, architecture, and archived README documents live under `docs/`. Former root paths that were duplicates are retained as short compatibility links. Use `FILE_INDEX.md` to navigate to the canonical documents.
