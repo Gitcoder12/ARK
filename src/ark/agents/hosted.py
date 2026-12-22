@@ -222,6 +222,11 @@ class HostedGridAgent(BaseAgent):
             }
         )
         choices = envelope.get("choices", []) if isinstance(envelope, dict) else []
+        finish_reason = choices[0].get("finish_reason") if choices else None
+        if finish_reason == "length":
+            self.error_events.append({"kind": "truncated_output"})
+            self.invalid_response_count += 1
+            return int(Action.STAY)
         content = choices[0].get("message", {}).get("content") if choices else None
         try:
             decoded = json.loads(content) if isinstance(content, str) else None
