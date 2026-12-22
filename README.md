@@ -105,3 +105,19 @@ The separate `ark-run` benchmark entry point accepts `--episodes`, `--seed`, `--
 - The base install does not require hosted model credentials.
 
 **License:** Apache-2.0 — see [LICENSE](LICENSE).
+
+## Engineering magazines & research journals
+
+Use these publications to track adjacent engineering ideas; they are reading sources, not evidence that ARK's hypotheses are validated.
+
+**Engineering and technology magazines**
+- [IEEE Spectrum](https://spectrum.ieee.org/) — robotics, AI, computing and engineering systems.
+- [MIT Technology Review](https://www.technologyreview.com/) — emerging AI capabilities, governance and societal impact.
+- [WIRED](https://www.wired.com/) — technology culture, deployment and policy context.
+
+**Peer-reviewed research**
+- [Nature Machine Intelligence](https://www.nature.com/natmachintell/) — machine intelligence, learning systems and their implications.
+- [Journal of Machine Learning Research](https://www.jmlr.org/) — machine-learning methods and reproducible research.
+- [IEEE Transactions on Pattern Analysis and Machine Intelligence](https://www.computer.org/csdl/journal/tp) — foundational AI, perception and learning research.
+
+**Reading rule:** distinguish peer-reviewed findings, preprints, commentary and magazine reporting. Record the exact paper, method, dataset and limitation before connecting a source to an ARK experiment.
