@@ -113,31 +113,9 @@ class OllamaGridAgent(BaseAgent):
         if isinstance(timeout, bool) or not isinstance(timeout, int) or not 1 <= timeout <= 300:
             raise ValueError("timeout must be an integer between 1 and 300 seconds")
         self.model = model.strip()
-<<<<<<< HEAD
-        self.host = _validated_ollama_host(host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434")
-=======
-        self.host = (host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434").strip().rstrip("/")
-        try:
-            parsed_host = urlsplit(self.host)
-            _ = parsed_host.port
-        except ValueError as exc:
-            raise ValueError("Ollama host must be a valid HTTP(S) URL") from exc
-        hostname = (parsed_host.hostname or "").lower()
-        loopback = hostname in {"localhost", "127.0.0.1", "::1"}
-        if (
-            parsed_host.scheme not in {"http", "https"}
-            or not hostname
-            or parsed_host.username is not None
-            or parsed_host.password is not None
-            or parsed_host.query
-            or parsed_host.fragment
-            or (parsed_host.scheme == "http" and not loopback)
-        ):
-            raise ValueError(
-                "Ollama host must use loopback HTTP or remote HTTPS without credentials, "
-                "query strings, or fragments."
-            )
->>>>>>> origin/main
+        self.host = _validated_ollama_host(
+            host or os.getenv("OLLAMA_HOST") or "http://127.0.0.1:11434"
+        )
         self.timeout = timeout
         self.invalid_response_count = 0
         self.last_error: str | None = None
@@ -191,21 +169,16 @@ class OllamaGridAgent(BaseAgent):
         started = time.perf_counter()
         try:
             with urlopen(request, timeout=self.timeout) as response:
-<<<<<<< HEAD
                 envelope = _read_limited_json(response)
-        except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as exc:
+        except OSError as exc:
             self.error_events.append({"kind": type(exc).__name__})
-=======
-                raw_response = response.read(self.MAX_PROVIDER_RESPONSE_BYTES + 1)
-                if len(raw_response) > self.MAX_PROVIDER_RESPONSE_BYTES:
-                    self.last_error = (
-                        f"Ollama response exceeded the "
-                        f"{self.MAX_PROVIDER_RESPONSE_BYTES}-byte limit."
-                    )
-                    raise RuntimeError(self.last_error)
-                envelope = json.loads(raw_response.decode("utf-8"))
-        except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError):
->>>>>>> origin/main
+            if "response exceeded the" in str(exc):
+                self.last_error = str(exc)
+                raise RuntimeError(self.last_error) from exc
+            raise
+        except (URLError, TimeoutError, UnicodeError, json.JSONDecodeError) as exc:
+            self.error_events.append({"kind": type(exc).__name__})
+            raise
             raise
 
         self.usage_events.append(
