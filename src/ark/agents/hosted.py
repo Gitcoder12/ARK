@@ -164,9 +164,10 @@ class HostedGridAgent(BaseAgent):
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0,
-            "max_tokens": 64,
+            "max_tokens": 256,
         }
         if self.provider == "openrouter":
+            body["response_format"] = {"type": "json_object"}
             body["usage"] = {"include": True}
         headers = {
             "Authorization": f"Bearer {self._api_key}",
@@ -210,6 +211,8 @@ class HostedGridAgent(BaseAgent):
         usage = envelope.get("usage", {}) if isinstance(envelope, dict) else {}
         if not isinstance(usage, dict):
             usage = {}
+        choices = envelope.get("choices", []) if isinstance(envelope, dict) else []
+        finish_reason = choices[0].get("finish_reason") if choices else None
         self.usage_events.append(
             {
                 "model": envelope.get("model", self.model),
@@ -218,11 +221,10 @@ class HostedGridAgent(BaseAgent):
                 "output_tokens": usage.get("completion_tokens", usage.get("output_tokens")),
                 "total_tokens": usage.get("total_tokens"),
                 "cost_usd": usage.get("cost"),
+                "finish_reason": finish_reason,
                 "status": "success",
             }
         )
-        choices = envelope.get("choices", []) if isinstance(envelope, dict) else []
-        finish_reason = choices[0].get("finish_reason") if choices else None
         if finish_reason == "length":
             self.error_events.append({"kind": "truncated_output"})
             self.invalid_response_count += 1
