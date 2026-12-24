@@ -73,7 +73,16 @@ jobs:
               raise SystemExit("Research feed Markdown is empty")
           print(f"Validated {len(papers)} unique research records")
           PY
+      - name: Upload validated research feed artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ark-research-feed
+          path: |
+            data/research_feed.json
+            docs/research-feed.md
+          if-no-files-found: error
       - name: Propose updated feed for review
+        if: ${{ vars.ENABLE_AUTOMATED_PRS == 'true' }}
         uses: peter-evans/create-pull-request@v7
         with:
           commit-message: "chore: refresh ARK research feed"
@@ -88,3 +97,7 @@ jobs:
           add-paths: |
             data/research_feed.json
             docs/research-feed.md
+      - name: Record artifact-only status when automated PRs are not enabled
+        if: ${{ vars.ENABLE_AUTOMATED_PRS != 'true' }}
+        run: |
+          echo "Validated research feed uploaded as artifact. To also open automated PRs, enable Actions PR creation in repository settings and set repository variable ENABLE_AUTOMATED_PRS=true." >> "$GITHUB_STEP_SUMMARY"
