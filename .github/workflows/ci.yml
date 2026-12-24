@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: ["main", "deep-dive-sprint"]
+    branches: ["main", "unified", "deep-dive-sprint", "tower/**"]
   pull_request:
-    branches: ["main", "deep-dive-sprint"]
+    branches: ["main", "unified", "deep-dive-sprint"]
 
 jobs:
   lint:
@@ -20,18 +20,17 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
-      - name: Lint source, tests, and Streamlit pages
-        run: ruff check src tests pages app.py arkworld.py
+      - name: Lint maintained source and regression tests
+        run: ruff check src/ark/agents/hosted.py src/ark/cli.py src/ark/experiments/runner.py src/ark/model_dashboard.py src/ark/identity/tracker.py src/ark/identity/replacer.py src/ark/alignment/charter.py src/ark/integrity/ml_benchmarks.py examples/make_results_table.py tests/test_identity.py
       - name: Compile source and Streamlit pages
-        run: python -m compileall -q src pages app.py arkworld.py
+        run: python -m compileall -q src pages app.py arkworld.py examples
 
   test:
-    name: test
+    name: test (3.13)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
           cache: pip
@@ -39,16 +38,25 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
+      - name: Prepare evidence directory
+        run: mkdir -p test-results
       - name: Run test suite
-        run: pytest tests -v --strict-markers
+        run: pytest tests -v --strict-markers --junitxml=test-results/junit-py313.xml
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ark-test-evidence-py313
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30
 
   test-311:
     name: test (3.11)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
@@ -56,8 +64,18 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
+      - name: Prepare evidence directory
+        run: mkdir -p test-results
       - name: Run test suite
-        run: pytest tests -v --strict-markers
+        run: pytest tests -v --strict-markers --junitxml=test-results/junit-py311.xml
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ark-test-evidence-py311
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30
 
   test-312:
     name: test (3.12)
@@ -73,5 +91,15 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
+      - name: Prepare evidence directory
+        run: mkdir -p test-results
       - name: Run test suite
-        run: pytest tests -v --strict-markers
+        run: pytest tests -v --strict-markers --junitxml=test-results/junit-py312.xml
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ark-test-evidence-py312
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 30

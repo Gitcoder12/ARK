@@ -12,9 +12,10 @@ from ark.model_registry import (
     build_audit_record,
     discover_local_ollama_models,
     load_registry,
-    save_audit_records,
+    save_audit_record,
     search_audits,
 )
+from ark.provider_keys import render_openrouter_audit, render_provider_keys
 
 
 def _episode_evidence(report: dict[str, Any]) -> list[dict[str, Any]]:
@@ -180,7 +181,7 @@ def _render_model_audit(st: Any) -> None:
         use_container_width=True,
         disabled=not models,
     ):
-        completed_records: list[dict[str, Any]] = []
+        saved_records: list[dict[str, Any]] = []
         progress = st.progress(0.0)
         status = st.empty()
         for index, model in enumerate(models):
@@ -191,7 +192,14 @@ def _render_model_audit(st: Any) -> None:
                 seed=seed,
                 timeout=timeout,
             )
-            completed_records.append(record)
+            try:
+                save_audit_record(record)
+                saved_records.append(record)
+            except Exception as exc:
+                st.error(
+                    f"Could not save the audit for {model}: "
+                    f"{type(exc).__name__}: {exc}"
+                )
             progress.progress((index + 1) / len(models))
             if record.get("error"):
                 st.warning(f"{model}: audit stopped early — {record['error']}")
@@ -202,17 +210,9 @@ def _render_model_audit(st: Any) -> None:
                     f"{record['coverage_cases']}/{record['required_cases']} cells"
                 )
         status.write("Audit batch finished.")
-        if completed_records:
-            try:
-                # One registry read and atomic rewrite for the whole batch.
-                save_audit_records(completed_records)
-                st.session_state.ark_last_model_audits = completed_records
-                st.caption("Saved the complete audit batch to your local ARK model registry.")
-            except Exception as exc:
-                st.error(
-                    "Could not save the audit batch: "
-                    f"{type(exc).__name__}: {exc}"
-                )
+        if saved_records:
+            st.session_state.ark_last_model_audits = saved_records
+            st.caption("Saved to your local ARK model registry.")
 
     latest = st.session_state.get("ark_last_model_audits", [])
     if latest:
@@ -402,8 +402,48 @@ def render_models_box(st: Any) -> None:
         "Discover local models, audit them against ARK's stress matrix, and search "
         "their saved reliability evidence."
     )
-    st.info(
-        "This workspace currently connects to local Ollama only. It does not download "
-        "models, call hosted providers, or send model prompts to a remote API."
+    provider_tab, local_tab, registry_tab = st.tabs(
+        ["OpenRouter · Hosted models", "Local Ollama", "Audit registry"]
     )
-    render_model_lab(st)
+    with provider_tab:
+        models = render_provider_keys(st)
+        render_openrouter_audit(st, models)
+    with local_tab:
+        _render_model_audit(st)
+    with registry_tab:
+        _render_model_registry(st)
+
+def filter_discovered_models(
+    records: list[Any],
+    *,
+    query: str = "",
+    provider: str = "",
+) -> list[dict[str, Any]]:
+    """Return sorted copies of discovered model records matching query/provider."""
+    normalized_query = query.strip().casefold() if isinstance(query, str) else ""
+    normalized_provider = provider.strip().casefold() if isinstance(provider, str) else ""
+    matches: list[dict[str, Any]] = []
+
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        row = dict(record)
+        row_provider = str(row.get("provider") or "").strip()
+        if normalized_provider and row_provider.casefold() != normalized_provider:
+            continue
+        searchable = " ".join(
+            str(value)
+            for key, value in row.items()
+            if isinstance(value, (str, int, float)) and key != "enabled"
+        ).casefold()
+        if normalized_query and normalized_query not in searchable:
+            continue
+        matches.append(row)
+
+    return sorted(
+        matches,
+        key=lambda row: (
+            str(row.get("provider") or "").casefold(),
+            str(row.get("model_id") or "").casefold(),
+        ),
+    )

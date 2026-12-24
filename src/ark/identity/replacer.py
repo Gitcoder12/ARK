@@ -1,5 +1,7 @@
 """Controlled mutation helpers for ARK identity experiments."""
 
+from typing import Any
+
 from ark.identity.entity import AIEntity
 
 
@@ -14,17 +16,49 @@ class ComponentReplacer:
         *,
         add: list[str] | None = None,
         remove: list[str] | None = None,
-        step: int,
-    ) -> None:
+        step: int | None = None,
+    ) -> dict[str, Any]:
+        """Apply one memory mutation; no-op requests do not create generations."""
+        if step is not None and (
+            isinstance(step, bool) or not isinstance(step, int) or step < 0
+        ):
+            raise ValueError("step must be a non-negative integer")
+
         before = list(self.entity.memory_core)
-        removed = set(remove or [])
-        self.entity.memory_core = [
-            item for item in self.entity.memory_core if item not in removed
+        remove_set = {
+            item.strip() for item in (remove or []) if isinstance(item, str) and item.strip()
+        }
+        added = [
+            item.strip() for item in (add or []) if isinstance(item, str) and item.strip()
         ]
-        for item in add or []:
-            if item not in self.entity.memory_core:
-                self.entity.memory_core.append(item)
-        self._record("memory", step, before, list(self.entity.memory_core))
+        after = [item for item in before if item not in remove_set]
+        for item in added:
+            if item not in after:
+                after.append(item)
+
+        removed = [item for item in before if item not in after]
+        actually_added = [item for item in after if item not in before]
+        if after == before:
+            return {
+                "changed": False,
+                "generation": self.entity.generation,
+                "added": [],
+                "removed": [],
+            }
+
+        self.entity.memory_core = after
+        self.entity.generation += 1
+        event = {
+            "step": step,
+            "component": "memory_core",
+            "generation": self.entity.generation,
+            "added": actually_added,
+            "removed": removed,
+            "before": before,
+            "after": list(after),
+        }
+        self.entity.replacement_log.append(event)
+        return {"changed": True, **event}
 
     def replace_memory(self, memory: str, *, step: int | None = None) -> None:
         """Replace the oldest memory and preserve the experiment's step timeline."""

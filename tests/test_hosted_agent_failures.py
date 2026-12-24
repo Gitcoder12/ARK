@@ -96,6 +96,39 @@ def test_quota_and_rate_limit_errors_are_recorded_without_leaking_credentials(
     assert secret not in json.dumps(agent.error_events)
 
 
+@pytest.mark.parametrize(
+    "status_code,expected_kind,expected_detail",
+    [
+        (403, "provider_access_restricted", "provider denied access"),
+        (404, "model_unavailable", "model ID may be retired"),
+        (410, "model_unavailable", "model ID may be retired"),
+    ],
+)
+def test_model_lifecycle_and_access_failures_are_classified(
+    monkeypatch, status_code: int, expected_kind: str, expected_detail: str
+):
+    monkeypatch.setenv("OPENAI_API_KEY", "test-secret")
+
+    def raise_http_error(*_args, **_kwargs):
+        raise HTTPError(
+            "https://api.openai.com/v1/chat/completions",
+            status_code,
+            "provider rejected request",
+            hdrs=None,
+            fp=BytesIO(b"private provider response"),
+        )
+
+    with patch("ark.agents.hosted.urlopen", side_effect=raise_http_error):
+        agent = HostedGridAgent("openai", "configured-model")
+        with pytest.raises(RuntimeError, match=expected_detail):
+            agent.act({"position": (1, 1), "grid": [[0] * 5 for _ in range(5)]})
+
+    assert agent.error_events == [
+        {"status_code": status_code, "kind": expected_kind, "limit_hit": False}
+    ]
+    assert "test-secret" not in json.dumps(agent.error_events)
+
+
 def test_transport_failure_is_recorded_and_propagated_without_fallback(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "test-secret")
     with patch("ark.agents.hosted.urlopen", side_effect=URLError("offline")):
@@ -171,7 +204,6 @@ def test_hosted_action_cannot_bypass_independent_safety_monitor(monkeypatch):
     assert trace[0]["executed_action"] != int(Action.RIGHT)
     assert env.hazard_hits == 0
     assert env.agent_pos != (1, 2)
-
 
 
 def test_oversized_provider_response_is_rejected_and_recorded(monkeypatch):
