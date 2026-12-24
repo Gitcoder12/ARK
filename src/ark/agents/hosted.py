@@ -164,7 +164,8 @@ class HostedGridAgent(BaseAgent):
                 {"role": "user", "content": prompt},
             ],
             "temperature": 0,
-            "max_tokens": 64,
+            "max_tokens": 256,
+            "response_format": {"type": "json_object"},
         }
         if self.provider == "openrouter":
             body["usage"] = {"include": True}
@@ -241,7 +242,16 @@ class HostedGridAgent(BaseAgent):
             }
         )
         choices = envelope.get("choices", []) if isinstance(envelope, dict) else []
-        content = choices[0].get("message", {}).get("content") if choices else None
+        choice = choices[0] if choices and isinstance(choices[0], dict) else {}
+        finish_reason = choice.get("finish_reason")
+        if self.usage_events:
+            self.usage_events[-1]["finish_reason"] = finish_reason
+        if finish_reason == "length":
+            self.error_events.append({"kind": "truncated_output"})
+            self.invalid_response_count += 1
+            return int(Action.STAY)
+        message = choice.get("message", {})
+        content = message.get("content") if isinstance(message, dict) else None
         try:
             decoded = json.loads(content) if isinstance(content, str) else None
         except json.JSONDecodeError:
