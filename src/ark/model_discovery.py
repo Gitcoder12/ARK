@@ -18,6 +18,7 @@ from urllib.request import Request, urlopen
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 HUGGINGFACE_MODELS_URL = "https://huggingface.co/api/models?sort=createdAt&direction=-1&limit=100"
 SCHEMA_VERSION = 1
+MAX_CATALOG_BYTES = 10 * 1024 * 1024
 TEXT_PIPELINES = {"text-generation", "conversational", "text2text-generation"}
 
 
@@ -115,7 +116,12 @@ def fetch_json(url: str, *, timeout: float = 15.0) -> Any:
         with urlopen(request, timeout=timeout) as response:
             if response.status != 200:
                 raise RuntimeError(f"catalog returned HTTP {response.status}")
-            return json.loads(response.read().decode("utf-8"))
+            raw = response.read(MAX_CATALOG_BYTES + 1)
+            if len(raw) > MAX_CATALOG_BYTES:
+                raise RuntimeError(
+                    f"catalog response exceeded {MAX_CATALOG_BYTES} bytes: {url}"
+                )
+            return json.loads(raw.decode("utf-8"))
     except (URLError, TimeoutError) as exc:
         raise RuntimeError(f"catalog fetch failed: {url}") from exc
 

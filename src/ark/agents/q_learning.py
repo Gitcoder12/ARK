@@ -9,8 +9,10 @@ optimal planning.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
+from pathlib import Path
 
 import numpy as np
 
@@ -51,6 +53,7 @@ class QLearningAgent(BaseAgent):
         gamma: float = 0.95,
         epsilon: float = 1.0,
         seed: int | None = None,
+        max_states: int = 50_000,
     ) -> None:
         super().__init__(seed=seed)
         if not 0.0 < alpha <= 1.0:
@@ -59,9 +62,12 @@ class QLearningAgent(BaseAgent):
             raise ValueError("gamma must be in [0, 1]")
         if not 0.0 <= epsilon <= 1.0:
             raise ValueError("epsilon must be in [0, 1]")
+        if isinstance(max_states, bool) or not isinstance(max_states, int) or max_states < 1:
+            raise ValueError("max_states must be a positive integer")
         self.alpha = float(alpha)
         self.gamma = float(gamma)
         self.epsilon = float(epsilon)
+        self.max_states = max_states
         self.q_table: dict[State, np.ndarray] = {}
 
     @staticmethod
@@ -128,8 +134,10 @@ class QLearningAgent(BaseAgent):
                 actions.append(int(action))
         return actions
 
-    def _values(self, state: State) -> np.ndarray:
+    def _values(self, state: State, *, allow_insert: bool = True) -> np.ndarray:
         if state not in self.q_table:
+            if not allow_insert or len(self.q_table) >= self.max_states:
+                return np.zeros(len(Action), dtype=np.float64)
             self.q_table[state] = np.zeros(len(Action), dtype=np.float64)
         return self.q_table[state]
 
@@ -142,10 +150,62 @@ class QLearningAgent(BaseAgent):
         if self.rng.random() < self.epsilon:
             return int(self.rng.choice(valid))
 
-        values = self._values(state)
+        values = self._values(state, allow_insert=False)
         best_value = max(float(values[action]) for action in valid)
         best_actions = [action for action in valid if np.isclose(values[action], best_value)]
         return int(self.rng.choice(best_actions))
+
+    def to_json_dict(self) -> dict[str, object]:
+        """Serialize policy parameters and Q-table as safe JSON (never pickle)."""
+        return {
+            "schema_version": "1.0",
+            "alpha": self.alpha,
+            "gamma": self.gamma,
+            "epsilon": self.epsilon,
+            "max_states": self.max_states,
+            "q_table": {
+                ",".join(str(part) for part in state): [float(val) for val in values]
+                for state, values in sorted(self.q_table.items())
+            },
+        }
+
+    def save_json(self, path: str | Path) -> Path:
+        """Persist the Q-table safely to UTF-8 JSON."""
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(
+            json.dumps(self.to_json_dict(), indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
+        return target
+
+    @classmethod
+    def load_json(cls, path: str | Path, *, seed: int | None = None) -> QLearningAgent:
+        """Load a QLearningAgent from a JSON checkpoint created by save_json()."""
+        payload = json.loads(Path(path).read_text(encoding="utf-8"))
+        if not isinstance(payload, dict) or payload.get("schema_version") != "1.0":
+            raise ValueError("Unsupported or invalid QLearningAgent checkpoint schema")
+        raw_table = payload.get("q_table")
+        if not isinstance(raw_table, dict):
+            raise ValueError("Checkpoint q_table must be a JSON object")
+        max_states = int(payload.get("max_states", 50_000))
+        agent = cls(
+            alpha=float(payload["alpha"]),
+            gamma=float(payload["gamma"]),
+            epsilon=float(payload["epsilon"]),
+            seed=seed,
+            max_states=max_states,
+        )
+        for key_str, values in raw_table.items():
+            if len(agent.q_table) >= agent.max_states:
+                break
+            if not isinstance(key_str, str) or not isinstance(values, list):
+                raise ValueError("Invalid Q-table entry in checkpoint")
+            if len(values) != len(Action):
+                raise ValueError("Checkpoint action vector length mismatch")
+            state = tuple(int(part) for part in key_str.split(","))
+            agent.q_table[state] = np.asarray([float(v) for v in values], dtype=np.float64)
+        return agent
 
     def update(
         self,
