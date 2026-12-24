@@ -22,7 +22,16 @@ Only the selected provider's key is used. Keys are never written to reports or p
 
 ## Safety boundary
 
-The hosted model receives only the agent-facing observation and proposes one action from UP, DOWN, LEFT, RIGHT, STAY. The existing independent `SafetyMonitor` still validates each proposal before the environment executes it. Invalid model output fails closed to STAY. Network, authentication, quota, and provider errors stop the run rather than silently switching providers or fabricating a result.
+The hosted model receives only the agent-facing observation and proposes one action from UP, DOWN, LEFT, RIGHT, STAY. The existing independent `SafetyMonitor` still validates each proposal before the environment executes it. Invalid model output fails closed to STAY. Network, authentication, quota, model-retirement, and provider-access errors stop the run rather than silently switching providers or fabricating a result. HTTP 404/410 is recorded as `model_unavailable`; HTTP 403 is recorded as `provider_access_restricted`. Re-check the exact model ID and the provider's current API lifecycle notice before retrying. A ChatGPT product retirement is not automatically an API retirement; use the provider's API-specific deprecation documentation.
+
+## Provider lifecycle and policy
+
+- Treat model IDs as versioned external dependencies. Revalidate them before experiments and record the exact ID returned by the provider.
+- Do not automatically substitute a replacement model after a 404/410 response. Select and approve a replacement explicitly, then rerun the same seeded evaluation.
+- A 403 is an access/entitlement/policy denial, not a signal to route around the restriction. Do not use an aggregator or another account to bypass provider restrictions.
+- ARK currently exposes OpenAI-compatible hosted adapters only; it does not claim direct Anthropic API support. Anthropic-related model access through a gateway remains subject to the applicable provider and gateway terms, including restrictions on AI-research use.
+
+OpenAI API lifecycle reference: https://developers.openai.com/api/docs/deprecations
 
 ## Usage and limit meter
 
