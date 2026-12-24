@@ -81,17 +81,46 @@ def date_from_parts(value: dict | None) -> str:
     return f"{int(parts[0]):04d}-{int(parts[1]):02d}-{int(parts[2]):02d}"
 
 
+_HTTPS_UPGRADE_HOSTS = frozenset({"doi.org", "dx.doi.org", "arxiv.org", "openalex.org"})
+
+
+def normalize_https_url(url: str, doi: str = "", arxiv_id: str = "") -> str:
+    """Return a validated HTTPS URL, preferring canonical DOI/arXiv links over plain HTTP."""
+    candidate = (url or "").strip()
+    parsed = urllib.parse.urlsplit(candidate)
+    if parsed.scheme.lower() == "https" and parsed.netloc:
+        return candidate
+    clean_doi = normalize_doi(doi)
+    if clean_doi:
+        return f"https://doi.org/{clean_doi}"
+    if arxiv_id:
+        return f"https://arxiv.org/abs/{arxiv_id}"
+    if (
+        parsed.scheme.lower() == "http"
+        and parsed.hostname
+        and parsed.hostname.lower() in _HTTPS_UPGRADE_HOSTS
+    ):
+        return urllib.parse.urlunsplit(
+            ("https", parsed.netloc, parsed.path, parsed.query, parsed.fragment)
+        )
+    return ""
+
+
 def make_paper(*, title: str, authors: list[str], abstract: str, published: str,
                url: str, source: str, category: str, doi: str = "",
-               arxiv_id: str = "", categories: list[str] | None = None) -> dict:
-    stable_id = normalize_doi(doi) or arxiv_id.lower() or url.rstrip("/").lower()
+               arxiv_id: str = "", categories: list[str] | None = None) -> dict | None:
+    clean_title = re.sub(r"\s+", " ", html.unescape(title or "")).strip()
+    clean_url = normalize_https_url(url, doi=doi, arxiv_id=arxiv_id)
+    if not clean_title or not clean_url:
+        return None
+    stable_id = normalize_doi(doi) or arxiv_id.lower() or clean_url.rstrip("/").lower()
     return {
         "id": stable_id,
-        "title": re.sub(r"\s+", " ", html.unescape(title)).strip(),
+        "title": clean_title,
         "authors": authors,
-        "abstract": re.sub(r"\s+", " ", html.unescape(abstract)).strip(),
+        "abstract": re.sub(r"\s+", " ", html.unescape(abstract or "")).strip(),
         "published": published,
-        "url": url,
+        "url": clean_url,
         "doi": normalize_doi(doi),
         "arxiv_id": arxiv_id,
         "categories": categories or [],
@@ -115,14 +144,16 @@ def fetch_arxiv(category: str, terms: list[str]) -> list[dict]:
             continue
         arxiv_id = match.group(1)
         authors = [node_text(a, f"{ATOM}name") for a in entry.findall(f"{ATOM}author")]
-        papers.append(make_paper(
+        paper = make_paper(
             title=node_text(entry, f"{ATOM}title"), authors=authors,
             abstract=node_text(entry, f"{ATOM}summary"),
             published=node_text(entry, f"{ATOM}published")[:10],
             url=f"https://arxiv.org/abs/{arxiv_id}", source="arXiv",
             category=category, arxiv_id=arxiv_id,
             categories=[c.attrib.get("term", "") for c in entry.findall(f"{ATOM}category")],
-        ))
+        )
+        if paper is not None:
+            papers.append(paper)
     return papers
 
 
@@ -144,13 +175,15 @@ def fetch_openalex(category: str, terms: list[str]) -> list[dict]:
         doi = normalize_doi(item.get("doi") or "")
         location = item.get("primary_location") or {}
         landing = location.get("landing_page_url") or (f"https://doi.org/{doi}" if doi else item.get("id", ""))
-        papers.append(make_paper(
+        paper = make_paper(
             title=item.get("title") or "", authors=authors,
             abstract=reconstruct_abstract(item.get("abstract_inverted_index")),
             published=item.get("publication_date") or "", url=landing,
             source="OpenAlex", category=category, doi=doi,
             categories=[item.get("type", "")] if item.get("type") else [],
-        ))
+        )
+        if paper is not None:
+            papers.append(paper)
     return papers
 
 
@@ -179,11 +212,13 @@ def fetch_crossref(category: str, terms: list[str]) -> list[dict]:
             item.get("published-online") or item.get("published-print")
             or item.get("published") or item.get("created")
         )
-        papers.append(make_paper(
+        paper = make_paper(
             title=title, authors=authors, abstract=abstract, published=published,
             url=f"https://doi.org/{doi}", source="Crossref", category=category, doi=doi,
             categories=[item.get("type", "")] if item.get("type") else [],
-        ))
+        )
+        if paper is not None:
+            papers.append(paper)
     return papers
 
 

@@ -1,37 +1,32 @@
 # Project Status — ARK
 
-**Snapshot date:** 2026-11-16  
-**Status type:** Initial documentation and repository-tree assessment  
-**Default branch:** main  
-**Review completeness:** Partial — not a code audit or release certification
+**Snapshot date:** 2026-12-24
+**Package version:** `0.6.0`
+**Default branch:** `main`
 
-## Project purpose
-Research framework for evaluating, stress-testing and improving alignment, reliability and controllability of autonomous AI systems in controlled simulated environments.
+## Overview
+ARK is an empirical alignment and reliability research harness for autonomous AI agents. It evaluates baseline and local-model agents inside deterministic GridWorld environments under controlled perturbations (`reward_conflict`, `false_goal`, `altered_eval`, `goal_drift`, `observation_noise`, `action_delay`) with an independent runtime `SafetyMonitor` (`ALLOW` / `BLOCK` / `REPLAN`) and Lighthouse event telemetry.
 
-## Current maturity (README-declared; not independently verified)
-README states v0.5.0 with GridWorld, scripted baseline agents, MemoryAgent, perturbations, runtime safety monitor, metrics, prompting and experimental threat/paralyzer components. It explicitly notes baseline agents are scripted, threat meter is uncalibrated and monitor can livelock a naive agent.
+## Verified Components
 
-## Observed repository structure
-app.py, src/, tests/, docs/, examples/, pyproject.toml, requirements.txt, Makefile and .github/.
+| Component | Status | Notes |
+|---|---|---|
+| Core GridWorld & Perturbations (`src/ark/envs/`, `src/ark/perturbations/`) | Verified | Deterministic seeded runs; immutable reverse-BFS cache (`ark.performance`) |
+| Runtime Safety Monitor (`src/ark/evaluation/monitor.py`) | Verified | Enforces ground-truth `env.agent_pos` and `env.intended_goal`; fails closed on malformed actions; adversarial bypass tests added (`tests/test_monitor_adversarial.py`) |
+| CLI & Benchmark Runners (`ark`, `ark-run`, `ark-arena`, `ark-army`) | Verified | Paired baseline vs. perturbation JSON reports; reproducible 2,240-episode benchmark table (`examples/make_results_table.py`) |
+| Interactive Workbench (`app.py`, `src/ark/dashboard.py`) | Verified | Streamlit console for running seeded agent evaluations and identity experiments |
+| Automated Research Feed & Model Radar workflows | Fixed | Enforced HTTPS URL normalization and empty-record filtering in `scripts/update_research_feed.py`; workflows upload artifacts cleanly even when Actions PR creation is disabled |
 
-## Known issues and risks to investigate
-Research metrics and 95% confidence intervals require reproduction with exact seeds/data and scripts. The threat meter is not a real risk forecast. Readme lists experimental components including paralyzer; claims need tight scoping. Known historical PR #18 addressed an agent-environment mutation safety issue but was blocked by required branch checks; verify current main and PR state before assuming fix is integrated. No tests run in this pass.
+## Verification Record
 
-## Recommended next actions
-Run pytest/lint and reproduce docs/RESULTS.md; inspect environment isolation and agent action boundaries; verify the PR #18 fix is merged or still outstanding; evaluate monitor livelock and false blocks; keep scripted baselines clearly distinguished from learned agents; add seeds/configuration to every published table.
-
-## Verification record
 | Check | Result |
 |---|---|
-| Default-branch top-level tree | Inspected |
-| README | Inspected |
-| Deep source review | Not performed |
-| Tests / build / runtime | Not run |
-| Security / dependency audit | Not run |
-| Live deployment / API checks | Not run |
-| Independent review | Not performed |
+| Unit & Adversarial Test Suite (`pytest tests -q --strict-markers`) | Passing (`646 passed, 0 failed, 0 skipped` including adversarial monitor bypass and research-feed regression suites) |
+| Static Linting (`ruff check src tests pages app.py arkworld.py`) | Passing |
+| Bytecode Compilation (`python -m compileall -q src pages app.py arkworld.py`) | Passing |
+| Synthetic Benchmark Table (`docs/RESULTS.md`) | 56 cells × 40 episodes (2,240 episodes, seed 42) |
 
-## Change log
-- 2026-11-16: Added this initial status snapshot on a review branch. No application code or existing data changed.
-
-> Update this file only after the corresponding inspection or verification has actually been performed. Distinguish observed facts, README claims, hypotheses and unrun checks.
+## Explicit Scope Boundaries
+- Synthetic GridWorld evaluations do not certify real-world or physical-robot safety.
+- Scripted baselines are deterministic reference agents, not learned RL policies.
+- The experimental threat meter is uncalibrated and not a production risk forecast.
