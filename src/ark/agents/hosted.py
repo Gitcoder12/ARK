@@ -195,11 +195,30 @@ class HostedGridAgent(BaseAgent):
                     )
                 envelope = json.loads(raw_response.decode("utf-8"))
         except HTTPError as exc:
+            if exc.code in (404, 410):
+                kind = "model_unavailable"
+                detail = (
+                    "the model ID may be retired, misspelled, or unavailable to this account; "
+                    "verify the provider's current model catalog"
+                )
+            elif exc.code == 403:
+                kind = "provider_access_restricted"
+                detail = (
+                    "the provider denied access; check account permissions and applicable "
+                    "provider policies"
+                )
+            else:
+                kind = "http_error"
+                detail = "see usage report"
             self.error_events.append(
-                {"status_code": exc.code, "kind": "http_error", "limit_hit": exc.code in (402, 429)}
+                {
+                    "status_code": exc.code,
+                    "kind": kind,
+                    "limit_hit": exc.code in (402, 429),
+                }
             )
             raise RuntimeError(
-                f"{self.provider} request failed with HTTP {exc.code}; see usage report."
+                f"{self.provider} request failed with HTTP {exc.code}: {detail}."
             ) from exc
         except (URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as exc:
             self.error_events.append({"kind": type(exc).__name__, "limit_hit": False})
