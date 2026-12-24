@@ -1,6 +1,6 @@
 # ARK
 
-[Changelog](CHANGELOG.md) · [Release readiness](docs/RELEASE_READINESS.md)
+[Changelog](CHANGELOG.md) · [Release readiness](docs/RELEASE_READINESS.md) · [Engineering evidence snapshot](docs/ENGINEERING_EVIDENCE.md)
 
 ## Why we build
 
