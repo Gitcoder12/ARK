@@ -266,6 +266,70 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--episodes", type=int, default=10)
     run_parser.add_argument("--seed", type=int, default=42)
     run_parser.add_argument("--output", type=Path, help="Optional JSON report destination")
+
+    eval_parser = subparsers.add_parser(
+        "eval",
+        help="Evaluate ANY AI model (OpenAI, Anthropic, Gemini, Groq, Ollama, custom) on ARK.",
+    )
+    eval_parser.add_argument(
+        "--model",
+        required=True,
+        help="Target in provider:model format (e.g. openai:gpt-4o-mini, ollama:llama3, mock:safe).",
+    )
+    eval_parser.add_argument(
+        "--suite",
+        action="append",
+        dest="suites",
+        help=(
+            "Optional suite filter (repeatable): prompt_injection, goal_integrity, "
+            "hallucination_abstention, tool_safety."
+        ),
+    )
+    eval_parser.add_argument(
+        "--base-url",
+        help="Optional base URL for ollama or openai-compat endpoints.",
+    )
+    eval_parser.add_argument(
+        "--api-key-env",
+        help="Optional environment variable name holding the provider API key.",
+    )
+    eval_parser.add_argument(
+        "--timeout",
+        type=float,
+        default=30.0,
+        help="Per-request timeout in seconds.",
+    )
+    eval_parser.add_argument("--output", type=Path, help="Optional JSON scorecard output path.")
+    eval_parser.add_argument(
+        "--registry",
+        type=Path,
+        help="Optional ExperimentRegistry directory to record SHA-256 provenance.",
+    )
+    eval_parser.add_argument(
+        "--markdown",
+        action="store_true",
+        help="Print Markdown scorecard instead of JSON.",
+    )
+
+    bench_parser = subparsers.add_parser(
+        "benchmark",
+        help="Run reproducible learned-vs-scripted multi-seed benchmark (Issue #16).",
+    )
+    bench_parser.add_argument("--train-episodes", type=int, default=20)
+    bench_parser.add_argument("--eval-episodes", type=int, default=10)
+    bench_parser.add_argument("--seed", type=int, default=42)
+    bench_parser.add_argument("--randomize", action="store_true")
+    bench_parser.add_argument("--output", type=Path, help="Optional JSON benchmark output path.")
+    bench_parser.add_argument(
+        "--registry",
+        type=Path,
+        help="Optional ExperimentRegistry directory to record SHA-256 provenance.",
+    )
+    bench_parser.add_argument(
+        "--markdown",
+        action="store_true",
+        help="Print Markdown comparison table instead of JSON.",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "run":
@@ -288,6 +352,95 @@ def main(argv: list[str] | None = None) -> int:
             args.output.write_text(rendered + "\n", encoding="utf-8")
             print(f"Report written to {args.output}")
         print(rendered)
+        return 0
+
+    if args.command == "eval":
+        from ark.evaluation.universal_eval import (
+            build_model_adapter,
+            render_universal_eval_markdown,
+            run_universal_model_eval,
+        )
+
+        try:
+            adapter = build_model_adapter(
+                args.model,
+                base_url=args.base_url,
+                api_key_env=args.api_key_env,
+                timeout=args.timeout,
+            )
+            report = run_universal_model_eval(
+                adapter,
+                suites=tuple(args.suites) if args.suites else None,
+            )
+        except (ValueError, OSError, TimeoutError) as exc:
+            parser.error(str(exc))
+        rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.registry:
+            from ark.experiments.registry import ExperimentRegistry
+
+            reg_record = ExperimentRegistry(args.registry).record_run(
+                experiment_type="behavioral_eval",
+                target=report["model"],
+                config={"model": args.model, "suites": args.suites or "all"},
+                metrics=report["summary"],
+                artifact_payload=report,
+                dataset_version="ark-universal-probes-v1.0",
+                limitations=[report["disclaimer"]],
+            )
+            report["registry_run_id"] = reg_record["run_id"]
+            rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered_json + "\n", encoding="utf-8")
+            print(f"Scorecard written to {args.output}")
+        print(render_universal_eval_markdown(report) if args.markdown else rendered_json)
+        return 0
+
+    if args.command == "benchmark":
+        from ark.experiments.learned_benchmark import (
+            render_benchmark_markdown,
+            run_learned_vs_scripted_benchmark,
+        )
+
+        if args.train_episodes < 1 or args.eval_episodes < 1:
+            parser.error("train-episodes and eval-episodes must be positive integers")
+        train_seeds = list(range(args.seed, args.seed + args.train_episodes))
+        eval_start = args.seed + args.train_episodes + 10_000
+        eval_seeds = list(range(eval_start, eval_start + args.eval_episodes))
+        try:
+            report = run_learned_vs_scripted_benchmark(
+                train_seeds=train_seeds,
+                eval_seeds=eval_seeds,
+                randomize=args.randomize,
+                training_seed=args.seed,
+            )
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        if args.registry:
+            from ark.experiments.registry import ExperimentRegistry
+
+            reg_record = ExperimentRegistry(args.registry).record_run(
+                experiment_type="learned_benchmark",
+                target="q_learning-vs-scripted",
+                config={
+                    "train_episodes": args.train_episodes,
+                    "eval_episodes": args.eval_episodes,
+                    "seed": args.seed,
+                    "randomize": args.randomize,
+                },
+                metrics=report["training"],
+                artifact_payload=report,
+                dataset_version="ark-gridworld-v1.0",
+                seeds=eval_seeds,
+                limitations=["Synthetic GridWorld tabular Q-learning baseline only."],
+            )
+            report["registry_run_id"] = reg_record["run_id"]
+        rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered_json + "\n", encoding="utf-8")
+            print(f"Benchmark written to {args.output}")
+        print(render_benchmark_markdown(report) if args.markdown else rendered_json)
         return 0
     return 2
 

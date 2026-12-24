@@ -50,6 +50,8 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | Command | Purpose |
 |---|---|
 | `ark --help` | Show the evaluation CLI. |
+| `ark eval --model <provider:model> [--registry DIR]` | Evaluate any AI model (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, custom, or offline `mock:safe`) across 16 behavioural safety probes and record SHA-256 provenance. |
+| `ark benchmark --train-episodes N --eval-episodes M` | Run a reproducible disjoint-seed learned-vs-scripted GridWorld benchmark with paired bootstrap 95% CIs and negative results. |
 | `ark run --help` | Show agent, perturbation, monitor, episode, seed and output options. |
 | `ark run --agent goal_following ...` | Run one seeded evaluation. |
 | `ark-run --episodes 20 --seed 42` | Run the experiment benchmark runner. |
