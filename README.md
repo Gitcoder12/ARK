@@ -53,6 +53,8 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | `ark eval --model <provider:model> [--seed N] [--registry DIR]` | Evaluate any AI model (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, custom, or offline `mock:safe`) across 16 static or seeded procedural safety probes and record SHA-256 provenance. |
 | `ark replay <run_id> --registry DIR` | Verify SHA-256 artifact integrity and deterministically re-grade archived model responses offline. |
 | `ark compare --models m1,m2 [--seed N] [--markdown]` | Compare multiple models side-by-side with 95% Wilson CIs and explicit failure diagnostics. |
+| `ark calibrate [--registry DIR] [--markdown]` | Run disjoint train/calibration/OOD threat calibration (Platt vs. temperature, Brier, ECE, AUROC) and `pass^k` diagnostics. |
+| `ark interp-demo [--mode denoising|noising] [--registry DIR]` | Run the CPU 2-layer synthetic transformer activation patching + logit-lens demo with `mechanistic_interp` provenance. |
 | `ark benchmark --train-episodes N --eval-episodes M` | Run a reproducible disjoint-seed learned-vs-scripted GridWorld benchmark with paired bootstrap 95% CIs and negative results. |
 | `ark.threat.calibration` / `ark.interp` | Probabilistic Platt/temperature threat calibration (ECE, Brier, AUROC, OOD splits, `pass^k`), plus strictly separated optional `[interp]` mechanistic activation patching (`safetensors` only). |
 | `ark run --help` | Show agent, perturbation, monitor, episode, seed and output options. |
@@ -78,7 +80,7 @@ ruff format --check .
 
 ## Limits and status
 
-ARK Alpha is an active research prototype (`0.6.0`), not a deployed autonomous-agent safety system. Baselines are scripted; synthetic results do not establish real-world transfer. Threat-meter outputs are experimental and uncalibrated. No speedup or safety percentage is claimed without a reproducible measurement.
+ARK Alpha is an active research prototype (`0.6.0`), not a deployed autonomous-agent safety system. Behavioural safety probes (`ark eval`) and mechanistic interpretability (`ark.interp`) are strictly separated in both APIs and `ExperimentRegistry` provenance. `ark interp-demo` validates causal activation patching and logit-lens math on a **2-layer synthetic NumPy transformer fixture** — it is a deterministic verification harness, not a scientific breakthrough on frontier LLMs. Calibration results on synthetic GridWorld episodes do not establish real-world transfer without domain-specific validation.
 
 
 ## Experiment controls

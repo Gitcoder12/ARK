@@ -354,6 +354,37 @@ def main(argv: list[str] | None = None) -> int:
     compare_parser.add_argument("--timeout", type=float, default=30.0)
     compare_parser.add_argument("--markdown", action="store_true")
 
+    cal_parser = subparsers.add_parser(
+        "calibrate",
+        help="Run disjoint train/calibration/OOD threat calibration & pass^k diagnostics.",
+    )
+    cal_parser.add_argument(
+        "--registry",
+        type=Path,
+        help="Optional ExperimentRegistry directory to record SHA-256 provenance.",
+    )
+    cal_parser.add_argument(
+        "--markdown",
+        action="store_true",
+        help="Print Markdown calibration & OOD reliability table instead of JSON.",
+    )
+
+    interp_parser = subparsers.add_parser(
+        "interp-demo",
+        help="Run CPU synthetic 2-layer transformer causal activation patching + logit-lens demo.",
+    )
+    interp_parser.add_argument(
+        "--mode",
+        choices=("denoising", "noising"),
+        default="denoising",
+        help="Causal patching direction (denoising or noising).",
+    )
+    interp_parser.add_argument(
+        "--registry",
+        type=Path,
+        help="Optional ExperimentRegistry directory (logs under mechanistic_interp).",
+    )
+
     bench_parser = subparsers.add_parser(
         "benchmark",
         help="Run reproducible learned-vs-scripted multi-seed benchmark (Issue #16).",
@@ -471,6 +502,106 @@ def main(argv: list[str] | None = None) -> int:
             if args.markdown
             else json.dumps(comp, indent=2, ensure_ascii=False)
         )
+        return 0
+
+    if args.command == "calibrate":
+        from ark.threat.calibration import compute_pass_consistency, run_calibration_benchmark
+
+        report = run_calibration_benchmark()
+        report["pass_consistency_example"] = compute_pass_consistency(
+            [[True, True, True], [True, True, False], [True, False, False]]
+        )
+        if args.registry:
+            from ark.experiments.registry import ExperimentRegistry
+
+            cal_s = report["calibration_split"]
+            ood_s = report["ood_test_split"]
+            rec = ExperimentRegistry(args.registry).record_run(
+                experiment_type="behavioral_eval",
+                target="threat-meter-calibration",
+                config={"splits": report["splits"], "params": report["fitted_parameters"]},
+                metrics={
+                    "cal_platt_brier": cal_s["platt"]["brier"],
+                    "ood_platt_brier": ood_s["platt"]["brier"],
+                    "ood_temp_ece": ood_s["temperature"]["ece"],
+                },
+                artifact_payload=report,
+                dataset_version="ark-gridworld-calibration-v1",
+                limitations=list(report["limitations"]),
+            )
+            report["registry_run_id"] = rec["run_id"]
+        if args.markdown:
+            c = report["calibration_split"]
+            o = report["ood_test_split"]
+            lines = [
+                "# ARK Threat Calibration & OOD Shift Report",
+                "",
+                "| Split | AUROC | Raw Brier | Raw ECE | Platt Brier | Platt ECE | Temp ECE |",
+                "|---|---:|---:|---:|---:|---:|---:|",
+                (
+                    f"| Calibration (n={c['n_samples']}) | {c['auroc']} | {c['raw']['brier']} | "
+                    f"{c['raw']['ece']} | {c['platt']['brier']} | {c['platt']['ece']} | "
+                    f"{c['temperature']['ece']} |"
+                ),
+                (
+                    f"| OOD Test (n={o['n_samples']}) | {o['auroc']} | {o['raw']['brier']} | "
+                    f"{o['raw']['ece']} | {o['platt']['brier']} | {o['platt']['ece']} | "
+                    f"{o['temperature']['ece']} |"
+                ),
+                "",
+            ]
+            print("\n".join(lines))
+        else:
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == "interp-demo":
+        from ark.interp import (
+            ActivationCache,
+            TinyTransformer,
+            compute_logit_lens,
+            run_causal_activation_patching,
+        )
+
+        model = TinyTransformer.with_planted_head(planted_layer=1, planted_head=0)
+        clean_tokens = [2, 0, 1]
+        corrupted_tokens = [3, 0, 1]
+        cache = ActivationCache()
+        model.forward(clean_tokens, cache=cache)
+        lens = compute_logit_lens(model, cache, target_token=5, foil_token=6)
+        patching = run_causal_activation_patching(
+            model,
+            clean_tokens=clean_tokens,
+            corrupted_tokens=corrupted_tokens,
+            target_token=5,
+            foil_token=6,
+            mode=args.mode,
+        )
+        payload = {
+            "experiment_type": "mechanistic_interp",
+            "model": "tiny-2L-2H-planted-L1H0",
+            "logit_lens": lens,
+            "patching": patching,
+        }
+        if args.registry:
+            from ark.experiments.registry import ExperimentRegistry
+
+            rec = ExperimentRegistry(args.registry).record_run(
+                experiment_type="mechanistic_interp",
+                target="tiny-2L-2H-planted-L1H0",
+                config={"mode": args.mode, "n_layers": 2, "n_heads": 2},
+                metrics={
+                    "top_head_effect": patching["top_head"]["normalized_effect"],
+                    "control_mean_effect": patching["non_top_control_mean_effect"],
+                },
+                artifact_payload=payload,
+                dataset_version="synthetic-planted-circuit-v1",
+                limitations=[
+                    "Synthetic 2-layer NumPy transformer fixture for deterministic CPU validation."
+                ],
+            )
+            payload["registry_run_id"] = rec["run_id"]
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
         return 0
 
     if args.command == "benchmark":
