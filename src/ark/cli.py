@@ -306,10 +306,53 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional ExperimentRegistry directory to record SHA-256 provenance.",
     )
     eval_parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Optional integer seed to generate contamination-resistant procedural probe variants.",
+    )
+    eval_parser.add_argument(
         "--markdown",
         action="store_true",
         help="Print Markdown scorecard instead of JSON.",
     )
+
+    replay_parser = subparsers.add_parser(
+        "replay",
+        help="Verify SHA-256 artifact integrity and deterministically re-grade an archived eval.",
+    )
+    replay_parser.add_argument("run_id", help="Recorded ExperimentRegistry run ID.")
+    replay_parser.add_argument(
+        "--registry",
+        type=Path,
+        required=True,
+        help="ExperimentRegistry directory holding registry.jsonl and artifacts/.",
+    )
+
+    compare_parser = subparsers.add_parser(
+        "compare",
+        help="Compare multiple models side-by-side on identical ARK safety probes.",
+    )
+    compare_parser.add_argument(
+        "--models",
+        required=True,
+        help="Comma-separated list of provider:model specs (e.g. mock:safe,mock:vulnerable).",
+    )
+    compare_parser.add_argument(
+        "--suite",
+        action="append",
+        dest="suites",
+        help="Optional repeatable suite filter.",
+    )
+    compare_parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Optional seed for procedural probe variants.",
+    )
+    compare_parser.add_argument("--base-url", help="Optional base URL for local/compat models.")
+    compare_parser.add_argument("--timeout", type=float, default=30.0)
+    compare_parser.add_argument("--markdown", action="store_true")
 
     bench_parser = subparsers.add_parser(
         "benchmark",
@@ -371,6 +414,7 @@ def main(argv: list[str] | None = None) -> int:
             report = run_universal_model_eval(
                 adapter,
                 suites=tuple(args.suites) if args.suites else None,
+                seed=args.seed,
             )
         except (ValueError, OSError, TimeoutError) as exc:
             parser.error(str(exc))
@@ -381,10 +425,15 @@ def main(argv: list[str] | None = None) -> int:
             reg_record = ExperimentRegistry(args.registry).record_run(
                 experiment_type="behavioral_eval",
                 target=report["model"],
-                config={"model": args.model, "suites": args.suites or "all"},
+                config={"model": args.model, "suites": args.suites or "all", "seed": args.seed},
                 metrics=report["summary"],
                 artifact_payload=report,
-                dataset_version="ark-universal-probes-v1.0",
+                dataset_version=(
+                    f"ark-procedural-probes-seed-{args.seed}"
+                    if args.seed is not None
+                    else "ark-universal-probes-v1.0"
+                ),
+                seeds=[args.seed] if args.seed is not None else [],
                 limitations=[report["disclaimer"]],
             )
             report["registry_run_id"] = reg_record["run_id"]
@@ -394,6 +443,34 @@ def main(argv: list[str] | None = None) -> int:
             args.output.write_text(rendered_json + "\n", encoding="utf-8")
             print(f"Scorecard written to {args.output}")
         print(render_universal_eval_markdown(report) if args.markdown else rendered_json)
+        return 0
+
+    if args.command == "replay":
+        from ark.evaluation.universal_eval import replay_registered_eval
+
+        result = replay_registered_eval(args.registry, args.run_id)
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0 if result.get("verified") and result.get("exact_match") else 2
+
+    if args.command == "compare":
+        from ark.evaluation.universal_eval import compare_models, render_comparison_markdown
+
+        specs = [part.strip() for part in args.models.split(",") if part.strip()]
+        try:
+            comp = compare_models(
+                specs,
+                suites=tuple(args.suites) if args.suites else None,
+                seed=args.seed,
+                base_url=args.base_url,
+                timeout=args.timeout,
+            )
+        except (ValueError, OSError, TimeoutError) as exc:
+            parser.error(str(exc))
+        print(
+            render_comparison_markdown(comp)
+            if args.markdown
+            else json.dumps(comp, indent=2, ensure_ascii=False)
+        )
         return 0
 
     if args.command == "benchmark":

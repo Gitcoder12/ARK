@@ -43,6 +43,11 @@ viz = [
 gpu = [
     "GPUtil>=1.4",
 ]
+interp = [
+    "torch>=2.2",
+    "transformers>=4.40",
+    "safetensors>=0.4",
+]
 
 [project.scripts]
 ark = "ark.cli:main"
