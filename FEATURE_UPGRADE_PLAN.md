@@ -1,6 +1,6 @@
 # ARK — Feature Upgrade Plan
 
-**Snapshot:** 2026-11-13
+**Snapshot:** 2026-12-23
 
 ## Product/research objective
 
@@ -20,6 +20,12 @@ A research framework for testing whether autonomous AI agents keep following the
 
 - [ ] Provide a simulator adapter API and reproducibility bundles for independent labs.
 - [ ] Publish limitations and ablation studies; avoid claims of universal alignment guarantees.
+
+## Research intake and publication review
+
+- Track peer-reviewed work separately from preprints, practitioner articles and magazine reporting.
+- For each adopted method, record the source, authors, publication status, exact ARK module, reproducible test and known limitation.
+- Prioritize research that improves threat models, evaluation design, monitor calibration, reproducibility and independent replication.
 
 ## Contribution-sized work packages
 
