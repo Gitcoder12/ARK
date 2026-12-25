@@ -62,6 +62,12 @@ def test_calibration_benchmark_runs_disjoint_and_reports_ood_metrics() -> None:
         calibration_seeds=list(range(100, 112)),
         ood_test_seeds=list(range(200, 212)),
     )
+    report_repeat = run_calibration_benchmark(
+        train_seeds=list(range(10, 18)),
+        calibration_seeds=list(range(100, 112)),
+        ood_test_seeds=list(range(200, 212)),
+    )
+    assert report == report_repeat
     assert report["splits"]["disjoint_verified"] is True
     for split_key in ("calibration_split", "ood_test_split"):
         split = report[split_key]
