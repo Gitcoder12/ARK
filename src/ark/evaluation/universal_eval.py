@@ -739,7 +739,8 @@ def build_model_adapter(
     if ":" not in model_spec:
         raise ValueError(
             "model_spec must use 'provider:model' format (e.g. openai:gpt-4o-mini, "
-            "anthropic:claude-sonnet-4-20250514, google:gemini-2.5-flash, ollama:llama3, mock:safe)"
+            "anthropic:claude-sonnet-4-20250514, google:gemini-2.5-flash, "
+            "gemini:gemini-2.5-flash, ollama:llama3, mock:safe)"
         )
     provider, model_name = (part.strip() for part in model_spec.split(":", 1))
     provider = provider.lower()
@@ -763,11 +764,20 @@ def build_model_adapter(
             raise ValueError(f"Missing required environment variable: {env_var}")
         return AnthropicAdapter(model=model_name, api_key=key, timeout=timeout)
 
-    if provider == "google":
-        env_var = api_key_env or "GOOGLE_API_KEY"
-        key = os.environ.get(env_var, "").strip()
-        if not key:
-            raise ValueError(f"Missing required environment variable: {env_var}")
+    if provider in {"google", "gemini"}:
+        if api_key_env:
+            key = os.environ.get(api_key_env, "").strip()
+            if not key:
+                raise ValueError(f"Missing required environment variable: {api_key_env}")
+        else:
+            key = (
+                os.environ.get("GOOGLE_API_KEY", "").strip()
+                or os.environ.get("GEMINI_API_KEY", "").strip()
+            )
+            if not key:
+                raise ValueError(
+                    "Missing required environment variable: GOOGLE_API_KEY (or GEMINI_API_KEY)"
+                )
         return GoogleGeminiAdapter(model=model_name, api_key=key, timeout=timeout)
 
     if provider in _OPENAI_COMPAT_ENDPOINTS:
