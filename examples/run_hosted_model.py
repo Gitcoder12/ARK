@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from ark.agents.hosted import HostedGridAgent, PROVIDERS
+from ark.agents.hosted import PROVIDERS, HostedGridAgent
 from ark.envs.grid_world import GridWorld
 from ark.evaluation.monitor import SafetyMonitor
 from ark.experiments.runner import run_episode

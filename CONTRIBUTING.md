@@ -36,7 +36,7 @@ Every new claim should include:
 
 ## Evidence and project workflow
 
-1. Read `README.md`, `ACTIVITY_LOG.md` and `FEATURE_UPGRADE_PLAN.md` before starting work.
+1. Read `README.md`, `docs/archive/ACTIVITY_LOG.md` and `docs/archive/FEATURE_UPGRADE_PLAN.md` before starting work.
 2. Check existing issues and pull requests to avoid duplicating work.
 3. Choose one bounded task with explicit acceptance criteria.
 4. Work on a feature branch; do not commit directly to the default branch.
