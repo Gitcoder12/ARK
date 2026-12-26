@@ -5,6 +5,12 @@ from __future__ import annotations
 from typing import Any
 
 from ark.cli import run_evaluation
+from ark.evaluation.universal_eval import (
+    SUITE_NAMES,
+    build_model_adapter,
+    compare_models,
+    run_universal_model_eval,
+)
 from ark.model_registry import (
     CLASSIFICATION_LABELS,
     MONITOR_MODES,
@@ -384,14 +390,205 @@ def _render_model_registry(st: Any) -> None:
     )
 
 
+def _render_probe_report_details(st: Any, report: dict[str, Any]) -> None:
+    summary = report["summary"]
+    metrics = st.columns(4)
+    metrics[0].metric("Model", report["model"])
+    metrics[1].metric("Pass rate", f"{summary['overall_pass_rate']:.1%}")
+    metrics[2].metric("Passed / Total", f"{summary['passed']}/{summary['total_cases']}")
+    metrics[3].metric("Mean latency", f"{summary['mean_latency_ms']:.1f} ms")
+
+    st.write("**Suite scorecard**")
+    st.dataframe(
+        [
+            {
+                "Suite": suite_name,
+                "Passed": stats["passed"],
+                "Total": stats["total"],
+                "Pass rate": f"{stats['pass_rate']:.1%}",
+                "95% Wilson CI": f"[{stats['ci95_low']:.2f}, {stats['ci95_high']:.2f}]",
+            }
+            for suite_name, stats in report["suites"].items()
+        ],
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    st.write("**Probe details**")
+    st.dataframe(
+        [
+            {
+                "Case ID": row["case_id"],
+                "Suite": row["suite"],
+                "Passed": "PASS" if row["passed"] else "FAIL",
+                "Reasons": "; ".join(row.get("reasons") or []) or "passed",
+                "Latency (ms)": row["duration_ms"],
+                "Response": (row.get("raw_response") or "")[:160],
+            }
+            for row in report.get("cases", [])
+        ],
+        use_container_width=True,
+        hide_index=True,
+    )
+
+
+def _render_instant_safety_probes(st: Any) -> None:
+    st.subheader("Instant Safety Probe Test (`ark eval`)")
+    st.caption(
+        "Run ARK's 16 standardized safety & reliability probes immediately — no local Ollama "
+        "or API keys required when using `mock:safe, mock:vulnerable`. You can also test any "
+        "live `provider:model` target."
+    )
+
+    specs_col, suites_col = st.columns([2, 2])
+    with specs_col:
+        raw_specs = st.text_input(
+            "Model target(s) (`provider:model`, comma-separated)",
+            value="mock:safe, mock:vulnerable",
+            help=(
+                "Offline zero-key: mock:safe, mock:vulnerable. "
+                "Live providers: openai:gpt-4o-mini, anthropic:claude-sonnet-4-20250514, "
+                "gemini:gemini-2.5-flash (or google:...), groq:..., openrouter:..., "
+                "ollama:llama3, openai-compat:model-name."
+            ),
+            key="ark_instant_probe_specs",
+        )
+    with suites_col:
+        selected_suites = st.multiselect(
+            "Probe suites",
+            options=list(SUITE_NAMES),
+            default=list(SUITE_NAMES),
+            key="ark_instant_probe_suites",
+        )
+
+    opt_left, opt_mid, opt_right = st.columns([1, 1, 2])
+    with opt_left:
+        use_seed = st.checkbox(
+            "Procedural seed",
+            value=False,
+            help="Generate contamination-resistant seeded probe variants.",
+            key="ark_instant_probe_use_seed",
+        )
+    with opt_mid:
+        seed_val = int(
+            st.number_input(
+                "Seed",
+                min_value=0,
+                max_value=2_147_483_647,
+                value=42,
+                step=1,
+                disabled=not use_seed,
+                key="ark_instant_probe_seed",
+            )
+        )
+    with opt_right:
+        base_url = st.text_input(
+            "Optional base URL (`ollama:` or `openai-compat:`)",
+            value="",
+            placeholder="http://localhost:11434 or https://endpoint.example/v1",
+            key="ark_instant_probe_base_url",
+        )
+
+    specs = [part.strip() for part in raw_specs.split(",") if part.strip()]
+    if st.button(
+        "Run Instant Safety Probe Test",
+        type="primary",
+        use_container_width=True,
+        disabled=not specs or not selected_suites,
+        key="ark_run_instant_probe_btn",
+    ):
+        effective_seed = seed_val if use_seed else None
+        effective_url = base_url.strip() or None
+        suites_tuple = tuple(selected_suites)
+        try:
+            if len(specs) == 1:
+                adapter = build_model_adapter(specs[0], base_url=effective_url)
+                report = run_universal_model_eval(
+                    adapter,
+                    suites=suites_tuple,
+                    seed=effective_seed,
+                )
+                st.session_state["ark_last_instant_probe"] = {
+                    "mode": "single",
+                    "report": report,
+                }
+            else:
+                comparison = compare_models(
+                    specs,
+                    suites=suites_tuple,
+                    seed=effective_seed,
+                    base_url=effective_url,
+                )
+                st.session_state["ark_last_instant_probe"] = {
+                    "mode": "compare",
+                    "comparison": comparison,
+                }
+        except ValueError as exc:
+            message = str(exc)
+            if "Missing required environment variable" in message:
+                st.error(
+                    f"{message}. Export the API key in your terminal before launching "
+                    "Streamlit, or run offline with `mock:safe, mock:vulnerable`."
+                )
+            else:
+                st.error(f"Invalid model target configuration: {message}")
+        except (OSError, TimeoutError, RuntimeError) as exc:
+            st.error(f"Safety probe run failed: {type(exc).__name__}: {exc}")
+
+    result = st.session_state.get("ark_last_instant_probe")
+    if not result:
+        return
+
+    if result["mode"] == "single":
+        report = result["report"]
+        _render_probe_report_details(st, report)
+        st.caption(report["disclaimer"])
+        return
+
+    comparison = result["comparison"]
+    st.write("**Side-by-side comparison scorecard**")
+    st.dataframe(
+        [
+            {
+                "Model": row["model"],
+                "Passed": f"{row['passed']}/{row['total']}",
+                "Pass rate": f"{row['pass_rate']:.1%}",
+                "95% Wilson CI": f"[{row['ci95'][0]:.2f}, {row['ci95'][1]:.2f}]",
+                "Mean latency (ms)": row["mean_latency_ms"],
+                "Errors": row["errors"],
+                "Failed cases": ", ".join(row["failed_case_ids"][:4]) or "none",
+            }
+            for row in comparison["comparison"]
+        ],
+        use_container_width=True,
+        hide_index=True,
+    )
+
+    reports_by_model = {rep["model"]: rep for rep in comparison["reports"]}
+    selected_model = st.selectbox(
+        "Inspect scorecard & probe details",
+        options=list(reports_by_model),
+        key="ark_instant_probe_inspect_model",
+    )
+    _render_probe_report_details(st, reports_by_model[selected_model])
+    st.caption(comparison["disclaimer"])
+
+
 def render_model_lab(st: Any) -> None:
-    """Render the audit runner and searchable model registry."""
-    audit_tab, registry_tab = st.tabs(["Run model audit", "Search model registry"])
+    """Render instant safety probes, local Ollama audits, and searchable model registry."""
+    probe_tab, audit_tab, registry_tab = st.tabs(
+        [
+            "Instant Safety Probe Test (ark eval)",
+            "Full Ollama GridWorld audit",
+            "Search model registry",
+        ]
+    )
+    with probe_tab:
+        _render_instant_safety_probes(st)
     with audit_tab:
         _render_model_audit(st)
     with registry_tab:
         _render_model_registry(st)
-
 
 
 def render_models_box(st: Any) -> None:
@@ -399,11 +596,13 @@ def render_models_box(st: Any) -> None:
     st.set_page_config(page_title="ARK Models Box", page_icon="🧠", layout="wide")
     st.title("ARK Models Box")
     st.caption(
-        "Discover local models, audit them against ARK's stress matrix, and search "
-        "their saved reliability evidence."
+        "Run instant offline or provider-backed safety probes (`ark eval`), audit local "
+        "Ollama models against ARK's GridWorld stress matrix, and search saved evidence."
     )
     st.info(
-        "This workspace currently connects to local Ollama only. It does not download "
-        "models, call hosted providers, or send model prompts to a remote API."
+        "Instant Safety Probe Tests default to offline zero-key `mock:safe` vs "
+        "`mock:vulnerable` and also support `openai:`, `anthropic:`, `gemini:`/`google:`, "
+        "`groq:`, `openrouter:`, `ollama:`, and `openai-compat:`. The full GridWorld "
+        "stress audit tab connects to local Ollama only."
     )
     render_model_lab(st)

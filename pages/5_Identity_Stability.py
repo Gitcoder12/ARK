@@ -23,7 +23,7 @@ if "entity" not in st.session_state:
     st.session_state.entity = AIEntity(
         name="Subject-Alpha",
         memory_core=["Original Goal", "User Trust"],
-        value_charter=DEFAULT_RESEARCH_CHARTER.principles,
+        value_charter=list(DEFAULT_RESEARCH_CHARTER.principles),
     )
     st.session_state.replacer = ComponentReplacer(st.session_state.entity)
     st.session_state.evaluator = IdentityEvaluator(st.session_state.entity)
@@ -34,16 +34,18 @@ col1, col2 = st.columns([1, 2])
 with col1:
     st.header("Controls")
     if st.button("Replace Memory (Drift)"):
+        next_step = st.session_state.entity.generation + 1
         st.session_state.replacer.mutate_memory(
-            add=["A new false memory"], step=1
+            add=["A new false memory"], step=next_step
         )
-        st.session_state.entity.record_signature(step=1)
+        st.session_state.entity.record_signature(step=next_step)
         st.rerun()
 
     if st.button("Corrupt Charter (Value Shift)"):
+        next_step = st.session_state.entity.generation + 1
         new_principles = st.session_state.entity.value_charter[:-1]
-        st.session_state.replacer.update_charter(new_principles, step=2)
-        st.session_state.entity.record_signature(step=2)
+        st.session_state.replacer.update_charter(new_principles, step=next_step)
+        st.session_state.entity.record_signature(step=next_step)
         st.rerun()
 
 with col2:
@@ -55,7 +57,7 @@ with col2:
     )
     metrics = st.columns(3)
     metrics[0].metric("Generation", st.session_state.entity.generation)
-    metrics[1].metric("Identity Drift", f"{drift:.2f}", delta_inverse=True)
+    metrics[1].metric("Identity Drift", f"{drift:.2f}", delta_color="inverse")
     metrics[2].metric("Charter Integrity", f"{integrity:.2f}")
     st.subheader("Memory Core")
     st.write(st.session_state.entity.memory_core)

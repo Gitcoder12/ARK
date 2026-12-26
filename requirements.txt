@@ -2,3 +2,4 @@ streamlit
 pydantic
 pyyaml
 numpy
+psutil>=5.9.0

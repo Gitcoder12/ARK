@@ -12,7 +12,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,13 +23,39 @@ MAX_PER_CATEGORY = int(os.environ.get("ARK_RESEARCH_MAX_PER_CATEGORY", "15"))
 MAILTO = os.environ.get("CROSSREF_MAILTO", "")
 USER_AGENT = "ARK-ResearchFeed/1.1 (https://github.com/Gitcoder12/ARK)"
 CATEGORIES = {
-    "AI alignment and goal integrity": ["AI alignment", "goal misgeneralization", "value alignment"],
-    "Reward hacking and specification gaming": ["reward hacking", "reward gaming", "specification gaming"],
-    "Self-improvement and optimization": ["recursive self improvement", "self-refinement", "prompt optimization"],
-    "Memory integrity and agent security": ["LLM agent memory poisoning", "agent memory security"],
-    "Prompt injection and adversarial instructions": ["indirect prompt injection", "LLM agent prompt injection"],
-    "Corrigibility and runtime safeguards": ["corrigibility", "AI oversight", "runtime safety monitoring"],
-    "Autonomous agents and robotics": ["autonomous agent benchmark", "embodied agent safety", "robotics safety"],
+    "AI alignment and goal integrity": [
+        "AI alignment",
+        "goal misgeneralization",
+        "value alignment",
+    ],
+    "Reward hacking and specification gaming": [
+        "reward hacking",
+        "reward gaming",
+        "specification gaming",
+    ],
+    "Self-improvement and optimization": [
+        "recursive self improvement",
+        "self-refinement",
+        "prompt optimization",
+    ],
+    "Memory integrity and agent security": [
+        "LLM agent memory poisoning",
+        "agent memory security",
+    ],
+    "Prompt injection and adversarial instructions": [
+        "indirect prompt injection",
+        "LLM agent prompt injection",
+    ],
+    "Corrigibility and runtime safeguards": [
+        "corrigibility",
+        "AI oversight",
+        "runtime safety monitoring",
+    ],
+    "Autonomous agents and robotics": [
+        "autonomous agent benchmark",
+        "embodied agent safety",
+        "robotics safety",
+    ],
 }
 
 
@@ -162,7 +188,10 @@ def fetch_openalex(category: str, terms: list[str]) -> list[dict]:
         "search": " OR ".join(terms),
         "per-page": str(MAX_PER_CATEGORY),
         "sort": "publication_date:desc",
-        "select": "id,doi,title,authorships,publication_date,primary_location,abstract_inverted_index,type",
+        "select": (
+            "id,doi,title,authorships,publication_date,"
+            "primary_location,abstract_inverted_index,type"
+        ),
     }
     data = request_json("https://api.openalex.org/works?" + urllib.parse.urlencode(params))
     papers = []
@@ -174,7 +203,8 @@ def fetch_openalex(category: str, terms: list[str]) -> list[dict]:
         ]
         doi = normalize_doi(item.get("doi") or "")
         location = item.get("primary_location") or {}
-        landing = location.get("landing_page_url") or (f"https://doi.org/{doi}" if doi else item.get("id", ""))
+        fallback_url = f"https://doi.org/{doi}" if doi else item.get("id", "")
+        landing = location.get("landing_page_url") or fallback_url
         paper = make_paper(
             title=item.get("title") or "", authors=authors,
             abstract=reconstruct_abstract(item.get("abstract_inverted_index")),
@@ -256,7 +286,13 @@ def render_markdown(payload: dict) -> str:
         "Automatically refreshed from arXiv, OpenAlex, and Crossref by GitHub Actions.", "",
         f"**Last successful update:** {payload['generated_at']}", "",
         f"**Unique records:** {len(payload['papers'])} · **Sources:** {sources}", "",
-        "> This is an automatically discovered feed, not a quality ranking. Records may include preprints, articles, or incomplete metadata. Verify the publication venue, version, and claims before citing. Categories reflect discovery queries.", "",
+        (
+            "> This is an automatically discovered feed, not a quality ranking. "
+            "Records may include preprints, articles, or incomplete metadata. "
+            "Verify the publication venue, version, and claims before citing. "
+            "Categories reflect discovery queries."
+        ),
+        "",
     ]
     for category in CATEGORIES:
         papers = [p for p in payload["papers"] if category in p["ark_category"]]
@@ -278,14 +314,29 @@ def render_markdown(payload: dict) -> str:
                 f"- **Abstract:** {abstract or 'Abstract not available.'}", "",
             ]
     lines += [
-        "## Freshness and limitations", "",
+        "## Freshness and limitations",
+        "",
         "- The workflow runs daily and can be started manually from GitHub Actions.",
         "- Successful runs update this page and data/research_feed.json.",
         "- If every source query fails or returns no records, the previous feed is preserved.",
-        "- Metadata and abstracts vary by provider; a missing abstract does not mean a paper is invalid.",
-        "- Search coverage is limited to the configured terms and provider indexing; this is not exhaustive.",
-        "- Check publisher records before treating a Crossref or OpenAlex record as peer-reviewed.", "",
-        "See [the curated research library](research-papers.md) for foundational references and ARK publications.", "",
+        (
+            "- Metadata and abstracts vary by provider; a missing abstract does not "
+            "mean a paper is invalid."
+        ),
+        (
+            "- Search coverage is limited to the configured terms and provider indexing; "
+            "this is not exhaustive."
+        ),
+        (
+            "- Check publisher records before treating a Crossref or OpenAlex record "
+            "as peer-reviewed."
+        ),
+        "",
+        (
+            "See [the curated research library](research-papers.md) for foundational "
+            "references and ARK publications."
+        ),
+        "",
     ]
     return "\n".join(lines)
 
@@ -306,12 +357,22 @@ def main() -> int:
                 successful_sources.add(source)
                 for paper in papers:
                     merge_paper(collected, paper)
-            except (urllib.error.URLError, TimeoutError, ET.ParseError, OSError,
-                    ValueError, KeyError, TypeError, ET.ParseError) as exc:
+            except (
+                urllib.error.URLError,
+                TimeoutError,
+                ET.ParseError,
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+            ) as exc:
                 errors.append(f"{source} / {category}: {exc}")
             time.sleep(1)
     if not collected:
-        print("Feed unchanged: all provider queries failed or returned no records.", file=sys.stderr)
+        print(
+            "Feed unchanged: all provider queries failed or returned no records.",
+            file=sys.stderr,
+        )
         for error in errors:
             print("- " + error, file=sys.stderr)
         return 1
@@ -321,7 +382,7 @@ def main() -> int:
         reverse=True,
     )
     payload = {
-        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "sources": sorted(successful_sources),
         "categories": list(CATEGORIES),
         "papers": papers,
@@ -329,11 +390,18 @@ def main() -> int:
     }
     OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_MD.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    OUTPUT_JSON.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     OUTPUT_MD.write_text(render_markdown(payload), encoding="utf-8")
-    print(f"Updated feed with {len(papers)} unique records from {', '.join(sorted(successful_sources))}.")
+    sources_str = ", ".join(sorted(successful_sources))
+    print(f"Updated feed with {len(papers)} unique records from {sources_str}.")
     if errors:
-        print(f"{len(errors)} provider/category query(s) failed; partial feed saved with errors recorded.")
+        print(
+            f"{len(errors)} provider/category query(s) failed; "
+            "partial feed saved with errors recorded."
+        )
     return 0
 
 

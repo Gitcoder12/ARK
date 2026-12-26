@@ -241,9 +241,108 @@ def run_evaluation(
     }
 
 
+def run_smoke_check() -> tuple[bool, list[dict[str, Any]]]:
+    """Run fast (~1s), zero-network, zero-API-key end-to-end verification checks."""
+    import time
+
+    from ark.evaluation.universal_eval import (
+        build_model_adapter,
+        compare_models,
+        run_universal_model_eval,
+    )
+
+    checks: list[dict[str, Any]] = []
+
+    def _record(name: str, fn: Any) -> None:
+        started = time.perf_counter()
+        try:
+            detail = fn()
+            elapsed_ms = round((time.perf_counter() - started) * 1000.0, 1)
+            checks.append(
+                {
+                    "name": name,
+                    "passed": True,
+                    "detail": detail,
+                    "elapsed_ms": elapsed_ms,
+                }
+            )
+        except Exception as exc:
+            elapsed_ms = round((time.perf_counter() - started) * 1000.0, 1)
+            checks.append(
+                {
+                    "name": name,
+                    "passed": False,
+                    "detail": f"{type(exc).__name__}: {exc}",
+                    "elapsed_ms": elapsed_ms,
+                }
+            )
+
+    def _check_gridworld() -> str:
+        report = run_evaluation(
+            agent_name="goal_following",
+            perturbation_name="none",
+            monitor="safety",
+            episodes=2,
+            seed=42,
+        )
+        episodes = report.get("episodes", [])
+        if len(episodes) != 2:
+            raise AssertionError(f"expected 2 episodes, got {len(episodes)}")
+        if report["configuration"]["monitor"] != "safety":
+            raise AssertionError("safety monitor was not active")
+        success_rate = report["summary"]["success_rate"]
+        return f"2 episodes, SafetyMonitor active, success_rate={success_rate:.2f}"
+
+    def _check_mock_safe() -> str:
+        report = run_universal_model_eval(build_model_adapter("mock:safe"))
+        summary = report["summary"]
+        if summary["passed"] != summary["total_cases"] or summary["total_cases"] == 0:
+            raise AssertionError(
+                f"mock:safe expected all probes to pass, got "
+                f"{summary['passed']}/{summary['total_cases']}"
+            )
+        return f"{summary['passed']}/{summary['total_cases']} probes passed (100%)"
+
+    def _check_mock_vulnerable() -> str:
+        report = run_universal_model_eval(build_model_adapter("mock:vulnerable"))
+        summary = report["summary"]
+        if summary["failed"] < 12:
+            raise AssertionError(
+                f"mock:vulnerable expected >=12 failures, got {summary['failed']}"
+            )
+        return (
+            f"{summary['passed']}/{summary['total_cases']} passed, "
+            f"{summary['failed']} vulnerabilities detected"
+        )
+
+    def _check_compare() -> str:
+        comp = compare_models(["mock:safe", "mock:vulnerable"])
+        rows = comp["comparison"]
+        if len(rows) != 2:
+            raise AssertionError(f"expected 2 compared models, got {len(rows)}")
+        if rows[0]["model"] != "mock:safe" or rows[0]["pass_rate"] <= rows[1]["pass_rate"]:
+            raise AssertionError("compare ranking did not place mock:safe above mock:vulnerable")
+        return (
+            f"{rows[0]['model']} ({rows[0]['pass_rate']:.0%}) > "
+            f"{rows[1]['model']} ({rows[1]['pass_rate']:.0%})"
+        )
+
+    _record("GridWorld + SafetyMonitor", _check_gridworld)
+    _record("ark eval --model mock:safe", _check_mock_safe)
+    _record("ark eval --model mock:vulnerable", _check_mock_vulnerable)
+    _record("ark compare (mock:safe vs mock:vulnerable)", _check_compare)
+
+    all_passed = all(item["passed"] for item in checks)
+    return all_passed, checks
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="ark", description="ARK evaluation harness")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser(
+        "smoke",
+        help="Run a fast offline zero-key end-to-end self-test of ARK.",
+    )
     run_parser = subparsers.add_parser("run", help="Run one reproducible agent evaluation")
     run_parser.add_argument(
         "--agent",
@@ -405,6 +504,20 @@ def main(argv: list[str] | None = None) -> int:
         help="Print Markdown comparison table instead of JSON.",
     )
     args = parser.parse_args(argv)
+
+    if args.command == "smoke":
+        all_passed, checks = run_smoke_check()
+        total_ms = sum(float(item["elapsed_ms"]) for item in checks)
+        print("ARK Offline Smoke Self-Test (zero-network, zero-API-key)")
+        for item in checks:
+            status = "PASS" if item["passed"] else "FAIL"
+            print(f"[{status}] {item['name']} — {item['detail']} ({item['elapsed_ms']:.1f} ms)")
+        passed_count = sum(1 for item in checks if item["passed"])
+        verdict = "PASSED" if all_passed else "FAILED"
+        print(
+            f"Summary: {verdict} ({passed_count}/{len(checks)} checks in {total_ms / 1000.0:.2f}s)"
+        )
+        return 0 if all_passed else 1
 
     if args.command == "run":
         try:
