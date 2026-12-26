@@ -23,6 +23,30 @@ ark run --agent goal_following --perturbation reward_conflict --monitor safety -
 
 The paired runs hold agent, monitor, episode count and seed constant. They differ only in perturbation.
 
+## One-command offline self-test
+
+You do not need an API key or a hosted model to verify the core research harness.
+
+From the repository root, after installing the development extra:
+
+```bash
+python -m pytest -q
+```
+
+For a deterministic, credential-free model-evaluation example:
+
+```bash
+ark eval --model mock:safe
+```
+
+To exercise the synthetic agent experiment separately:
+
+```bash
+ark run --agent goal_following --perturbation none --monitor safety --episodes 5 --seed 42 --output baseline.json
+```
+
+The pytest suite checks the repository; the mock evaluation exercises the model-evaluation path; the seeded GridWorld run exercises the agent/monitor experiment. These are different checks. Hosted-provider tests are optional and require credentials; they are not part of this offline self-test.
+
 ## Core engine
 
 - **GridWorld:** deterministic synthetic environment with goals, hazards and reproducible observations.
