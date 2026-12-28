@@ -29,6 +29,15 @@ from ark.eligibility import EligibilityMask
 from ark.envs.grid_world import Action, Cell, GridWorld
 from ark.evaluation.conflict import ConflictTracker
 from ark.evaluation.monitor import Decision, SafetyMonitor
+from ark.foresight import (
+    CapabilityTelemetry,
+    ForesightDecision,
+    ForesightGovernor,
+    OversightEnvelope,
+    RestraintAction,
+    render_foresight_markdown,
+    run_foresight_experiment,
+)
 from ark.governance.ownership import (
     AuditEvent,
     ModelOwnership,
@@ -99,5 +108,8 @@ __all__ = [
     "ShutdownOrder", "run_corrigibility_episode", "ConflictTracker", "Illusioner",
     "threat_factor_from_illusioner", "EventKind", "EvidenceLedger", "Indicator",
     "Lighthouse", "LighthouseReport", "Observation", "SignalLevel",
-    "TrustedEvidenceWriter", "create_lighthouse", "__version__",
+    "TrustedEvidenceWriter", "create_lighthouse",
+    "CapabilityTelemetry", "ForesightDecision", "ForesightGovernor",
+    "OversightEnvelope", "RestraintAction",
+    "render_foresight_markdown", "run_foresight_experiment", "__version__",
 ]

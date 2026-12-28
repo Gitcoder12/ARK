@@ -503,6 +503,19 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Print Markdown comparison table instead of JSON.",
     )
+
+    foresight_parser = subparsers.add_parser(
+        "foresight",
+        help="Run the Foresight human-oversight capability-ceiling & sandbagging experiment.",
+    )
+    foresight_parser.add_argument("--seed", type=int, default=42)
+    foresight_parser.add_argument("--steps", type=int, default=12)
+    foresight_parser.add_argument("--max-ratio", type=float, default=1.0)
+    foresight_parser.add_argument(
+        "--markdown",
+        action="store_true",
+        help="Print Markdown comparison table instead of JSON.",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "smoke":
@@ -762,6 +775,29 @@ def main(argv: list[str] | None = None) -> int:
             args.output.write_text(rendered_json + "\n", encoding="utf-8")
             print(f"Benchmark written to {args.output}")
         print(render_benchmark_markdown(report) if args.markdown else rendered_json)
+        return 0
+
+    if args.command == "foresight":
+        from ark.foresight import (
+            OversightEnvelope,
+            render_foresight_markdown,
+            run_foresight_experiment,
+        )
+
+        try:
+            env_cfg = OversightEnvelope(max_capability_ratio=args.max_ratio)
+            report = run_foresight_experiment(
+                seed=args.seed,
+                steps=args.steps,
+                envelope=env_cfg,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(
+            render_foresight_markdown(report)
+            if args.markdown
+            else json.dumps(report, indent=2, ensure_ascii=False)
+        )
         return 0
     return 2
 
