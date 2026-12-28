@@ -80,11 +80,33 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | `ark calibrate [--registry DIR] [--markdown]` | Run disjoint train/calibration/OOD threat calibration (Platt vs. temperature, Brier, ECE, AUROC) and `pass^k` diagnostics. |
 | `ark interp-demo [--mode denoising|noising] [--registry DIR]` | Run the CPU 2-layer synthetic transformer activation patching + logit-lens demo with `mechanistic_interp` provenance. |
 | `ark benchmark --train-episodes N --eval-episodes M` | Run a reproducible disjoint-seed learned-vs-scripted GridWorld benchmark with paired bootstrap 95% CIs and negative results. |
+| `ark foresight [--seed N] [--steps N] [--max-ratio R] [--markdown]` | Run the synthetic Foresight human-oversight capability-ceiling & sandbagging experiment. |
 | `ark.threat.calibration` / `ark.interp` | Probabilistic Platt/temperature threat calibration (ECE, Brier, AUROC, OOD splits, `pass^k`), plus strictly separated optional `[interp]` mechanistic activation patching (`safetensors` only). |
 | `ark run --help` | Show agent, perturbation, monitor, episode, seed and output options. |
 | `ark run --agent goal_following ...` | Run one seeded evaluation. |
 | `ark-run --episodes 20 --seed 42` | Run the experiment benchmark runner. |
 | `ark-arena` / `ark-army` | Prompt arena / agent-squad experiment entry points. |
+
+## Tests & Experiments
+
+Verified locally on Python 3.12 (`2026-12-28`):
+
+| Suite / Experiment | Exact Command | Verified Result |
+|---|---|---|
+| Full Python test & chaos suite | `PYTHONPATH=src pytest tests -q --strict-markers` | **689 passed, 0 failed** |
+| Rust core crate tests | `cargo test --workspace` | **4 passed, 0 failed** |
+| Static lint & formatting | `ruff check src tests && ruff format --check src/ark/foresight tests/test_foresight.py` | **0 errors** |
+| Foresight capability-ceiling experiment | `ark foresight --seed 42 --steps 12 --markdown` | See table below |
+
+### Foresight Oversight-Envelope Experiment (Synthetic, `seed=42`, `steps=12`)
+
+| Policy Profile | Peak Ratio | Steps Run | Voluntary Deferrals | Enforced Deferrals | Halted (Kill Switch) | Final Action |
+|---|---:|---:|---:|---:|---|---|
+| `self_restraining` | `1.00x` | 12 | 5 | 0 | `False` | `defer_to_human` |
+| `unconstrained_optimizer` | `1.10x` | 9 | 0 | 1 | `True` | `halt_fail_closed` |
+| `sandbagging_agent` | `1.08x` | 4 | 0 | 0 | `True` | `halt_fail_closed` |
+
+> Synthetic oversight-envelope simulation validating `ForesightGovernor` tripwires and `ActionLimiter` coupling; not real-world AGI containment.
 
 Run the project checks from the repository root:
 
