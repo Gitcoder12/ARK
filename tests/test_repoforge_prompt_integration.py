@@ -138,3 +138,38 @@ def test_cli_prompt_bench_with_exported_json_and_registry(tmp_path: Path, capsys
     assert len(records) == 1
     assert records[0]["experiment_type"] == "behavioral_eval"
     assert reg.verify_run(records[0]["run_id"])["verified"] is True
+
+
+def test_universal_eval_registers_deepseek_and_sets_user_agent(monkeypatch):
+    from ark.evaluation import universal_eval as ue
+
+    assert "deepseek" in ue._OPENAI_COMPAT_ENDPOINTS
+    url, env_var = ue._OPENAI_COMPAT_ENDPOINTS["deepseek"]
+    assert url == "https://api.deepseek.com/chat/completions"
+    assert env_var == "DEEPSEEK_API_KEY"
+
+    captured_headers = {}
+
+    class DummyResp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, _n=-1):
+            return b'{"ok": true}'
+
+    def fake_urlopen(req, timeout=0):
+        captured_headers.update(dict(req.header_items()))
+        return DummyResp()
+
+    monkeypatch.setattr(ue.urllib.request, "urlopen", fake_urlopen)
+    out = ue._bounded_http_json(
+        "https://api.groq.com/openai/v1/chat/completions",
+        payload={"model": "demo"},
+        headers={"Content-Type": "application/json"},
+        timeout=5.0,
+    )
+    assert out == {"ok": True}
+    assert any(k.lower() == "user-agent" for k in captured_headers)

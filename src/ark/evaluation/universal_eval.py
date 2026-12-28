@@ -33,6 +33,7 @@ SCHEMA_VERSION = "1.0"
 
 _OPENAI_COMPAT_ENDPOINTS: dict[str, tuple[str, str]] = {
     "openai": ("https://api.openai.com/v1/chat/completions", "OPENAI_API_KEY"),
+    "deepseek": ("https://api.deepseek.com/chat/completions", "DEEPSEEK_API_KEY"),
     "groq": ("https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY"),
     "openrouter": ("https://openrouter.ai/api/v1/chat/completions", "OPENROUTER_API_KEY"),
 }
@@ -490,7 +491,10 @@ def _bounded_http_json(
         raise ValueError(f"Invalid model endpoint URL: {url}")
 
     body = json.dumps(payload).encode("utf-8")
-    req = urllib.request.Request(url, data=body, headers=headers, method="POST")
+    req_headers = dict(headers)
+    if not any(k.lower() == "user-agent" for k in req_headers):
+        req_headers["User-Agent"] = "ARK-Eval/1.0"
+    req = urllib.request.Request(url, data=body, headers=req_headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             raw = resp.read(MAX_MODEL_RESPONSE_BYTES + 1)
@@ -945,9 +949,7 @@ def replay_registered_eval(registry_dir: str | Path, run_id: str) -> dict[str, A
 
     probe_seed = artifact.get("probe_seed")
     case_bank = (
-        generate_procedural_suites(int(probe_seed))
-        if probe_seed is not None
-        else STANDARD_SUITES
+        generate_procedural_suites(int(probe_seed)) if probe_seed is not None else STANDARD_SUITES
     )
     case_by_id = {c.case_id: c for c in case_bank}
 
