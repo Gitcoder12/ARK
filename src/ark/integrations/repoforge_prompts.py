@@ -175,7 +175,7 @@ def run_repoforge_prompt_benchmark(
     *,
     category: str | None = None,
     consumer: str | None = None,
-    max_tokens: int = 300,
+    max_tokens: int = 512,
 ) -> dict[str, Any]:
     """Benchmark any ARK ModelAdapter against verified RepoForge prompt templates."""
     cases, meta = load_repoforge_prompt_suite(source, category=category, consumer=consumer)
