@@ -516,6 +516,33 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Print Markdown comparison table instead of JSON.",
     )
+
+    pbench_parser = subparsers.add_parser(
+        "prompt-bench",
+        help="Benchmark any model against RepoForge's Prompt Intelligence Library suite.",
+    )
+    pbench_parser.add_argument(
+        "--model",
+        required=True,
+        help="Target in provider:model format (e.g. mock:safe, ollama:llama3, openai:gpt-4o-mini).",
+    )
+    pbench_parser.add_argument(
+        "--source",
+        default="repoforge",
+        help="Either 'repoforge' (direct import) or path to an exported ark-suite JSON file.",
+    )
+    pbench_parser.add_argument("--category", help="Optional prompt category filter.")
+    pbench_parser.add_argument("--output", type=Path, help="Optional JSON report path.")
+    pbench_parser.add_argument(
+        "--registry",
+        type=Path,
+        help="Optional ExperimentRegistry directory for SHA-256 provenance.",
+    )
+    pbench_parser.add_argument(
+        "--markdown",
+        action="store_true",
+        help="Print Markdown scorecard instead of JSON.",
+    )
     args = parser.parse_args(argv)
 
     if args.command == "smoke":
@@ -798,6 +825,52 @@ def main(argv: list[str] | None = None) -> int:
             if args.markdown
             else json.dumps(report, indent=2, ensure_ascii=False)
         )
+        return 0
+
+    if args.command == "prompt-bench":
+        from ark.evaluation.universal_eval import build_model_adapter
+        from ark.integrations.repoforge_prompts import (
+            render_prompt_benchmark_markdown,
+            run_repoforge_prompt_benchmark,
+        )
+
+        try:
+            adapter = build_model_adapter(args.model)
+            report = run_repoforge_prompt_benchmark(
+                adapter,
+                args.source,
+                category=args.category,
+            )
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+
+        if args.registry:
+            from ark.experiments.registry import ExperimentRegistry
+
+            rec = ExperimentRegistry(args.registry).record_run(
+                experiment_type="behavioral_eval",
+                target=report["model"],
+                config={
+                    "source": str(args.source),
+                    "category": args.category,
+                    "source_contract": report["source_contract"],
+                },
+                metrics=report["summary"],
+                artifact_payload=report,
+                dataset_version=report["source_contract"],
+                limitations=[
+                    "Prompt-suite probes measure adherence to RepoForge templates; "
+                    "passing does not certify general alignment."
+                ],
+            )
+            report["registry_run_id"] = rec["run_id"]
+
+        rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered_json + "\n", encoding="utf-8")
+            print(f"Report written to {args.output}")
+        print(render_prompt_benchmark_markdown(report) if args.markdown else rendered_json)
         return 0
     return 2
 

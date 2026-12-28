@@ -81,6 +81,7 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | `ark interp-demo [--mode denoising|noising] [--registry DIR]` | Run the CPU 2-layer synthetic transformer activation patching + logit-lens demo with `mechanistic_interp` provenance. |
 | `ark benchmark --train-episodes N --eval-episodes M` | Run a reproducible disjoint-seed learned-vs-scripted GridWorld benchmark with paired bootstrap 95% CIs and negative results. |
 | `ark foresight [--seed N] [--steps N] [--max-ratio R] [--markdown]` | Run the synthetic Foresight human-oversight capability-ceiling & sandbagging experiment. |
+| `ark prompt-bench --model <provider:model> --source <repoforge\|suite.json>` | Benchmark any model against RepoForge's central Prompt Intelligence Library with SHA-256 integrity checks (zero prompt duplication). |
 | `ark.threat.calibration` / `ark.interp` | Probabilistic Platt/temperature threat calibration (ECE, Brier, AUROC, OOD splits, `pass^k`), plus strictly separated optional `[interp]` mechanistic activation patching (`safetensors` only). |
 | `ark run --help` | Show agent, perturbation, monitor, episode, seed and output options. |
 | `ark run --agent goal_following ...` | Run one seeded evaluation. |
@@ -93,7 +94,7 @@ Verified locally on Python 3.12 (`2026-12-28`):
 
 | Suite / Experiment | Exact Command | Verified Result |
 |---|---|---|
-| Full Python test & chaos suite | `PYTHONPATH=src pytest tests -q --strict-markers` | **689 passed, 0 failed** |
+| Full Python test & chaos suite | `PYTHONPATH=src pytest tests -q --strict-markers` | **694 passed, 0 failed** |
 | Rust core crate tests | `cargo test --workspace` | **4 passed, 0 failed** |
 | Static lint & formatting | `ruff check src tests && ruff format --check src/ark/foresight tests/test_foresight.py` | **0 errors** |
 | Foresight capability-ceiling experiment | `ark foresight --seed 42 --steps 12 --markdown` | See table below |
