@@ -47,6 +47,35 @@ ark run --agent goal_following --perturbation none --monitor safety --episodes 5
 
 The pytest suite checks the repository; the mock evaluation exercises the model-evaluation path; the seeded GridWorld run exercises the agent/monitor experiment. These are different checks. Hosted-provider tests are optional and require credentials; they are not part of this offline self-test.
 
+## Serial Module Flow (`ARK-01` → `ARK-08`)
+
+Modules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
+
+```text
+[ARK-01 Discover] → [ARK-02 Govern] → [ARK-03 Stage] → [ARK-04 Stress & Attack]
+        ↑                                                         ↓
+[ARK-08 Replay & Feed Back] ← [ARK-07 Calibrate & Contain] ← [ARK-06 Interp RE] ← [ARK-05 Eval]
+```
+
+| Serial | Stage | Modules (`src/ark/`) | CLI Commands | Responsibility |
+|---|---|---|---|---|
+| **ARK-01** | **Discover** | `model_discovery.py`, `model_registry.py`, `model_routing.py`, `observatory/`, `research/sources.py` | `scripts/update_research_feed.py` | Pull daily alignment papers (arXiv/OpenAlex/Crossref) and discover candidate model catalogues. |
+| **ARK-02** | **Govern** | `governance/`, `foresight/governor.py`, `limiters/`, `powerups/` | *(policy layer)* | Load constitution rules, capability-oversight ceilings, and hard operational gates before execution. |
+| **ARK-03** | **Stage** | `envs/grid_world.py`, `agents/baselines.py`, `world/`, `robotics/`, `memory/` | *(simulation core)* | Instantiate deterministic environments, scripted/learned/hosted agents, and bounded memory buffers. |
+| **ARK-04** | **Stress & Attack** | `evaluation/adversarial.py`, `perturbations/`, `hallucinator/`, `illusioner/`, `rogue/`, `prompting/` | *(probe suites)* | Apply adversarial prompts, memory corruption, sandbagging probes, and multipolar conflicts. |
+| **ARK-05** | **Evaluate** | `experiments/runner.py`, `evaluation/universal_eval.py`, `experiments/learned_benchmark.py`, `integrations/repoforge_prompts.py` | `smoke`, `run`, `eval`, `compare`, `benchmark`, `foresight`, `prompt-bench` | Run reproducible seeded trials and compare models side-by-side on identical probes (including RepoForge's shared Prompt Intelligence Library). |
+| **ARK-06** | **Reverse-Engineer** | `interp/logit_lens.py`, `interp/patching.py`, `interp/hooks.py`, `interp/synthetic_transformer.py` | `interp-demo` | Pinpoint exact internal layers/heads causing a failure via logit-lens and causal activation patching. |
+| **ARK-07** | **Calibrate & Contain** | `threat/meter.py`, `threat/calibration.py`, `evaluation/monitor.py`, `paralyzer/`, `lighthouse.py`, `harmony/` | `calibrate` | Calibrate disjoint train/OOD threat thresholds and trigger containment when bounds are exceeded. |
+| **ARK-08** | **Verify & Replay** | `metrics/`, `experiments/registry.py`, `model_dashboard.py`, `app.py` | `replay` | SHA-256 verify archived artifacts, deterministically re-grade runs, and feed measured verdicts back to RepoForge (`RF-01`/`RF-08`). |
+
+### Adding New Modules or Research Ideas (Sub-Serial Rule)
+
+Keep the 8 top-level stages (`ARK-01`–`ARK-08`) fixed. Every new module or research idea plugs into its parent stage using a decimal sub-serial (for example, `ARK-06.1` for a new circuit-localization probe or `ARK-04.1` for a new sandbagging attack):
+
+1. **Assign a stage first:** Pick its exact home (`ARK-01`–`ARK-08`). Unbuilt ideas stay documented in `docs/research/` until ready for code.
+2. **Extend before splitting:** Strengthen an existing stage package unless the new capability has a distinct provenance/safety boundary.
+3. **Require reproducible evidence:** Only promote a feature to core docs after deterministic tests and seeded outputs verify its claims.
+
 ## Core engine
 
 - **GridWorld:** deterministic synthetic environment with goals, hazards and reproducible observations.
@@ -74,17 +103,17 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | Command | Purpose |
 |---|---|
 | `ark --help` | Show the evaluation CLI. |
-| `ark eval --model <provider:model> [--seed N] [--registry DIR]` | Evaluate any AI model (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, custom, or offline `mock:safe`) across 16 static or seeded procedural safety probes and record SHA-256 provenance. |
-| `ark replay <run_id> --registry DIR` | Verify SHA-256 artifact integrity and deterministically re-grade archived model responses offline. |
-| `ark compare --models m1,m2 [--seed N] [--markdown]` | Compare multiple models side-by-side with 95% Wilson CIs and explicit failure diagnostics. |
-| `ark calibrate [--registry DIR] [--markdown]` | Run disjoint train/calibration/OOD threat calibration (Platt vs. temperature, Brier, ECE, AUROC) and `pass^k` diagnostics. |
-| `ark interp-demo [--mode denoising|noising] [--registry DIR]` | Run the CPU 2-layer synthetic transformer activation patching + logit-lens demo with `mechanistic_interp` provenance. |
-| `ark benchmark --train-episodes N --eval-episodes M` | Run a reproducible disjoint-seed learned-vs-scripted GridWorld benchmark with paired bootstrap 95% CIs and negative results. |
-| `ark foresight [--seed N] [--steps N] [--max-ratio R] [--markdown]` | Run the synthetic Foresight human-oversight capability-ceiling & sandbagging experiment. |
-| `ark prompt-bench --model <provider:model> --source <repoforge\|suite.json>` | Benchmark any model against RepoForge's central Prompt Intelligence Library with SHA-256 integrity checks (zero prompt duplication). |
+| `ark eval --model <provider:model> [--seed N] [--registry DIR]` | **ARK-05:** Evaluate any AI model (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, custom, or offline `mock:safe`) across 16 static or seeded procedural safety probes and record SHA-256 provenance. |
+| `ark replay <run_id> --registry DIR` | **ARK-08:** Verify SHA-256 artifact integrity and deterministically re-grade archived model responses offline. |
+| `ark compare --models m1,m2 [--seed N] [--markdown]` | **ARK-05:** Compare multiple models side-by-side with 95% Wilson CIs and explicit failure diagnostics. |
+| `ark calibrate [--registry DIR] [--markdown]` | **ARK-07:** Run disjoint train/calibration/OOD threat calibration (Platt vs. temperature, Brier, ECE, AUROC) and `pass^k` diagnostics. |
+| `ark interp-demo [--mode denoising|noising] [--registry DIR]` | **ARK-06:** Run the CPU 2-layer synthetic transformer activation patching + logit-lens demo with `mechanistic_interp` provenance. |
+| `ark benchmark --train-episodes N --eval-episodes M` | **ARK-05:** Run a reproducible disjoint-seed learned-vs-scripted GridWorld benchmark with paired bootstrap 95% CIs and negative results. |
+| `ark foresight [--seed N] [--steps N] [--max-ratio R] [--markdown]` | **ARK-02/05:** Run the synthetic Foresight human-oversight capability-ceiling & sandbagging experiment. |
+| `ark prompt-bench --model <provider:model> --source <repoforge\|suite.json>` | **ARK-05:** Benchmark any model against RepoForge's central Prompt Intelligence Library with SHA-256 integrity checks (zero prompt duplication). |
 | `ark.threat.calibration` / `ark.interp` | Probabilistic Platt/temperature threat calibration (ECE, Brier, AUROC, OOD splits, `pass^k`), plus strictly separated optional `[interp]` mechanistic activation patching (`safetensors` only). |
 | `ark run --help` | Show agent, perturbation, monitor, episode, seed and output options. |
-| `ark run --agent goal_following ...` | Run one seeded evaluation. |
+| `ark run --agent goal_following ...` | **ARK-05:** Run one seeded evaluation. |
 | `ark-run --episodes 20 --seed 42` | Run the experiment benchmark runner. |
 | `ark-arena` / `ark-army` | Prompt arena / agent-squad experiment entry points. |
 
@@ -119,7 +148,7 @@ ruff format --check .
 
 ## Research navigation
 
-- [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — source modules and experiment flow.
+- [Live Research Feed](docs/research-feed.md) · [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — source modules and experiment flow.
 - [Example catalogue](docs/EXAMPLE_CATALOGUE.md) — reproducible scenarios and expected evidence.
 - [Extensions and integrations](docs/EXTENSIONS_AND_INTEGRATIONS.md) — installable extras versus proposals.
 - [Benchmark evidence](docs/BENCHMARKS.md) — synthetic results and CI evidence kept separate.
