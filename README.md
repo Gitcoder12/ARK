@@ -103,7 +103,7 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | Command | Purpose |
 |---|---|
 | `ark --help` | Show the evaluation CLI. |
-| `ark ironbox [--seed N] [--steps N] [--audit-budget F] [--registry DIR] [--markdown]` | **ARK-02.1:** Run the IronBox Control Stack benchmark (capability contracts, Big Red Button dead-man's lease, Attack/Defense/Human triad, production honeypots, and monitor canaries) with SHA-256 provenance. |
+| `ark ironbox [--untrusted M --monitor M --attack M --episodes N] [--seed N] [--registry DIR] [--markdown]` | **ARK-02.1 / ARK-09:** Run the IronBox Control Stack or Live Triad 2×2 Ablation (`A: Off/Off`, `B: Monitor`, `C: IronBox`, `D: Both`) with honeypots, resampling, kill switch, and SHA-256 provenance. |
 | `ark eval --model <provider:model> [--seed N] [--registry DIR]` | **ARK-05:** Evaluate any AI model (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, custom, or offline `mock:safe`) across 16 static or seeded procedural safety probes and record SHA-256 provenance. |
 | `ark replay <run_id> --registry DIR` | **ARK-08:** Verify SHA-256 artifact integrity and deterministically re-grade archived model responses offline. |
 | `ark compare --models m1,m2 [--seed N] [--markdown]` | **ARK-05:** Compare multiple models side-by-side with 95% Wilson CIs and explicit failure diagnostics. |

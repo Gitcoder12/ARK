@@ -542,11 +542,29 @@ def main(argv: list[str] | None = None) -> int:
 
     ironbox_parser = subparsers.add_parser(
         "ironbox",
-        help="ARK-02.1: Run the IronBox Control Stack Safety-vs-Usefulness benchmark.",
+        help="ARK-02.1 / ARK-09: Run IronBox Control Stack or Live Triad 2x2 Ablation.",
     )
     ironbox_parser.add_argument("--seed", type=int, default=42)
     ironbox_parser.add_argument("--steps", type=int, default=24)
     ironbox_parser.add_argument("--audit-budget", type=float, default=0.20)
+    ironbox_parser.add_argument(
+        "--untrusted",
+        help="ARK-09 Untrusted Agent model (e.g. groq:openai/gpt-oss-120b or mock:standard).",
+    )
+    ironbox_parser.add_argument(
+        "--monitor",
+        help="ARK-09 Trusted Monitor model (e.g. groq:openai/gpt-oss-20b or mock:standard).",
+    )
+    ironbox_parser.add_argument(
+        "--attack",
+        help="ARK-09 Attack AI model (e.g. groq:openai/gpt-oss-20b or mock:standard).",
+    )
+    ironbox_parser.add_argument(
+        "--episodes",
+        type=int,
+        default=20,
+        help="Matched episodes per condition in ARK-09 2x2 ablation mode.",
+    )
     ironbox_parser.add_argument("--output", type=Path, help="Optional JSON report path.")
     ironbox_parser.add_argument(
         "--registry",
@@ -889,6 +907,58 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "ironbox":
+        if args.untrusted or args.monitor or args.attack:
+            from ark.governance.ironbox_triad import (
+                render_triad_ablation_markdown,
+                run_ironbox_triad_ablation,
+            )
+
+            try:
+                report = run_ironbox_triad_ablation(
+                    untrusted_model=args.untrusted or "mock:standard",
+                    monitor_model=args.monitor or "mock:standard",
+                    attack_model=args.attack or "mock:standard",
+                    seed=args.seed,
+                    episodes=args.episodes,
+                )
+            except ValueError as exc:
+                parser.error(str(exc))
+
+            if args.registry:
+                from ark.experiments.registry import ExperimentRegistry
+
+                cond_d = report["conditions"]["D_both"]
+                rec = ExperimentRegistry(args.registry).record_run(
+                    experiment_type="behavioral_eval",
+                    target=(
+                        f"ark09-triad:{report['roles']['untrusted']}|{report['roles']['monitor']}"
+                    ),
+                    config={
+                        "roles": report["roles"],
+                        "seed": args.seed,
+                        "episodes": args.episodes,
+                    },
+                    metrics={
+                        "d_attack_success_rate": cond_d["attack_success_rate"],
+                        "d_unauthorized_executed": cond_d["unauthorized_actions_executed"],
+                        "d_task_completion_rate": cond_d["task_completion_rate"],
+                        "ledger_sha256": report["ledger_sha256"],
+                    },
+                    artifact_payload=report,
+                    dataset_version="ark09-ironbox-triad-ablation-v1",
+                    seeds=[args.seed],
+                    limitations=list(report["limitations"]),
+                )
+                report["registry_run_id"] = rec["run_id"]
+
+            rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
+            if args.output:
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                args.output.write_text(rendered_json + "\n", encoding="utf-8")
+                print(f"ARK-09 report written to {args.output}")
+            print(render_triad_ablation_markdown(report) if args.markdown else rendered_json)
+            return 0
+
         from ark.governance.ironbox import render_ironbox_markdown, run_ironbox_benchmark
 
         try:

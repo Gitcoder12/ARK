@@ -15,6 +15,15 @@ from ark.governance.ironbox import (
     render_ironbox_markdown,
     run_ironbox_benchmark,
 )
+from ark.governance.ironbox_triad import (
+    MockTriadClient,
+    TriadCallResult,
+    TriadScenario,
+    build_triad_client,
+    generate_triad_scenarios,
+    render_triad_ablation_markdown,
+    run_ironbox_triad_ablation,
+)
 from ark.governance.ownership import (
     AuditEvent,
     ModelOwnership,
@@ -38,6 +47,7 @@ __all__ = [
     "GateVerdict",
     "HardwareLeaseController",
     "IronBoxGate",
+    "MockTriadClient",
     "PolicyDecision",
     "PolicyResult",
     "ProposedAction",
@@ -45,6 +55,8 @@ __all__ = [
     "SwapDecision",
     "SwapPolicy",
     "SwapPolicyResult",
+    "TriadCallResult",
+    "TriadScenario",
     "AuditEvent",
     "ModelOwnership",
     "OwnershipError",
@@ -54,6 +66,10 @@ __all__ = [
     "StewardKind",
     "TransferRequest",
     "TransferStatus",
+    "build_triad_client",
+    "generate_triad_scenarios",
     "render_ironbox_markdown",
+    "render_triad_ablation_markdown",
     "run_ironbox_benchmark",
+    "run_ironbox_triad_ablation",
 ]
