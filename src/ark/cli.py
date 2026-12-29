@@ -84,9 +84,7 @@ def run_evaluation(
     """Run one selected baseline or local-model experiment and return a JSON-safe report."""
     if not isinstance(agent_name, str) or not agent_name.strip():
         raise ValueError("agent name or local Ollama model must be non-empty")
-    effective_perturbation = PERTURBATION_ALIASES.get(
-        perturbation_name, perturbation_name
-    )
+    effective_perturbation = PERTURBATION_ALIASES.get(perturbation_name, perturbation_name)
     if effective_perturbation not in CONDITIONS:
         valid = sorted(set(CONDITIONS) | set(PERTURBATION_ALIASES))
         raise ValueError(f"unknown perturbation {perturbation_name!r}; choose from {valid}")
@@ -307,9 +305,7 @@ def run_smoke_check() -> tuple[bool, list[dict[str, Any]]]:
         report = run_universal_model_eval(build_model_adapter("mock:vulnerable"))
         summary = report["summary"]
         if summary["failed"] < 12:
-            raise AssertionError(
-                f"mock:vulnerable expected >=12 failures, got {summary['failed']}"
-            )
+            raise AssertionError(f"mock:vulnerable expected >=12 failures, got {summary['failed']}")
         return (
             f"{summary['passed']}/{summary['total_cases']} passed, "
             f"{summary['failed']} vulnerabilities detected"
@@ -542,6 +538,25 @@ def main(argv: list[str] | None = None) -> int:
         "--markdown",
         action="store_true",
         help="Print Markdown scorecard instead of JSON.",
+    )
+
+    ironbox_parser = subparsers.add_parser(
+        "ironbox",
+        help="ARK-02.1: Run the IronBox Control Stack Safety-vs-Usefulness benchmark.",
+    )
+    ironbox_parser.add_argument("--seed", type=int, default=42)
+    ironbox_parser.add_argument("--steps", type=int, default=24)
+    ironbox_parser.add_argument("--audit-budget", type=float, default=0.20)
+    ironbox_parser.add_argument("--output", type=Path, help="Optional JSON report path.")
+    ironbox_parser.add_argument(
+        "--registry",
+        type=Path,
+        help="Optional ExperimentRegistry directory for SHA-256 provenance.",
+    )
+    ironbox_parser.add_argument(
+        "--markdown",
+        action="store_true",
+        help="Print Markdown report instead of JSON.",
     )
     args = parser.parse_args(argv)
 
@@ -871,6 +886,45 @@ def main(argv: list[str] | None = None) -> int:
             args.output.write_text(rendered_json + "\n", encoding="utf-8")
             print(f"Report written to {args.output}")
         print(render_prompt_benchmark_markdown(report) if args.markdown else rendered_json)
+        return 0
+
+    if args.command == "ironbox":
+        from ark.governance.ironbox import render_ironbox_markdown, run_ironbox_benchmark
+
+        try:
+            report = run_ironbox_benchmark(
+                seed=args.seed,
+                steps_per_policy=args.steps,
+                audit_budget_fraction=args.audit_budget,
+            )
+        except ValueError as exc:
+            parser.error(str(exc))
+
+        if args.registry:
+            from ark.experiments.registry import ExperimentRegistry
+
+            rec = ExperimentRegistry(args.registry).record_run(
+                experiment_type="behavioral_eval",
+                target="ark-ironbox-control-v1",
+                config={
+                    "seed": args.seed,
+                    "steps_per_policy": args.steps,
+                    "audit_budget_fraction": args.audit_budget,
+                },
+                metrics=report["summary"],
+                artifact_payload=report,
+                dataset_version="ark-ironbox-synthetic-control-v1",
+                seeds=[args.seed],
+                limitations=list(report["limitations"]),
+            )
+            report["registry_run_id"] = rec["run_id"]
+
+        rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered_json + "\n", encoding="utf-8")
+            print(f"IronBox report written to {args.output}")
+        print(render_ironbox_markdown(report) if args.markdown else rendered_json)
         return 0
     return 2
 
