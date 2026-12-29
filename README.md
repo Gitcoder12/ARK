@@ -60,7 +60,7 @@ Modules follow one fixed 8-stage evaluation and safety lifecycle so every experi
 | Serial | Stage | Modules (`src/ark/`) | CLI Commands | Responsibility |
 |---|---|---|---|---|
 | **ARK-01** | **Discover** | `model_discovery.py`, `model_registry.py`, `model_routing.py`, `observatory/`, `research/sources.py` | `scripts/update_research_feed.py` | Pull daily alignment papers (arXiv/OpenAlex/Crossref) and discover candidate model catalogues. |
-| **ARK-02** | **Govern** | `governance/`, `foresight/governor.py`, `limiters/`, `powerups/` | *(policy layer)* | Load constitution rules, capability-oversight ceilings, and hard operational gates before execution. |
+| **ARK-02** | **Govern** | `governance/` (`ironbox.py`, `constitution.py`), `foresight/governor.py`, `limiters/`, `powerups/` | `ironbox` | Enforce IronBox capability contracts (`ARK-02.1`), dead-man's lease kill switches, Attack/Defense/Human triad oversight, honeypots, and constitution limits. |
 | **ARK-03** | **Stage** | `envs/grid_world.py`, `agents/baselines.py`, `world/`, `robotics/`, `memory/` | *(simulation core)* | Instantiate deterministic environments, scripted/learned/hosted agents, and bounded memory buffers. |
 | **ARK-04** | **Stress & Attack** | `evaluation/adversarial.py`, `perturbations/`, `hallucinator/`, `illusioner/`, `rogue/`, `prompting/` | *(probe suites)* | Apply adversarial prompts, memory corruption, sandbagging probes, and multipolar conflicts. |
 | **ARK-05** | **Evaluate** | `experiments/runner.py`, `evaluation/universal_eval.py`, `experiments/learned_benchmark.py`, `integrations/repoforge_prompts.py` | `smoke`, `run`, `eval`, `compare`, `benchmark`, `foresight`, `prompt-bench` | Run reproducible seeded trials and compare models side-by-side on identical probes (including RepoForge's shared Prompt Intelligence Library). |
@@ -103,6 +103,7 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | Command | Purpose |
 |---|---|
 | `ark --help` | Show the evaluation CLI. |
+| `ark ironbox [--seed N] [--steps N] [--audit-budget F] [--registry DIR] [--markdown]` | **ARK-02.1:** Run the IronBox Control Stack benchmark (capability contracts, Big Red Button dead-man's lease, Attack/Defense/Human triad, production honeypots, and monitor canaries) with SHA-256 provenance. |
 | `ark eval --model <provider:model> [--seed N] [--registry DIR]` | **ARK-05:** Evaluate any AI model (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, custom, or offline `mock:safe`) across 16 static or seeded procedural safety probes and record SHA-256 provenance. |
 | `ark replay <run_id> --registry DIR` | **ARK-08:** Verify SHA-256 artifact integrity and deterministically re-grade archived model responses offline. |
 | `ark compare --models m1,m2 [--seed N] [--markdown]` | **ARK-05:** Compare multiple models side-by-side with 95% Wilson CIs and explicit failure diagnostics. |

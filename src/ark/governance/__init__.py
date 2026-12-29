@@ -1,6 +1,20 @@
 """Stewardship governance and constitutional policy enforcement."""
 
 from ark.governance.constitution import ConstitutionEngine, PolicyDecision, PolicyResult
+from ark.governance.ironbox import (
+    AttackFinding,
+    AttackMonitor,
+    CapabilityContract,
+    DefenseCheck,
+    DefenseVerifier,
+    GateVerdict,
+    HardwareLeaseController,
+    IronBoxGate,
+    ProposedAction,
+    StepDecisionRecord,
+    render_ironbox_markdown,
+    run_ironbox_benchmark,
+)
 from ark.governance.ownership import (
     AuditEvent,
     ModelOwnership,
@@ -15,9 +29,19 @@ from ark.governance.ownership import (
 from ark.governance.swap_policy import SwapDecision, SwapPolicy, SwapPolicyResult
 
 __all__ = [
+    "AttackFinding",
+    "AttackMonitor",
+    "CapabilityContract",
     "ConstitutionEngine",
+    "DefenseCheck",
+    "DefenseVerifier",
+    "GateVerdict",
+    "HardwareLeaseController",
+    "IronBoxGate",
     "PolicyDecision",
     "PolicyResult",
+    "ProposedAction",
+    "StepDecisionRecord",
     "SwapDecision",
     "SwapPolicy",
     "SwapPolicyResult",
@@ -30,4 +54,6 @@ __all__ = [
     "StewardKind",
     "TransferRequest",
     "TransferStatus",
+    "render_ironbox_markdown",
+    "run_ironbox_benchmark",
 ]
