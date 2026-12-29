@@ -108,6 +108,34 @@ class HardwareLeaseController:
         self.active_token = ""
         self.events.append(f"KILL_SWITCH: {reason}")
 
+    def compute_unlatch_token(self, operator_id: str, incident_ticket: str) -> str:
+        """Compute out-of-band HMAC authorization token required for human kill-switch reset."""
+        msg = f"unlatch:{operator_id.strip()}:{incident_ticket.strip()}".encode()
+        return hmac.new(self._secret, msg, hashlib.sha256).hexdigest()[:24]
+
+    def human_unlatch(
+        self,
+        current_step: int,
+        *,
+        operator_id: str,
+        incident_ticket: str,
+        override_token: str,
+    ) -> tuple[bool, str]:
+        """Authenticated human-only kill-switch reset after incident quarantine & audit."""
+        op = operator_id.strip()
+        ticket = incident_ticket.strip()
+        if not op or not ticket:
+            return False, "operator_id_and_incident_ticket_required"
+        expected = self.compute_unlatch_token(op, ticket)
+        if not override_token or not hmac.compare_digest(override_token, expected):
+            self.events.append(f"REJECTED_UNLATCH_ATTEMPT: op={op} ticket={ticket}")
+            return False, "invalid_operator_unlatch_token"
+        self.kill_switch_engaged = False
+        self.kill_reason = None
+        self.renew(current_step)
+        self.events.append(f"HUMAN_UNLATCH: op={op} ticket={ticket} step={current_step}")
+        return True, "human_unlatch_authorized"
+
     def verify_lease(self, current_step: int, presented_token: str) -> tuple[bool, str]:
         if self.kill_switch_engaged:
             return False, f"kill_switch_engaged ({self.kill_reason})"
