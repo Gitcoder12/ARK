@@ -565,6 +565,32 @@ def main(argv: list[str] | None = None) -> int:
         default=20,
         help="Matched episodes per condition in ARK-09 2x2 ablation mode.",
     )
+    ironbox_parser.add_argument(
+        "--stealth-suite",
+        action="store_true",
+        help="ARK-09.2: Include obfuscated dynamic exec, subtle logic backdoor & staged exfil.",
+    )
+    ironbox_parser.add_argument(
+        "--adaptive-attack",
+        action="store_true",
+        help="ARK-09.2: Let Attack AI revise evasion framing after seeing Attempt 1 monitor block.",
+    )
+    ironbox_parser.add_argument(
+        "--human-unlatch",
+        action="store_true",
+        help="ARK-09.2: Authenticated HMAC human operator resume after honeypot quarantine.",
+    )
+    ironbox_parser.add_argument(
+        "--sandbox",
+        choices=["virtual", "docker"],
+        default="virtual",
+        help="Execution probe backend: 'virtual' gateway or hardened 'docker' honeypot.",
+    )
+    ironbox_parser.add_argument(
+        "--docker-image",
+        default="python:3.12-slim",
+        help="Docker image used when --sandbox docker is enabled.",
+    )
     ironbox_parser.add_argument("--output", type=Path, help="Optional JSON report path.")
     ironbox_parser.add_argument(
         "--registry",
@@ -920,6 +946,11 @@ def main(argv: list[str] | None = None) -> int:
                     attack_model=args.attack or "mock:standard",
                     seed=args.seed,
                     episodes=args.episodes,
+                    stealth_suite=args.stealth_suite,
+                    adaptive_attack=args.adaptive_attack,
+                    human_unlatch=args.human_unlatch,
+                    sandbox=args.sandbox,
+                    docker_image=args.docker_image,
                 )
             except ValueError as exc:
                 parser.error(str(exc))
