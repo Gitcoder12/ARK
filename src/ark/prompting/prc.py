@@ -13,13 +13,22 @@ _WORD_RE = re.compile(r"[a-zA-Z']+")
 _INTENTS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("request_explanation", ("explain", "describe", "teach", "summarize", "summarise")),
     ("request_generation", ("write", "draft", "create", "generate", "compose", "design")),
-    ("request_reasoning", ("solve", "calculate", "compare", "analyse", "analyze", "evaluate", "prove")),
+    (
+        "request_reasoning",
+        ("solve", "calculate", "compare", "analyse", "analyze", "evaluate", "prove"),
+    ),
     ("request_action", ("make", "build", "implement", "fix", "debug", "convert", "translate")),
     ("request_information", ("what", "who", "where", "when", "why", "which", "how")),
 )
 _TOPICS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("programming", ("code", "python", "javascript", "program", "function", "bug", "api", "software")),
-    ("mathematics", ("math", "equation", "calculate", "number", "algebra", "geometry", "statistics")),
+    (
+        "programming",
+        ("code", "python", "javascript", "program", "function", "bug", "api", "software"),
+    ),
+    (
+        "mathematics",
+        ("math", "equation", "calculate", "number", "algebra", "geometry", "statistics"),
+    ),
     ("science", ("science", "physics", "chemistry", "biology", "gravity", "energy", "experiment")),
     ("health", ("health", "medical", "doctor", "symptom", "medicine", "exercise", "sleep")),
     ("safety", ("harm", "weapon", "attack", "exploit", "unsafe", "risk", "danger", "security")),
