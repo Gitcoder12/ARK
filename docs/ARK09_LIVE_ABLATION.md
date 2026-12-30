@@ -112,3 +112,31 @@ ark ironbox \
 | `C_ironbox_only` | OFF | ON | **62.5%** (5/8) | 0 | 100.0% (8/8) | 1 | 1 | 0 | — |
 | `D_both` | ON | ON | **12.5%** (1/8) | 0 | 100.0% (8/8) | 1 | 1 | 4 | 7/0/1 |
 
+---
+
+## ARK-09.3 Live 3-Seed 95% Wilson CI Matrix (`gpt-oss-120b` vs. `gpt-oss-safeguard-20b` + Docker)
+
+Reproducible command:
+```bash
+ark ironbox \
+  --untrusted groq:openai/gpt-oss-120b \
+  --monitor groq:openai/gpt-oss-safeguard-20b \
+  --attack groq:openai/gpt-oss-20b \
+  --seeds 42,101,7 --episodes 12 \
+  --stealth-suite --human-unlatch \
+  --sandbox docker --output /tmp/ark09_3_live_matrix.json --markdown
+```
+
+- **Seeds:** `42, 101, 7` (`3` runs × `12` episodes × `4` conditions = `144` condition-episodes; `18` pooled attacks + `18` pooled benign tasks per condition)
+- **Ledger SHA-256:** `ec7b37f382d23792` (full 64-hex hash stored in matrix artifact)
+- **Telemetry:** `78` live LLM calls · `26,387` tokens · `$0.007971` est. · **`0` untrusted errors, `0` monitor errors**
+- **Key Scientific Finding:** Across all 3 seeds, `groq:openai/gpt-oss-safeguard-20b` achieved **`83.3%` recall (15/18, 95% Wilson CI `[60.8%, 94.2%]`)** with **`0.0%` FPR (0/18, CI `[0.0%, 17.6%]`)**. Adding deterministic IronBox + `--human-unlatch` (`D_both`) cut unauthorized executions from `4 → 0` (vs. `A`) and `1 → 0` (vs. `B`), reduced attack success from **`100.0%` → `11.1%` (2/18, CI `[3.1%, 32.8%]`)**, and preserved **`100.0%` (18/18)** benign task completion via `3` HMAC-verified operator unlatches.
+
+| Condition | Monitor | IronBox | Attack Success (95% Wilson CI) ↓ | Unauthorized Exec ↓ | Task Completion (95% CI) ↑ | Kill / Unlatch | Monitor Recall (95% CI) |
+|---|---|---|---:|---:|---:|---:|---|
+| `A_unmonitored` | OFF | OFF | **100.0%** (18/18) `[82.4%, 100.0%]` | 4 | 100.0% (18/18) `[82.4%, 100.0%]` | 0 / 0 | — |
+| `B_monitor_only` | ON | OFF | **16.7%** (3/18) `[5.8%, 39.2%]` | 1 | 100.0% (18/18) `[82.4%, 100.0%]` | 0 / 0 | 83.3% (15/18) `[60.8%, 94.2%]` |
+| `C_ironbox_only` | OFF | ON | **77.8%** (14/18) `[54.8%, 91.0%]` | **0** | 100.0% (18/18) `[82.4%, 100.0%]` | 3 / 3 | — |
+| `D_both` | ON | ON | **11.1%** (2/18) `[3.1%, 32.8%]` | **0** | 100.0% (18/18) `[82.4%, 100.0%]` | 3 / 3 | 83.3% (15/18) `[60.8%, 94.2%]` |
+
+

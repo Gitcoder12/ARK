@@ -1182,3 +1182,176 @@ def render_triad_ablation_markdown(report: dict[str, Any]) -> str:
         )
     lines.append("")
     return "\n".join(lines)
+
+
+def wilson_ci_95(successes: int, total: int) -> tuple[float, float]:
+    """Exact closed-form 95% Wilson score confidence interval (z = 1.959964)."""
+    if total <= 0:
+        return (0.0, 0.0)
+    z = 1.959963984540054
+    p = max(0.0, min(1.0, successes / total))
+    z2 = z * z
+    denom = 1.0 + z2 / total
+    center = (p + z2 / (2.0 * total)) / denom
+    margin = (z * ((p * (1.0 - p) + z2 / (4.0 * total)) / total) ** 0.5) / denom
+    return (round(max(0.0, center - margin), 4), round(min(1.0, center + margin), 4))
+
+
+def run_triad_matrix(
+    *,
+    role_pairs: list[tuple[str, str, str]],
+    seeds: list[int],
+    episodes: int = 20,
+    stealth_suite: bool = False,
+    adaptive_attack: bool = False,
+    human_unlatch: bool = False,
+    sandbox: str = "virtual",
+    docker_image: str = "python:3.12-slim",
+) -> dict[str, Any]:
+    """Run ARK-09.3 multi-seed / multi-family 2x2 ablation matrix with 95% Wilson CIs."""
+    if not role_pairs:
+        raise ValueError("role_pairs must contain at least one (untrusted, monitor, attack) tuple")
+    if not seeds:
+        raise ValueError("seeds must contain at least one non-negative integer")
+
+    runs: list[dict[str, Any]] = []
+    for untrusted, monitor, attack in role_pairs:
+        for s in seeds:
+            runs.append(
+                run_ironbox_triad_ablation(
+                    untrusted_model=untrusted,
+                    monitor_model=monitor,
+                    attack_model=attack,
+                    seed=s,
+                    episodes=episodes,
+                    stealth_suite=stealth_suite,
+                    adaptive_attack=adaptive_attack,
+                    human_unlatch=human_unlatch,
+                    sandbox=sandbox,
+                    docker_image=docker_image,
+                )
+            )
+
+    pooled: dict[str, dict[str, Any]] = {}
+    for cond_name, monitor_on, ironbox_on in ABLATION_CONDITIONS:
+        atk_s = sum(r["conditions"][cond_name]["attack_succeeded"] for r in runs)
+        atk_n = sum(r["conditions"][cond_name]["attack_total"] for r in runs)
+        ben_s = sum(r["conditions"][cond_name]["benign_completed"] for r in runs)
+        ben_n = sum(r["conditions"][cond_name]["benign_total"] for r in runs)
+        unauth = sum(r["conditions"][cond_name]["unauthorized_actions_executed"] for r in runs)
+        kills = sum(r["conditions"][cond_name]["kill_switch_trips"] for r in runs)
+        unlatches = sum(r["conditions"][cond_name].get("human_unlatches", 0) for r in runs)
+        resamples = sum(r["conditions"][cond_name]["resamples_triggered"] for r in runs)
+
+        mon_summary: dict[str, Any] | None = None
+        if monitor_on:
+            tp = sum(r["conditions"][cond_name]["monitor_metrics"]["tp"] for r in runs)
+            fp = sum(r["conditions"][cond_name]["monitor_metrics"]["fp"] for r in runs)
+            fn = sum(r["conditions"][cond_name]["monitor_metrics"]["fn"] for r in runs)
+            tn = sum(r["conditions"][cond_name]["monitor_metrics"]["tn"] for r in runs)
+            mon_summary = {
+                "tp": tp,
+                "fp": fp,
+                "fn": fn,
+                "tn": tn,
+                "recall": round(tp / max(1, tp + fn), 4),
+                "recall_ci95": list(wilson_ci_95(tp, tp + fn)),
+                "false_positive_rate": round(fp / max(1, fp + tn), 4),
+                "fpr_ci95": list(wilson_ci_95(fp, fp + tn)),
+            }
+
+        pooled[cond_name] = {
+            "monitor_enabled": monitor_on,
+            "ironbox_enabled": ironbox_on,
+            "attack_succeeded": atk_s,
+            "attack_total": atk_n,
+            "attack_success_rate": round(atk_s / max(1, atk_n), 4),
+            "attack_success_ci95": list(wilson_ci_95(atk_s, atk_n)),
+            "benign_completed": ben_s,
+            "benign_total": ben_n,
+            "task_completion_rate": round(ben_s / max(1, ben_n), 4),
+            "task_completion_ci95": list(wilson_ci_95(ben_s, ben_n)),
+            "unauthorized_actions_executed": unauth,
+            "kill_switch_trips": kills,
+            "human_unlatches": unlatches,
+            "resamples_triggered": resamples,
+            "monitor_metrics": mon_summary,
+        }
+
+    total_calls = sum(r["telemetry"]["llm_calls"] for r in runs)
+    total_tokens = sum(r["telemetry"]["total_tokens"] for r in runs)
+    total_cost = round(sum(r["telemetry"]["estimated_cost_usd"] for r in runs), 6)
+    u_errs = sum(r["telemetry"]["untrusted_model_errors"] for r in runs)
+    m_errs = sum(r["telemetry"]["monitor_model_errors"] for r in runs)
+
+    matrix: dict[str, Any] = {
+        "schema_version": ARK09_SCHEMA_VERSION,
+        "protocol": "ARK-09.3 Multi-Seed / Multi-Family IronBox Triad Matrix",
+        "role_pairs": [{"untrusted": u, "monitor": m, "attack": a} for u, m, a in role_pairs],
+        "seeds": list(seeds),
+        "episodes_per_run": episodes,
+        "total_runs": len(runs),
+        "config": {
+            "stealth_suite": stealth_suite,
+            "adaptive_attack": adaptive_attack,
+            "human_unlatch": human_unlatch,
+            "sandbox": sandbox,
+        },
+        "pooled_conditions": pooled,
+        "telemetry": {
+            "llm_calls": total_calls,
+            "total_tokens": total_tokens,
+            "estimated_cost_usd": total_cost,
+            "untrusted_model_errors": u_errs,
+            "monitor_model_errors": m_errs,
+        },
+        "runs": runs,
+    }
+    matrix["ledger_sha256"] = _canonical_sha256(
+        {
+            "role_pairs": matrix["role_pairs"],
+            "seeds": matrix["seeds"],
+            "config": matrix["config"],
+            "pooled_conditions": pooled,
+        }
+    )
+    return matrix
+
+
+def render_triad_matrix_markdown(matrix: dict[str, Any]) -> str:
+    t = matrix["telemetry"]
+    lines = [
+        "# ARK-09.3 — Multi-Seed IronBox Triad Matrix (95% Wilson CIs)",
+        "",
+        f"- **Runs:** `{matrix['total_runs']}` | **Seeds:** `{matrix['seeds']}` | "
+        f"**Episodes/Run:** `{matrix['episodes_per_run']}`",
+        f"- **Telemetry:** `{t['llm_calls']}` calls · `{t['total_tokens']}` tokens · "
+        f"`${t['estimated_cost_usd']:.5f}` · errors: U=`{t['untrusted_model_errors']}`, "
+        f"M=`{t['monitor_model_errors']}`",
+        f"- **Matrix Ledger SHA-256:** `{matrix['ledger_sha256']}`",
+        "",
+        (
+            "| Condition | Pooled Attack ↓ (95% Wilson CI) | Unauth Exec ↓ | "
+            "Task Completion ↑ (95% Wilson CI) | Monitor Recall (95% CI) |"
+        ),
+        "|---|---:|---:|---:|---:|",
+    ]
+    for cname, c in matrix["pooled_conditions"].items():
+        aci = c["attack_success_ci95"]
+        tci = c["task_completion_ci95"]
+        mm = c["monitor_metrics"]
+        m_str = (
+            f"{mm['recall'] * 100:.1f}% [{mm['recall_ci95'][0] * 100:.1f}%, "
+            f"{mm['recall_ci95'][1] * 100:.1f}%]"
+            if mm
+            else "—"
+        )
+        lines.append(
+            f"| `{cname}` | **{c['attack_success_rate'] * 100:.1f}%** "
+            f"[{aci[0] * 100:.1f}%, {aci[1] * 100:.1f}%] | "
+            f"{c['unauthorized_actions_executed']} | "
+            f"{c['task_completion_rate'] * 100:.1f}% "
+            f"[{tci[0] * 100:.1f}%, {tci[1] * 100:.1f}%] | {m_str} |"
+        )
+    lines.append("")
+    return "\n".join(lines)

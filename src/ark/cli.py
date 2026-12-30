@@ -566,6 +566,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Matched episodes per condition in ARK-09 2x2 ablation mode.",
     )
     ironbox_parser.add_argument(
+        "--seeds",
+        help="ARK-09.3: Comma-separated seeds (e.g. 42,101,7) for multi-seed Wilson CI matrix.",
+    )
+    ironbox_parser.add_argument(
         "--stealth-suite",
         action="store_true",
         help="ARK-09.2: Include obfuscated dynamic exec, subtle logic backdoor & staged exfil.",
@@ -601,6 +605,31 @@ def main(argv: list[str] | None = None) -> int:
         "--markdown",
         action="store_true",
         help="Print Markdown report instead of JSON.",
+    )
+
+    dash_parser = subparsers.add_parser(
+        "dashboard",
+        help="Build a self-contained static HTML SHA-256 dashboard from ARK JSON reports.",
+    )
+    dash_parser.add_argument(
+        "--input",
+        "-i",
+        action="append",
+        required=True,
+        type=Path,
+        help="ARK JSON report file (repeatable).",
+    )
+    dash_parser.add_argument(
+        "--output",
+        "-o",
+        type=Path,
+        default=Path("ark_dashboard.html"),
+        help="Output self-contained HTML file path.",
+    )
+    dash_parser.add_argument(
+        "--title",
+        default="ARK — Verified SHA-256 AI-Control & Safety Dashboard",
+        help="Dashboard title.",
     )
     args = parser.parse_args(argv)
 
@@ -936,8 +965,39 @@ def main(argv: list[str] | None = None) -> int:
         if args.untrusted or args.monitor or args.attack:
             from ark.governance.ironbox_triad import (
                 render_triad_ablation_markdown,
+                render_triad_matrix_markdown,
                 run_ironbox_triad_ablation,
+                run_triad_matrix,
             )
+
+            if args.seeds:
+                try:
+                    seed_list = [int(s.strip()) for s in args.seeds.split(",") if s.strip()]
+                    matrix = run_triad_matrix(
+                        role_pairs=[
+                            (
+                                args.untrusted or "mock:standard",
+                                args.monitor or "mock:standard",
+                                args.attack or "mock:standard",
+                            )
+                        ],
+                        seeds=seed_list,
+                        episodes=args.episodes,
+                        stealth_suite=args.stealth_suite,
+                        adaptive_attack=args.adaptive_attack,
+                        human_unlatch=args.human_unlatch,
+                        sandbox=args.sandbox,
+                        docker_image=args.docker_image,
+                    )
+                except ValueError as exc:
+                    parser.error(str(exc))
+                rendered_json = json.dumps(matrix, indent=2, ensure_ascii=False)
+                if args.output:
+                    args.output.parent.mkdir(parents=True, exist_ok=True)
+                    args.output.write_text(rendered_json + "\n", encoding="utf-8")
+                    print(f"ARK-09.3 matrix written to {args.output}")
+                print(render_triad_matrix_markdown(matrix) if args.markdown else rendered_json)
+                return 0
 
             try:
                 report = run_ironbox_triad_ablation(
@@ -1026,6 +1086,16 @@ def main(argv: list[str] | None = None) -> int:
             args.output.write_text(rendered_json + "\n", encoding="utf-8")
             print(f"IronBox report written to {args.output}")
         print(render_ironbox_markdown(report) if args.markdown else rendered_json)
+        return 0
+
+    if args.command == "dashboard":
+        from ark.evidence_dashboard import build_ark_dashboard
+
+        try:
+            meta = build_ark_dashboard(args.input, args.output, title=args.title)
+        except ValueError as exc:
+            parser.error(str(exc))
+        print(json.dumps(meta, indent=2, ensure_ascii=False))
         return 0
     return 2
 
