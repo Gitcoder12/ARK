@@ -480,6 +480,14 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional ExperimentRegistry directory (logs under mechanistic_interp).",
     )
 
+    prc_parser = subparsers.add_parser(
+        "prc",
+        help="Recognise and categorise prompts by intent, topic, and grammar (ARK-PRC).",
+    )
+    prc_parser.add_argument("prompts", nargs="*", help="One or more prompts to categorise.")
+    prc_parser.add_argument("--input-file", type=Path, help="UTF-8 text file with one prompt per line.")
+    prc_parser.add_argument("--output", type=Path, help="Optional JSON report destination.")
+
     bench_parser = subparsers.add_parser(
         "benchmark",
         help="Run reproducible learned-vs-scripted multi-seed benchmark (Issue #16).",
@@ -794,6 +802,33 @@ def main(argv: list[str] | None = None) -> int:
             print("\n".join(lines))
         else:
             print(json.dumps(report, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == "prc":
+        from ark.prompting.prc import categorize_prompts
+
+        if bool(args.prompts) == bool(args.input_file):
+            parser.error("provide prompts as arguments OR use --input-file, not both")
+        if args.input_file:
+            try:
+                prompts = [
+                    line.strip()
+                    for line in args.input_file.read_text(encoding="utf-8").splitlines()
+                    if line.strip()
+                ]
+            except OSError as exc:
+                parser.error(f"could not read input file: {exc}")
+        else:
+            prompts = args.prompts
+        try:
+            report = categorize_prompts(prompts)
+        except ValueError as exc:
+            parser.error(str(exc))
+        rendered = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered + "\\n", encoding="utf-8")
+        print(rendered)
         return 0
 
     if args.command == "interp-demo":
