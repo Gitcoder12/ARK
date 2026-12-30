@@ -19,14 +19,14 @@ def record_args(**overrides):
         "published_on": date(2027, 1, 2),
         "source_name": "Example source",
         "source_url": "https://example.org/forecast",
-        "interpretation_note": "Synthetic test record, not a real estimate.",
+        "interpretation_note": "Synthetic test record, not a real-world claim.",
     }
     values.update(overrides)
     return values
 
 
 def make_forecast(**overrides):
-    from ark.threat.existential.epr import ExpertForecast, ForecastQualifier
+    from ark.threat.existential.epr import ExpertForecast
 
     values = record_args(**overrides)
     qualifier, lower, upper = parse_estimate(values.pop("estimate"))
