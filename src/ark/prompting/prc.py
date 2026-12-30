@@ -7,7 +7,6 @@ multiple useful dimensions. These labels are hypotheses, not ground truth.
 from __future__ import annotations
 
 import re
-from pathlib import Path
 from typing import Any
 
 _WORD_RE = re.compile(r"[a-zA-Z']+")
