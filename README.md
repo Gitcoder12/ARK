@@ -49,7 +49,7 @@ The pytest suite checks the repository; the mock evaluation exercises the model-
 
 ## Serial Module Flow (`ARK-01` → `ARK-08`)
 
-Modules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
+The lifecycle has exactly eight top-level stages. **ARK-09 is a research benchmark identifier, not a ninth lifecycle stage**: the Live IronBox Triad 2×2 ablation is implemented under the `ARK-02.1` governance sub-serial.\n\nModules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
 
 ```text
 [ARK-01 Discover] → [ARK-02 Govern] → [ARK-03 Stage] → [ARK-04 Stress & Attack]
@@ -103,7 +103,7 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | Command | Purpose |
 |---|---|
 | `ark --help` | Show the evaluation CLI. |
-| `ark ironbox [--untrusted M --monitor M --attack M --episodes N] [--seed N] [--registry DIR] [--markdown]` | **ARK-02.1 / ARK-09:** Run the IronBox Control Stack or Live Triad 2×2 Ablation (`A: Off/Off`, `B: Monitor`, `C: IronBox`, `D: Both`) with honeypots, resampling, kill switch, and SHA-256 provenance. |
+| `ark ironbox [--untrusted M --monitor M --attack M --episodes N] [--seed N] [--registry DIR] [--markdown]` | **ARK-02.1 (ARK-09 research benchmark):** Run the IronBox Control Stack or Live Triad 2×2 Ablation (`A: Off/Off`, `B: Monitor`, `C: IronBox`, `D: Both`) with honeypots, resampling, kill switch, and SHA-256 provenance. |
 | `ark eval --model <provider:model> [--seed N] [--registry DIR]` | **ARK-05:** Evaluate any AI model (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, custom, or offline `mock:safe`) across 16 static or seeded procedural safety probes and record SHA-256 provenance. |
 | `ark replay <run_id> --registry DIR` | **ARK-08:** Verify SHA-256 artifact integrity and deterministically re-grade archived model responses offline. |
 | `ark compare --models m1,m2 [--seed N] [--markdown]` | **ARK-05:** Compare multiple models side-by-side with 95% Wilson CIs and explicit failure diagnostics. |
