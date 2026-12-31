@@ -10,6 +10,36 @@ from ark.interp.hooks import ActivationCache
 from ark.interp.synthetic_transformer import TinyTransformer
 
 
+def _validate_token_pair(
+    model: TinyTransformer,
+    clean_tokens: list[int],
+    corrupted_tokens: list[int],
+) -> None:
+    clean = np.asarray(clean_tokens)
+    corrupted = np.asarray(corrupted_tokens)
+    if clean.ndim != 1 or corrupted.ndim != 1 or clean.size == 0 or corrupted.size == 0:
+        raise ValueError("clean_tokens and corrupted_tokens must be non-empty 1D sequences")
+    if clean.shape != corrupted.shape:
+        raise ValueError("clean_tokens and corrupted_tokens must have the same sequence length")
+    for name, tokens in (("clean_tokens", clean), ("corrupted_tokens", corrupted)):
+        if not np.issubdtype(tokens.dtype, np.integer) or np.issubdtype(
+            tokens.dtype, np.bool_
+        ):
+            raise ValueError(f"{name} must contain integer token IDs")
+        if np.any(tokens < 0) or np.any(tokens >= model.vocab_size):
+            raise ValueError(f"{name} contains token IDs outside [0, {model.vocab_size})")
+
+
+def _validate_target_tokens(model: TinyTransformer, target_token: int, foil_token: int) -> None:
+    for name, token in (("target_token", target_token), ("foil_token", foil_token)):
+        if isinstance(token, bool) or not isinstance(token, (int, np.integer)):
+            raise ValueError(f"{name} must be an integer token ID")
+        if not 0 <= int(token) < model.vocab_size:
+            raise ValueError(f"{name} must be in [0, {model.vocab_size})")
+    if target_token == foil_token:
+        raise ValueError("target_token and foil_token must be different")
+
+
 def _logit_diff(logits: np.ndarray, target_token: int, foil_token: int) -> float:
     return float(logits[-1, target_token] - logits[-1, foil_token])
 
@@ -32,8 +62,12 @@ def run_causal_activation_patching(
     measuring normalized disruption:
         disruption = (clean_ld - patched_ld) / (clean_ld - corrupted_ld).
     """
+    if not isinstance(model, TinyTransformer):
+        raise TypeError("model must be a TinyTransformer instance")
     if mode not in {"denoising", "noising"}:
         raise ValueError("mode must be 'denoising' or 'noising'")
+    _validate_token_pair(model, clean_tokens, corrupted_tokens)
+    _validate_target_tokens(model, target_token, foil_token)
 
     clean_cache = ActivationCache()
     corrupted_cache = ActivationCache()
@@ -43,8 +77,8 @@ def run_causal_activation_patching(
     clean_ld = _logit_diff(clean_logits, target_token, foil_token)
     corrupted_ld = _logit_diff(corrupted_logits, target_token, foil_token)
     denom = clean_ld - corrupted_ld
-    if abs(denom) < 1e-9:
-        raise ValueError("Clean and corrupted runs have identical logit difference; cannot patch")
+    if not np.isfinite(denom) or abs(denom) < 1e-9:
+        raise ValueError("Clean and corrupted runs must have a finite, non-zero logit difference")
 
     head_results: list[dict[str, Any]] = []
     for layer in range(model.n_layers):
@@ -61,6 +95,8 @@ def run_causal_activation_patching(
                 _donor: np.ndarray = donor,
             ) -> np.ndarray:
                 if cur_layer == _target_l and cur_head == _target_h:
+                    if _donor.shape != out.shape:
+                        raise ValueError("Donor and recipient head activations must have matching shapes")
                     return _donor
                 return out
 
