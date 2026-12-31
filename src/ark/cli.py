@@ -485,7 +485,9 @@ def main(argv: list[str] | None = None) -> int:
         help="Recognise and categorise prompts by intent, topic, and grammar (ARK-PRC).",
     )
     prc_parser.add_argument("prompts", nargs="*", help="One or more prompts to categorise.")
-    prc_parser.add_argument("--input-file", type=Path, help="UTF-8 text file with one prompt per line.")
+    prc_parser.add_argument(
+        "--input-file", type=Path, help="UTF-8 text file with one prompt per line."
+    )
     prc_parser.add_argument("--output", type=Path, help="Optional JSON report destination.")
 
     bench_parser = subparsers.add_parser(
