@@ -112,3 +112,29 @@ def test_existing_invalid_schema_fails_closed(tmp_path):
     path.write_text('{"schema_version": 99, "models": []}')
     with pytest.raises(ValueError, match="unsupported"):
         load_catalog(path)
+
+
+def test_catalog_numeric_metadata_rejects_bool_zero_negative_and_float_values():
+    payload = {"data": [
+        {"id": "vendor/bool", "context_length": True},
+        {"id": "vendor/zero", "context_length": 0},
+        {"id": "vendor/negative", "context_length": -1},
+        {"id": "vendor/float", "context_length": 128.0},
+        {"id": "vendor/valid", "context_length": 4096},
+    ]}
+    rows = parse_openrouter_catalog(payload, discovered_at="2026-12-31T00:00:00+00:00")
+    by_id = {row["model_id"]: row for row in rows}
+    assert by_id["vendor/valid"]["context_length"] == 4096
+    assert all(by_id[key]["context_length"] is None for key in ("vendor/bool", "vendor/zero", "vendor/negative", "vendor/float"))
+
+
+def test_huggingface_download_count_rejects_boolean_and_negative_values():
+    rows = parse_huggingface_catalog([
+        {"modelId": "org/bool", "pipeline_tag": "text-generation", "downloads": True},
+        {"modelId": "org/negative", "pipeline_tag": "text-generation", "downloads": -5},
+        {"modelId": "org/valid", "pipeline_tag": "text-generation", "downloads": 12},
+    ], discovered_at="2026-12-31T00:00:00+00:00")
+    by_id = {row["model_id"]: row for row in rows}
+    assert by_id["org/valid"]["downloads"] == 12
+    assert by_id["org/bool"]["downloads"] is None
+    assert by_id["org/negative"]["downloads"] is None
