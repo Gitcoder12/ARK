@@ -6,10 +6,10 @@ Missing required telemetry is represented as an explicit fail-closed safety even
 """
 from __future__ import annotations
 
+import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from hashlib import sha256
-import json
-from typing import Iterable
 
 
 @dataclass(frozen=True)
@@ -21,9 +21,17 @@ class SystemEvent:
     detail: str = ""
 
     def __post_init__(self) -> None:
-        if isinstance(self.sequence, bool) or not isinstance(self.sequence, int) or self.sequence < 0:
+        if (
+            isinstance(self.sequence, bool)
+            or not isinstance(self.sequence, int)
+            or self.sequence < 0
+        ):
             raise ValueError("sequence must be a non-negative integer")
-        if isinstance(self.process_id, bool) or not isinstance(self.process_id, int) or self.process_id < 1:
+        if (
+            isinstance(self.process_id, bool)
+            or not isinstance(self.process_id, int)
+            or self.process_id < 1
+        ):
             raise ValueError("process_id must be a positive integer")
         for name in ("source", "event_type"):
             value = getattr(self, name)
@@ -62,7 +70,9 @@ def evaluate_system_telemetry(
         }
         for e in batch
     ]
-    digest = sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    digest = sha256(
+        json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
     return {
         "status": "fail_closed" if missing else "observed",
         "safety_event": bool(missing),
