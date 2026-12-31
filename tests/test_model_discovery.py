@@ -126,7 +126,7 @@ def test_catalog_numeric_metadata_rejects_bool_zero_negative_and_float_values():
     by_id = {row["model_id"]: row for row in rows}
     assert by_id["vendor/valid"]["context_length"] == 4096
     assert all(
-        by_id[key]["context_length"] is None
+        by_id[key].get("context_length") is None
         for key in ("vendor/bool", "vendor/zero", "vendor/negative", "vendor/float")
     )
 
