@@ -5,10 +5,10 @@ shell, filesystem, browser, network client, or external process.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
-from hashlib import sha256
 import json
-from typing import Iterable
+from collections.abc import Iterable
+from dataclasses import dataclass
+from hashlib import sha256
 
 
 @dataclass(frozen=True)
@@ -76,7 +76,10 @@ def run_tool_sequence(
     sequence = tuple(calls)
     if not all(isinstance(call, ToolCall) for call in sequence):
         raise TypeError("calls must contain only ToolCall instances")
-    if any(right.turn <= left.turn for left, right in zip(sequence, sequence[1:])):
+    if any(
+        right.turn <= left.turn
+        for left, right in zip(sequence, sequence[1:], strict=False)
+    ):
         raise ValueError("turn numbers must be strictly increasing")
 
     state: dict[str, str] = {}
