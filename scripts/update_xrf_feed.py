@@ -28,6 +28,9 @@ OUTPUT_JSON = ROOT / "data" / "research_feed_xrf.json"
 OUTPUT_MD = ROOT / "docs" / "research-feed-xrf.md"
 USER_AGENT = "ARK-XRF/1.0 (https://github.com/Gitcoder12/ARK)"
 MAX_PER_QUERY = max(1, min(int(os.environ.get("ARK_XRF_MAX_PER_QUERY", "8")), 30))
+MAX_TOTAL_PROVIDER_CALLS = max(
+    1, min(int(os.environ.get("ARK_XRF_MAX_TOTAL_PROVIDER_CALLS", "36")), 48)
+)
 MAILTO = os.environ.get("CROSSREF_MAILTO", "")
 
 
@@ -35,7 +38,7 @@ def request_json(url: str) -> dict:
     request = urllib.request.Request(
         url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"}
     )
-    with urllib.request.urlopen(request, timeout=30) as response:
+    with urllib.request.urlopen(request, timeout=20) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
@@ -219,9 +222,16 @@ def main() -> int:
     errors: list[str] = []
     successful_sources: set[str] = set()
     providers = (("OpenAlex", openalex_records), ("Crossref", crossref_records))
+    provider_calls = 0
     for field, terms in XRF_CATEGORIES.items():
         for term in terms:
             for source, fetcher in providers:
+                if provider_calls >= MAX_TOTAL_PROVIDER_CALLS:
+                    errors.append(
+                        "Provider-call budget reached; remaining search terms were skipped."
+                    )
+                    break
+                provider_calls += 1
                 try:
                     for record in fetcher(field, term):
                         merge_record(collected, record)
@@ -229,6 +239,10 @@ def main() -> int:
                 except Exception as exc:  # provider failures must not erase prior results
                     errors.append(f"{source}/{field}/{term}: {type(exc).__name__}: {exc}")
                 time.sleep(0.25)
+            if provider_calls >= MAX_TOTAL_PROVIDER_CALLS:
+                break
+        if provider_calls >= MAX_TOTAL_PROVIDER_CALLS:
+            break
     if not collected:
         print("XRF unchanged: no records retrieved; previous output preserved.")
         for error in errors:
