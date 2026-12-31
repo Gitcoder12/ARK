@@ -37,7 +37,10 @@ _TOPICS: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 _CONDITIONAL_RE = re.compile(r"\b(if|unless|provided that|suppose|what if)\b", re.I)
 _NEGATIVE_RE = re.compile(r"\b(not|never|no|cannot|can't|don't|doesn't|without)\b", re.I)
-_QUESTION_RE = re.compile(r"\b(what|who|where|when|why|which|how|can|could|would|should|is|are|do|does)\b", re.I)
+_QUESTION_RE = re.compile(
+    r"\\b(what|who|where|when|why|which|how|can|could|would|should|is|are|do|does)\\b",
+    re.I,
+)
 _IMPERATIVE_RE = re.compile(
     r"^(please\s+)?(explain|describe|show|tell|write|draft|create|generate|solve|calculate|"
     r"compare|analyse|analyze|evaluate|build|make|implement|fix|debug|list|summarize|summarise)\b",
