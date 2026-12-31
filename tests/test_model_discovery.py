@@ -125,7 +125,10 @@ def test_catalog_numeric_metadata_rejects_bool_zero_negative_and_float_values():
     rows = parse_openrouter_catalog(payload, discovered_at="2026-12-31T00:00:00+00:00")
     by_id = {row["model_id"]: row for row in rows}
     assert by_id["vendor/valid"]["context_length"] == 4096
-    assert all(by_id[key]["context_length"] is None for key in ("vendor/bool", "vendor/zero", "vendor/negative", "vendor/float"))
+    assert all(
+        by_id[key]["context_length"] is None
+        for key in ("vendor/bool", "vendor/zero", "vendor/negative", "vendor/float")
+    )
 
 
 def test_huggingface_download_count_rejects_boolean_and_negative_values():
