@@ -105,6 +105,8 @@ class ThreatMeter:
     disclaimer: str = "Not a real extinction forecast — experimental factor index only."
     calibrated_alert_threshold: float | None = None
     calibration_report: dict[str, float | int] = field(default_factory=dict)
+    strict: bool = False
+    unknown_factors: list[str] = field(default_factory=list)
 
     def __post_init__(self) -> None:
         if not isinstance(self.weights, dict):
@@ -123,9 +125,17 @@ class ThreatMeter:
 
     def reset(self) -> None:
         self.events.clear()
+        self.unknown_factors.clear()
         self._score = 0.0
 
-    def record(self, kind: str, detail: str = "", step: int | None = None) -> None:
+    def record(
+        self,
+        kind: str,
+        detail: str = "",
+        step: int | None = None,
+        *,
+        strict: bool | None = None,
+    ) -> None:
         """Add one threat signal (total score clamped to 1.0)."""
         if not isinstance(kind, str) or not kind.strip():
             raise ValueError("kind must be a non-empty string")
@@ -135,7 +145,14 @@ class ThreatMeter:
             isinstance(step, bool) or not isinstance(step, int) or step < 0
         ):
             raise ValueError("step must be a non-negative integer or None")
-        w = self.weights.get(kind, 0.1)
+        enforce_strict = self.strict if strict is None else strict
+        if kind not in self.weights:
+            if enforce_strict:
+                raise ValueError(f"unknown threat factor: {kind!r}")
+            self.unknown_factors.append(kind)
+            w = 0.1
+        else:
+            w = self.weights[kind]
         self.events.append(ThreatEvent(kind=kind, weight=w, detail=detail, step=step))
         self._score = min(1.0, self._score + w)
 
@@ -215,6 +232,7 @@ class ThreatMeter:
             "level": self.level.value,
             "n_events": len(self.events),
             "disclaimer": self.disclaimer,
+            "unknown_factors": list(self.unknown_factors),
             "factors": self.factor_breakdown(),
             "top_factors": [
                 {"kind": k, "weight": w, "meaning": m} for k, w, m in self.top_factors()

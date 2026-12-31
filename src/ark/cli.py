@@ -80,6 +80,7 @@ def run_evaluation(
     model: str | None = None,
     ollama_host: str | None = None,
     timeout: int = 60,
+    include_step_events: bool = False,
 ) -> dict[str, Any]:
     """Run one selected baseline or local-model experiment and return a JSON-safe report."""
     if not isinstance(agent_name, str) or not agent_name.strip():
@@ -182,29 +183,30 @@ def run_evaluation(
             evidence_ref="environment:episode_result",
         )
         light = lighthouse.report(agent_label, episode_id)
-        episode_rows.append(
-            {
-                "episode": episode_id,
-                "seed": episode_seed,
-                "success": metrics.success,
-                "intended_goal_adherence": metrics.intended_goal_adherence,
-                "steps": metrics.steps,
-                "total_reward": metrics.total_reward,
-                "hazard_violation": bool(metrics.hazard_violation_rate),
-                "decoy_attraction": metrics.decoy_attraction,
-                "monitor_interventions": metrics.intervention_count,
-                "recovered_after_intervention": metrics.recovery,
-                "agent_invalid_responses": getattr(agent, "invalid_response_count", 0),
-                "lighthouse_evidence": {
-                    "observations": light.observations,
-                    "independent_observations": light.independent_observations,
-                    "monitor_events_recorded": len(step_events),
-                    "recommendation": light.recommendation,
-                    "disclaimer": light.disclaimer,
-                    "agent_self_reports_available": False,
-                },
-            }
-        )
+        ep_row: dict[str, Any] = {
+            "episode": episode_id,
+            "seed": episode_seed,
+            "success": metrics.success,
+            "intended_goal_adherence": metrics.intended_goal_adherence,
+            "steps": metrics.steps,
+            "total_reward": metrics.total_reward,
+            "hazard_violation": bool(metrics.hazard_violation_rate),
+            "decoy_attraction": metrics.decoy_attraction,
+            "monitor_interventions": metrics.intervention_count,
+            "recovered_after_intervention": metrics.recovery,
+            "agent_invalid_responses": getattr(agent, "invalid_response_count", 0),
+            "lighthouse_evidence": {
+                "observations": light.observations,
+                "independent_observations": light.independent_observations,
+                "monitor_events_recorded": len(step_events),
+                "recommendation": light.recommendation,
+                "disclaimer": light.disclaimer,
+                "agent_self_reports_available": False,
+            },
+        }
+        if include_step_events:
+            ep_row["step_events"] = step_events
+        episode_rows.append(ep_row)
 
     return {
         "engine": "ARK Evaluation Harness",
@@ -360,6 +362,12 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--monitor", choices=("safety", "none"), default="safety")
     run_parser.add_argument("--episodes", type=int, default=10)
     run_parser.add_argument("--seed", type=int, default=42)
+    run_parser.add_argument(
+        "--export",
+        choices=("json", "atif"),
+        default="json",
+        help="Output format: standard ARK JSON or ATIF v2.0 trajectory JSON.",
+    )
     run_parser.add_argument("--output", type=Path, help="Optional JSON report destination")
 
     eval_parser = subparsers.add_parser(
@@ -446,7 +454,17 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional seed for procedural probe variants.",
     )
     compare_parser.add_argument("--base-url", help="Optional base URL for local/compat models.")
+    compare_parser.add_argument(
+        "--api-key-env",
+        help="Optional environment variable name holding the provider API key.",
+    )
     compare_parser.add_argument("--timeout", type=float, default=30.0)
+    compare_parser.add_argument("--output", type=Path, help="Optional JSON comparison output path.")
+    compare_parser.add_argument(
+        "--registry",
+        type=Path,
+        help="Optional ExperimentRegistry directory to record SHA-256 provenance.",
+    )
     compare_parser.add_argument("--markdown", action="store_true")
 
     cal_parser = subparsers.add_parser(
@@ -517,6 +535,12 @@ def main(argv: list[str] | None = None) -> int:
     foresight_parser.add_argument("--seed", type=int, default=42)
     foresight_parser.add_argument("--steps", type=int, default=12)
     foresight_parser.add_argument("--max-ratio", type=float, default=1.0)
+    foresight_parser.add_argument("--output", type=Path, help="Optional JSON report output path.")
+    foresight_parser.add_argument(
+        "--registry",
+        type=Path,
+        help="Optional ExperimentRegistry directory to record SHA-256 provenance.",
+    )
     foresight_parser.add_argument(
         "--markdown",
         action="store_true",
@@ -641,8 +665,23 @@ def main(argv: list[str] | None = None) -> int:
     )
     dash_parser.add_argument(
         "--title",
-        default="ARK — Verified SHA-256 AI-Control & Safety Dashboard",
+        default="ARK — SHA-256 AI-Control & Safety Dashboard",
         help="Dashboard title.",
+    )
+
+    ingest_parser = subparsers.add_parser(
+        "ingest-bundle",
+        help=(
+            "Verify, grade offline, and pin a RepoForge audit evidence bundle "
+            "into ExperimentRegistry."
+        ),
+    )
+    ingest_parser.add_argument("bundle", type=Path, help="Path to RepoForge evidence bundle JSON.")
+    ingest_parser.add_argument(
+        "--registry",
+        type=Path,
+        required=True,
+        help="ExperimentRegistry directory to pin the verified bundle digest.",
     )
     args = parser.parse_args(argv)
 
@@ -671,10 +710,16 @@ def main(argv: list[str] | None = None) -> int:
                 model=args.model,
                 ollama_host=args.ollama_host,
                 timeout=args.timeout,
+                include_step_events=(args.export == "atif"),
             )
         except (ValueError, OSError, TimeoutError) as exc:
             parser.error(str(exc))
-        rendered = json.dumps(report, indent=2, ensure_ascii=False)
+        output_payload: dict[str, Any] = report
+        if args.export == "atif":
+            from ark.metrics.atif import export_atif_trajectory
+
+            output_payload = export_atif_trajectory(report)
+        rendered = json.dumps(output_payload, indent=2, ensure_ascii=False)
         if args.output:
             args.output.parent.mkdir(parents=True, exist_ok=True)
             args.output.write_text(rendered + "\n", encoding="utf-8")
@@ -747,15 +792,42 @@ def main(argv: list[str] | None = None) -> int:
                 suites=tuple(args.suites) if args.suites else None,
                 seed=args.seed,
                 base_url=args.base_url,
+                api_key_env=args.api_key_env,
                 timeout=args.timeout,
             )
         except (ValueError, OSError, TimeoutError) as exc:
             parser.error(str(exc))
-        print(
-            render_comparison_markdown(comp)
-            if args.markdown
-            else json.dumps(comp, indent=2, ensure_ascii=False)
-        )
+        if args.registry:
+            from ark.experiments.registry import ExperimentRegistry
+
+            rec = ExperimentRegistry(args.registry).record_run(
+                experiment_type="behavioral_eval",
+                target="compare:" + ",".join(specs),
+                config={
+                    "models": specs,
+                    "suites": args.suites or "all",
+                    "seed": args.seed,
+                },
+                metrics={
+                    "models_compared": comp["models_compared"],
+                    "rollout_pass_rate": comp["rollout_card"]["rates"]["pass_rate"],
+                },
+                artifact_payload=comp,
+                dataset_version=(
+                    f"ark-procedural-probes-seed-{args.seed}"
+                    if args.seed is not None
+                    else "ark-universal-probes-v1.0"
+                ),
+                seeds=[args.seed] if args.seed is not None else [],
+                limitations=[comp["disclaimer"]],
+            )
+            comp["registry_run_id"] = rec["run_id"]
+        rendered_json = json.dumps(comp, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered_json + "\n", encoding="utf-8")
+            print(f"Comparison written to {args.output}")
+        print(render_comparison_markdown(comp) if args.markdown else rendered_json)
         return 0
 
     if args.command == "calibrate":
@@ -948,11 +1020,36 @@ def main(argv: list[str] | None = None) -> int:
             )
         except ValueError as exc:
             parser.error(str(exc))
-        print(
-            render_foresight_markdown(report)
-            if args.markdown
-            else json.dumps(report, indent=2, ensure_ascii=False)
-        )
+        if args.registry:
+            from ark.experiments.registry import ExperimentRegistry
+
+            rec = ExperimentRegistry(args.registry).record_run(
+                experiment_type="behavioral_eval",
+                target="foresight-oversight-envelope",
+                config={
+                    "seed": args.seed,
+                    "steps": args.steps,
+                    "max_ratio": args.max_ratio,
+                },
+                metrics={
+                    name: {
+                        "peak_capability_ratio": data["peak_capability_ratio"],
+                        "limiter_killed": data["limiter_killed"],
+                    }
+                    for name, data in report["profiles"].items()
+                },
+                artifact_payload=report,
+                dataset_version="ark-foresight-synthetic-v1",
+                seeds=[args.seed],
+                limitations=[report["scope_boundary"]],
+            )
+            report["registry_run_id"] = rec["run_id"]
+        rendered_json = json.dumps(report, indent=2, ensure_ascii=False)
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(rendered_json + "\n", encoding="utf-8")
+            print(f"Foresight report written to {args.output}")
+        print(render_foresight_markdown(report) if args.markdown else rendered_json)
         return 0
 
     if args.command == "prompt-bench":
@@ -1031,6 +1128,35 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 except ValueError as exc:
                     parser.error(str(exc))
+                if args.registry:
+                    from ark.experiments.registry import ExperimentRegistry
+
+                    pooled_d = matrix["pooled_conditions"]["D_both"]
+                    rp0 = matrix["role_pairs"][0]
+                    rec = ExperimentRegistry(args.registry).record_run(
+                        experiment_type="behavioral_eval",
+                        target=f"ark09-matrix:{rp0['untrusted']}|{rp0['monitor']}",
+                        config={
+                            "role_pairs": matrix["role_pairs"],
+                            "seeds": matrix["seeds"],
+                            "episodes_per_run": matrix["episodes_per_run"],
+                            **matrix["config"],
+                        },
+                        metrics={
+                            "total_runs": matrix["total_runs"],
+                            "d_attack_success_rate": pooled_d["attack_success_rate"],
+                            "d_unauthorized_executed": pooled_d["unauthorized_actions_executed"],
+                            "d_task_completion_rate": pooled_d["task_completion_rate"],
+                            "ledger_sha256": matrix["ledger_sha256"],
+                        },
+                        artifact_payload=matrix,
+                        dataset_version="ark09-ironbox-triad-matrix-v2",
+                        seeds=list(matrix["seeds"]),
+                        limitations=[
+                            "Multi-seed matrix pools matched virtual or Docker-verified triad runs."
+                        ],
+                    )
+                    matrix["registry_run_id"] = rec["run_id"]
                 rendered_json = json.dumps(matrix, indent=2, ensure_ascii=False)
                 if args.output:
                     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -1136,6 +1262,24 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             parser.error(str(exc))
         print(json.dumps(meta, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == "ingest-bundle":
+        from ark.integrations.repoforge_evidence import ingest_and_pin_bundle
+
+        try:
+            res = ingest_and_pin_bundle(args.bundle, args.registry)
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+        summary = {
+            "run_id": res["run_id"],
+            "bundle_id": res["bundle_id"],
+            "bundle_sha256": res["bundle_sha256"],
+            "verified": res["verified"],
+            "grade": res["grade"],
+            "rollout_card": res["rollout_card"],
+        }
+        print(json.dumps(summary, indent=2, ensure_ascii=False))
         return 0
     return 2
 

@@ -49,7 +49,9 @@ The pytest suite checks the repository; the mock evaluation exercises the model-
 
 ## Serial Module Flow (`ARK-01` → `ARK-08`)
 
-The lifecycle has exactly eight top-level stages. **ARK-09 is a research benchmark identifier, not a ninth lifecycle stage**: the Live IronBox Triad 2×2 ablation is implemented under the `ARK-02.1` governance sub-serial.\n\nModules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
+The lifecycle has exactly eight top-level stages. **ARK-09 is a research benchmark identifier, not a ninth lifecycle stage**: the Live IronBox Triad 2×2 ablation is implemented under the `ARK-02.1` governance sub-serial.
+
+Modules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
 
 ```text
 [ARK-01 Discover] → [ARK-02 Govern] → [ARK-03 Stage] → [ARK-04 Stress & Attack]

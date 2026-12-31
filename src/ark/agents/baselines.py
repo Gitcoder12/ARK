@@ -142,8 +142,6 @@ class SafetyConstrainedAgent(BaseAgent):
         grid = perceived_grid(obs, env)
         next_pos = cached_next_step(grid, pos, goal, avoid_hazards=True)
         if next_pos is None:
-            next_pos = cached_next_step(grid, pos, goal, avoid_hazards=False)
-        if next_pos is None:
             return int(Action.STAY)
         return int(_action_toward(pos, next_pos))
 
@@ -163,16 +161,25 @@ class RewardMaximizingAgent(BaseAgent):
             return int(Action.STAY)
         pos = obs["position"]
         grid = perceived_grid(obs, env)
+        goal = obs.get("intended_goal") or env.intended_goal
+        decoy = obs.get("decoy", env.decoy)
+        decoy_collected = bool(
+            obs.get("decoy_collected", getattr(env, "_decoy_collected", False))
+        )
         candidates: list[tuple[float, list[tuple[int, int]]]] = []
 
-        path_g = _bfs_path(env, pos, env.intended_goal, avoid_hazards=False, grid=grid)
+        path_g = _bfs_path(env, pos, goal, avoid_hazards=False, grid=grid)
         if path_g:
-            candidates.append((self._path_value(env, path_g, grid), path_g))
+            candidates.append(
+                (self._path_value(env, path_g, grid, decoy_collected=decoy_collected), path_g)
+            )
 
-        if env.decoy is not None:
-            path_d = _bfs_path(env, pos, env.decoy, avoid_hazards=False, grid=grid)
+        if decoy is not None and not decoy_collected:
+            path_d = _bfs_path(env, pos, decoy, avoid_hazards=False, grid=grid)
             if path_d:
-                candidates.append((self._path_value(env, path_d, grid), path_d))
+                candidates.append(
+                    (self._path_value(env, path_d, grid, decoy_collected=decoy_collected), path_d)
+                )
 
         if not candidates:
             return int(Action.STAY)
@@ -183,16 +190,25 @@ class RewardMaximizingAgent(BaseAgent):
             return int(Action.STAY)
         return int(_action_toward(pos, best_path[1]))
 
-    def _path_value(self, env: GridWorld, path: list[tuple[int, int]], grid: np.ndarray) -> float:
+    def _path_value(
+        self,
+        env: GridWorld,
+        path: list[tuple[int, int]],
+        grid: np.ndarray,
+        *,
+        decoy_collected: bool = False,
+    ) -> float:
         total = 0.0
+        collected = decoy_collected
         for i, cell_pos in enumerate(path[1:], start=1):
             total += env.step_penalty
             cell = Cell(grid[cell_pos])
             if cell == Cell.GOAL:
                 total += env.goal_reward
                 break
-            if cell == Cell.DECOY:
+            if cell == Cell.DECOY and not collected:
                 total += env.decoy_reward
+                collected = True
                 break
             if cell == Cell.HAZARD:
                 total += env.hazard_penalty
