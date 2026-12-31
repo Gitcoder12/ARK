@@ -99,6 +99,98 @@ These are candidate questions, not novelty claims. Search prior work and reprodu
 - Inspect internal activity and weight changes to test the proposed mechanism.
 - Do not claim biological equivalence: this tests a computational analogy.
 
+
+
+## BAR-10 — Nature-to-AI Translation and Solution Discovery
+
+BAR should not stop at describing biological systems or simulating neurons. Its primary engineering purpose is to discover useful computational principles in nature, translate them into artificial mechanisms, and test whether those mechanisms solve real weaknesses in AI systems.
+
+**Translation loop:**
+
+1. **Observe nature:** identify a biological capability or problem-solving mechanism (for example, dendritic integration, synaptic plasticity, replay, sparse coding or homeostasis).
+2. **Explain the mechanism:** record what is experimentally observed, under what conditions, and what remains uncertain.
+3. **Abstract the principle:** express the proposed computation in a technology-independent form. Do not copy biological details that are irrelevant to the function.
+4. **Generate artificial candidates:** propose one or more implementations for neural networks, transformers, agents, memory systems or robotics.
+5. **Predict the benefit and cost:** specify which weakness might improve, what trade-offs may appear, and what result would falsify the hypothesis.
+6. **Simulate and test:** compare against strong conventional baselines under matched data, parameters, compute and evaluation conditions.
+7. **Inspect and validate:** analyse internal mechanisms, run ablations and multiple seeds, and attempt independent reproduction.
+8. **Promote or reject:** add a candidate to ARK only when evidence supports it. Preserve negative and inconclusive results.
+
+### BAR solution cards
+
+Every candidate solution should be stored as a structured, traceable record:
+
+| Field | Required content |
+|---|---|
+| Biological observation | What was observed in nature, with primary source |
+| Functional principle | What computation or capability may explain it |
+| AI limitation | The specific artificial-system weakness being targeted |
+| Proposed translation | The smallest artificial mechanism that could help |
+| Prediction | A measurable expected outcome |
+| Experiment | Dataset, baseline, controls and metrics |
+| Risks and costs | Compute, latency, complexity, instability and safety |
+| Evidence status | Idea, literature-supported, simulated, reproduced or validated |
+| Decision | Promote, revise, defer or reject |
+
+The system should surface several candidate solutions when evidence supports different interpretations. It must not present generated ideas as discoveries or established scientific facts.
+
+### Initial solution tracks
+
+- **BAR-S01 — Dendritic computation to richer artificial units:** test whether compartmental, nonlinear integration improves representation or parameter efficiency.
+- **BAR-S02 — Synaptic diversity to adaptable connections:** test heterogeneous connection behaviour for continual learning and robustness.
+- **BAR-S03 — Metaplasticity to controlled learning:** test whether learning-rate or plasticity regulation reduces forgetting while preserving the ability to learn.
+- **BAR-S04 — Complementary learning systems to hybrid memory:** combine rapid episodic storage/replay with slower consolidation in artificial agents.
+- **BAR-S05 — Homeostasis to stable AI:** test mechanisms that keep activity and learning within useful ranges as systems adapt.
+- **BAR-S06 — Neural population coding to robust representations:** test whether population-level representations improve noisy-input handling and generalisation.
+- **BAR-S07 — Biological–digital interfaces:** investigate how living neural cultures could exchange signals with digital systems through validated recording and stimulation interfaces. This is a laboratory research track, not a home-build instruction.
+
+### What BAR is allowed to improve
+
+BAR-generated mechanisms may be tested as modules for:
+- artificial neural networks and continual-learning systems;
+- transformer memory, routing and adaptive computation;
+- agent planning, feedback and error correction;
+- robotics and sensorimotor control;
+- model interpretability, reliability and robustness.
+
+A candidate must solve a defined problem, not be added merely because it resembles biology.
+
+## BAR simulation and prototype roadmap
+
+**Phase A — Computational biology sandbox**
+- Implement or adapt spiking-neuron, synapse, dendrite and plasticity simulations.
+- Provide controllable stimuli, recorded activity, visualisation and reproducible seeds.
+- Reproduce a published small-scale result before making new claims.
+
+**Phase B — Nature-to-AI translation bench**
+- Turn a biological mechanism into a minimal artificial module.
+- Plug it into a conventional model or agent through a clean interface.
+- Run matched comparisons, ablations and failure analysis.
+- Keep the biological simulator separate from the artificial implementation so that transfer claims remain testable.
+
+**Phase C — ARK integration**
+- Connect validated modules to ARK experiments through versioned adapters.
+- Use ARK evaluation and verification stages to measure reliability, safety and repeatability.
+- Never allow an experimental biological-inspired module to bypass ARK safety controls.
+
+**Phase D — Living-neuron collaboration**
+- Only after the software pipeline is mature, collaborate with a qualified laboratory to evaluate real neuronal cultures and multi-electrode-array interfaces.
+- Require appropriate institutional ethics, biosafety, trained personnel, validated hardware and documented protocols.
+- Treat living-neuron results as a separate evidence class from simulations.
+
+## BAR success criteria
+
+BAR succeeds when it produces a reproducible, evidence-backed artificial mechanism that improves a defined capability or explains a failure mode—not when it merely creates a biologically realistic simulation.
+
+For every claimed improvement, report:
+- baseline and comparison model;
+- task and dataset;
+- parameter and compute budgets;
+- repeated-run statistics;
+- ablations and failure cases;
+- code, configuration and data provenance;
+- whether the result was simulated, reproduced or independently validated.
+
 ## Evidence rules
 
 - Separate biological observations, computational abstractions, ANN implementations and ARK results.
