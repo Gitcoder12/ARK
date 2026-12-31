@@ -146,3 +146,15 @@ Negative, null and failed-control results must be retained. Do not silently tune
 - [TransformerLens](https://github.com/TransformerLensOrg/TransformerLens).
 - Sree Dhyuti Nimmagadda et al., [Same Score, Different Evidence](https://astriolabs.com/index/same-score-different-evidence), NeurIPS 2026 InterpScience Workshop.
 - Sree Dhyuti Nimmagadda et al., [Apparent Cross-Language Invariance Reflects Shared Identifiers in Parallel Programs](https://astriolabs.com/index/cross-lang-invariance), NeurIPS 2026 LP4FM Workshop.
+
+
+## Research attribution and independence
+
+ARK acknowledges prior work as intellectual foundations and methodological references. In particular:
+
+- **Neel Nanda**: ARK uses his public mechanistic-interpretability teaching materials as a learning and reproduction pathway, and cites the TransformerLens ecosystem for transformer inspection and intervention tooling. TransformerLens was created by Neel Nanda; use of the software must follow the repository's current licence and citation guidance.
+- **Sree Dhyuti Nimmagadda and co-authors**: ARK studies and cites the two NeurIPS 2026 workshop papers listed above. Their distinctions between decodability, surface sufficiency and causal relevance, and their analysis of shared-identifier confounds, inform ARK's experimental controls.
+
+These are citations to prior work, not acknowledgements of direct project contributions. **No affiliation, collaboration, review, endorsement, or approval by any cited researcher is claimed or implied.** ARK's implementations, experiments, interpretations and conclusions are independently produced and must be labelled as such.
+
+For every future addition, cite the original paper or official project page close to the relevant claim. Clearly distinguish (1) prior published findings, (2) ARK reproductions, and (3) new ARK hypotheses/results. Do not copy substantial prose, figures, tables, or code without checking the applicable copyright, licence and permission requirements. Bibliographic citation does not replace software-licence compliance.
