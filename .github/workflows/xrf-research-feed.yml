@@ -1,0 +1,51 @@
+name: Refresh ARK XRF Cross-Disciplinary Research Feed
+
+on:
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ark-xrf-research-feed
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install package
+        run: python -m pip install -e '.[dev]'
+      - name: Refresh independent XRF feed
+        run: python scripts/update_xrf_feed.py
+      - name: Validate feed and run focused tests
+        run: |
+          python -m pytest -q tests/test_xrf_feed.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("data/research_feed_xrf.json").read_text(encoding="utf-8"))
+          assert payload["feed"] == "XRF"
+          assert payload["papers"], "XRF feed contains no records"
+          assert all(paper["url"].startswith("https://") for paper in payload["papers"])
+          assert Path("docs/research-feed-xrf.md").read_text(encoding="utf-8").strip()
+          print(f"Validated {len(payload['papers'])} XRF records")
+          PY
+      - name: Upload feed artifact for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: ark-xrf-research-feed
+          path: |
+            data/research_feed_xrf.json
+            docs/research-feed-xrf.md
+          if-no-files-found: error
