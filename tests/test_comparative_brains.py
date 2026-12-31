@@ -41,8 +41,10 @@ def test_lif_simulation_is_reproducible():
 
 
 def test_invalid_endpoint_and_step_count_are_rejected():
+    from ark.research.comparative_brains import Neuron, Synapse
+
     with pytest.raises(ValueError, match="endpoint"):
-        Connectome.from_edges([("a", "missing", 1.0)], neuron_ids=["a"])
+        Connectome((Neuron("a"),), (Synapse("a", "missing", 1.0),))
     graph = Connectome.from_edges([("a", "b", 1.0)])
     with pytest.raises(ValueError, match="steps"):
         simulate_lif(graph, steps=0)
