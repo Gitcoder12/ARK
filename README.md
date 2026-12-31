@@ -149,7 +149,7 @@ ruff format --check .
 
 ## Research navigation
 
-- [Live Research Feed](docs/research-feed.md) · [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — source modules and experiment flow.
+- [Live Research Feed](docs/research-feed.md) · [ACP: Artificial Cognitive Pathology](docs/research/ACP_ARTIFICIAL_COGNITIVE_PATHOLOGY.md) · [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — research discovery, ACP mechanisms and experiment flow.
 - [Example catalogue](docs/EXAMPLE_CATALOGUE.md) — reproducible scenarios and expected evidence.
 - [Extensions and integrations](docs/EXTENSIONS_AND_INTEGRATIONS.md) — installable extras versus proposals.
 - [Benchmark evidence](docs/BENCHMARKS.md) — synthetic results and CI evidence kept separate.
