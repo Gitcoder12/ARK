@@ -3,25 +3,62 @@
 from __future__ import annotations
 
 FIELD_KEYWORDS: dict[str, tuple[str, ...]] = {
-    "neuroscience": ("neural", "brain", "memory", "cognitive", "synaptic", "metaplastic"),
-    "biology_immunology": ("immune", "immunity", "biological", "pathogen", "cellular"),
-    "control_theory": ("control barrier", "runtime assurance", "control system", "controller", "reachability"),
-    "distributed_systems": ("distributed", "byzantine", "fault isolation", "fault containment", "recovery"),
-    "physics_complex_systems": ("critical transition", "complex system", "cascading", "network robustness", "tipping point"),
-    "ecology": ("ecological", "ecosystem", "biodiversity", "ecological resilience"),
-    "mathematics_formal_methods": ("formal verification", "invariant", "model checking", "robust optimization", "reachability"),
-    "safety_engineering": ("fault tree", "hazard", "safety engineering", "defence in depth", "safety assurance"),
+    "neuroscience": (
+        "neural", "brain", "memory", "cognitive", "synaptic", "metaplastic"
+    ),
+    "biology_immunology": (
+        "immune", "immunity", "biological", "pathogen", "cellular"
+    ),
+    "control_theory": (
+        "control barrier", "runtime assurance", "control system",
+        "controller", "reachability"
+    ),
+    "distributed_systems": (
+        "distributed", "byzantine", "fault isolation", "fault containment",
+        "recovery"
+    ),
+    "physics_complex_systems": (
+        "critical transition", "complex system", "cascading",
+        "network robustness", "tipping point"
+    ),
+    "ecology": (
+        "ecological", "ecosystem", "biodiversity", "ecological resilience"
+    ),
+    "mathematics_formal_methods": (
+        "formal verification", "invariant", "model checking",
+        "robust optimization", "reachability"
+    ),
+    "safety_engineering": (
+        "fault tree", "hazard", "safety engineering",
+        "defence in depth", "safety assurance"
+    ),
 }
 
 FIELD_TARGETS = {
-    "neuroscience": ("ARK-03", "Replay, memory integrity and context-sensitive learning"),
-    "biology_immunology": ("ARK-07", "Independent detection, isolation and recovery"),
-    "control_theory": ("ARK-07", "Runtime safety constraints and independent intervention"),
-    "distributed_systems": ("ARK-07", "Fault isolation and containment boundaries"),
-    "physics_complex_systems": ("ARK-07", "Early warning signals and cascading-risk analysis"),
-    "ecology": ("ARK-07", "Resilience, diversity and recovery after disturbance"),
-    "mathematics_formal_methods": ("ARK-05", "Formal properties, invariants and verification"),
-    "safety_engineering": ("ARK-02", "Hazard analysis and defence-in-depth governance"),
+    "neuroscience": (
+        "ARK-03", "Replay, memory integrity and context-sensitive learning"
+    ),
+    "biology_immunology": (
+        "ARK-07", "Independent detection, isolation and recovery"
+    ),
+    "control_theory": (
+        "ARK-07", "Runtime safety constraints and independent intervention"
+    ),
+    "distributed_systems": (
+        "ARK-07", "Fault isolation and containment boundaries"
+    ),
+    "physics_complex_systems": (
+        "ARK-07", "Early warning signals and cascading-risk analysis"
+    ),
+    "ecology": (
+        "ARK-07", "Resilience, diversity and recovery after disturbance"
+    ),
+    "mathematics_formal_methods": (
+        "ARK-05", "Formal properties, invariants and verification"
+    ),
+    "safety_engineering": (
+        "ARK-02", "Hazard analysis and defence-in-depth governance"
+    ),
 }
 
 
@@ -51,9 +88,10 @@ def assess_ark_relevance(field: str, title: str, abstract: str) -> dict:
         ),
         "target_stage": stage,
         "proposed_experiment": (
-            f"Create a bounded simulation comparing a baseline with a mechanism-inspired "
-            f"variant for {field.replace('_', ' ')}; pre-register safety, performance, "
-            f"false-positive and recovery metrics before testing."
+            "Create a bounded simulation comparing a baseline with a "
+            f"mechanism-inspired variant for {field.replace('_', ' ')}; "
+            "pre-register safety, performance, false-positive and recovery "
+            "metrics before testing."
         ),
         "evidence_level": "discovery_record_unreviewed",
         "implementation_status": "research_candidate",
