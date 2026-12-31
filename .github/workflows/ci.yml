@@ -29,7 +29,7 @@ jobs:
         run: python -m compileall -q src pages app.py arkworld.py
 
   test:
-    name: test (3.13)
+    name: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
