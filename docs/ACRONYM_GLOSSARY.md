@@ -1,6 +1,6 @@
 # ARK Acronym Glossary
 
-This glossary is the naming reference for the ARK architecture. Stage identifiers ARK-01 through ARK-08 remain fixed. Acronyms are labels; they do not imply that every proposed capability is already implemented.
+This glossary is the naming reference for the ARK architecture. The top-level lifecycle has exactly eight stages, ARK-01 through ARK-08. Other ARK-numbered identifiers are not automatically lifecycle stages: ARK-09 through ARK-12 in `docs/EXAMPLE_CATALOGUE.md` are example/scenario IDs, and `ARK-09` beside `ark ironbox` in the README is a command/feature identifier. Neither extends the lifecycle. Acronyms are labels; they do not imply that every proposed capability is already implemented.
 
 ## Core lifecycle
 
@@ -42,7 +42,7 @@ This glossary is the naming reference for the ARK architecture. Stage identifier
 
 ## Naming and evidence rules
 
-1. Keep the eight lifecycle stages fixed; new capabilities belong inside a stage or operate as cross-stage programmes.
+1. Keep the eight lifecycle stages fixed; example IDs and command/feature identifiers such as ARK-09–ARK-12 do not add lifecycle stages. New capabilities belong inside a stage or operate as cross-stage programmes.
 2. Keep AIF and XRF as independent research streams. Do not merge their raw paper collections.
 3. BAR is a cross-disciplinary research programme, not a ninth lifecycle stage.
 4. Distinguish implemented modules from planned modules in documentation and dashboards.
