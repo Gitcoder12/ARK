@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
+import pytest
+
 from ark.experiments.registry import ExperimentRegistry
 from ark.interp import (
     ActivationCache,
@@ -11,6 +14,58 @@ from ark.interp import (
     compute_logit_lens,
     run_causal_activation_patching,
 )
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"vocab_size": 0}, "vocab_size must be a positive integer"),
+        ({"d_model": 0}, "d_model must be a positive integer"),
+        ({"n_layers": -1}, "n_layers must be a positive integer"),
+        ({"n_heads": 0}, "n_heads must be a positive integer"),
+        ({"n_heads": 3}, "d_model must be divisible by n_heads"),
+        ({"d_model": True}, "d_model must be a positive integer"),
+    ],
+)
+def test_transformer_rejects_invalid_dimensions(kwargs: dict, message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        TinyTransformer(**kwargs)
+
+
+@pytest.mark.parametrize(
+    "tokens",
+    [
+        [],
+        [[1, 2]],
+        [-1, 2],
+        [1, 16],
+        [1.5, 2.0],
+        [True, False],
+    ],
+)
+def test_forward_rejects_invalid_token_sequences(tokens: list) -> None:
+    model = TinyTransformer()
+    with pytest.raises(ValueError):
+        model.forward(tokens)
+
+
+def test_forward_accepts_integer_numpy_tokens() -> None:
+    model = TinyTransformer()
+    logits = model.forward(np.asarray([2, 0, 1], dtype=np.int64))
+    assert logits.shape == (3, model.vocab_size)
+
+
+def test_planted_head_rejects_invalid_indices_and_token_ids() -> None:
+    with pytest.raises(ValueError, match="planted_layer"):
+        TinyTransformer.with_planted_head(planted_layer=2)
+    with pytest.raises(ValueError, match="planted_head"):
+        TinyTransformer.with_planted_head(planted_head=2)
+    with pytest.raises(ValueError, match="source_token"):
+        TinyTransformer.with_planted_head(source_token=16)
+    with pytest.raises(ValueError, match="different"):
+        TinyTransformer.with_planted_head(source_token=2, corrupted_token=2)
+    with pytest.raises(ValueError, match="different"):
+        TinyTransformer.with_planted_head(target_token=5, foil_token=5)
 
 
 def test_hooks_logit_lens_and_planted_head_causal_patching(tmp_path: Path) -> None:
