@@ -29,8 +29,18 @@ class TinyTransformer:
         n_heads: int = 2,
         seed: int = 7,
     ) -> None:
+        dimensions = {
+            "vocab_size": vocab_size,
+            "d_model": d_model,
+            "n_layers": n_layers,
+            "n_heads": n_heads,
+        }
+        for name, value in dimensions.items():
+            if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+                raise ValueError(f"{name} must be a positive integer")
         if d_model % n_heads != 0:
             raise ValueError("d_model must be divisible by n_heads")
+
         self.vocab_size = vocab_size
         self.d_model = d_model
         self.n_layers = n_layers
@@ -59,6 +69,24 @@ class TinyTransformer:
     ) -> TinyTransformer:
         """Construct a 2-layer transformer where exactly one head routes source->target logit."""
         model = cls(vocab_size=16, d_model=8, n_layers=2, n_heads=2, seed=42)
+        if not 0 <= planted_layer < model.n_layers:
+            raise ValueError("planted_layer is outside the model's layer range")
+        if not 0 <= planted_head < model.n_heads:
+            raise ValueError("planted_head is outside the model's head range")
+        token_values = {
+            "source_token": source_token,
+            "corrupted_token": corrupted_token,
+            "target_token": target_token,
+            "foil_token": foil_token,
+        }
+        for name, value in token_values.items():
+            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < model.vocab_size:
+                raise ValueError(f"{name} must be an integer token ID in [0, {model.vocab_size})")
+        if source_token == corrupted_token:
+            raise ValueError("source_token and corrupted_token must be different")
+        if target_token == foil_token:
+            raise ValueError("target_token and foil_token must be different")
+
         model.W_E[:] = 0.0
         model.W_U[:] = 0.0
         model.W_Q[:] = 0.0
@@ -90,9 +118,16 @@ class TinyTransformer:
         head_hook: HeadHook | None = None,
     ) -> np.ndarray:
         """Run a causal forward pass returning final-position logits of shape (seq, vocab)."""
-        tok_arr = np.asarray(tokens, dtype=int)
-        if tok_arr.ndim != 1 or tok_arr.size == 0:
+        raw_tokens = np.asarray(tokens)
+        if raw_tokens.ndim != 1 or raw_tokens.size == 0:
             raise ValueError("tokens must be a non-empty 1D integer sequence")
+        if not np.issubdtype(raw_tokens.dtype, np.integer) or np.issubdtype(
+            raw_tokens.dtype, np.bool_
+        ):
+            raise ValueError("tokens must contain integer token IDs")
+        if np.any(raw_tokens < 0) or np.any(raw_tokens >= self.vocab_size):
+            raise ValueError(f"token IDs must be in [0, {self.vocab_size})")
+        tok_arr = raw_tokens.astype(int, copy=False)
         seq_len = int(tok_arr.size)
         resid = self.W_E[tok_arr].copy()  # (seq, d_model)
         if cache is not None:
