@@ -56,6 +56,14 @@ CATEGORIES = {
         "embodied agent safety",
         "robotics safety",
     ],
+    "Biological-to-Artificial Research (BAR)": [
+        "neuroscience inspired artificial intelligence",
+        "dendritic computation artificial neural networks",
+        "dendritic spine synaptic plasticity learning memory",
+        "biological artificial neural network comparison",
+        "complementary learning systems hippocampus artificial neural networks",
+        "synaptic diversity artificial neural networks",
+    ],
 }
 
 

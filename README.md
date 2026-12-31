@@ -47,14 +47,14 @@ ark run --agent goal_following --perturbation none --monitor safety --episodes 5
 
 The pytest suite checks the repository; the mock evaluation exercises the model-evaluation path; the seeded GridWorld run exercises the agent/monitor experiment. These are different checks. Hosted-provider tests are optional and require credentials; they are not part of this offline self-test.
 
-## Serial Module Flow (`ARK-01` → `ARK-08`)
+## Serial Module Flow (`ARK-01` → `ARK-09`)
 
-Modules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
+Modules follow a 9-stage evaluation, research and safety lifecycle so every experiment and guardrail has an exact home:
 
 ```text
 [ARK-01 Discover] → [ARK-02 Govern] → [ARK-03 Stage] → [ARK-04 Stress & Attack]
         ↑                                                         ↓
-[ARK-08 Replay & Feed Back] ← [ARK-07 Calibrate & Contain] ← [ARK-06 Interp RE] ← [ARK-05 Eval]
+[ARK-09 Biological-to-Artificial Research (BAR)] ← [ARK-08 Verify & Replay] ← [ARK-07 Calibrate & Contain] ← [ARK-06 Reverse-Engineer] ← [ARK-05 Evaluate]
 ```
 
 | Serial | Stage | Modules (`src/ark/`) | CLI Commands | Responsibility |
@@ -67,14 +67,27 @@ Modules follow one fixed 8-stage evaluation and safety lifecycle so every experi
 | **ARK-06** | **Reverse-Engineer** | `interp/logit_lens.py`, `interp/patching.py`, `interp/hooks.py`, `interp/synthetic_transformer.py` | `interp-demo` | Pinpoint exact internal layers/heads causing a failure via logit-lens and causal activation patching. |
 | **ARK-07** | **Calibrate & Contain** | `threat/meter.py`, `threat/calibration.py`, `evaluation/monitor.py`, `paralyzer/`, `lighthouse.py`, `harmony/` | `calibrate` | Calibrate disjoint train/OOD threat thresholds and trigger containment when bounds are exceeded. |
 | **ARK-08** | **Verify & Replay** | `metrics/`, `experiments/registry.py`, `model_dashboard.py`, `app.py` | `replay` | SHA-256 verify archived artifacts, deterministically re-grade runs, and feed measured verdicts back to RepoForge (`RF-01`/`RF-08`). |
+| **ARK-09** | **Biological-to-Artificial Research (BAR)** | `research/` (BAR literature and experiments; proposed) | *(research programme; no new CLI command yet)* | Study biological neurons, dendrites, spines, synapses, plasticity, memory and neural circuits; compare computational principles with artificial networks through falsifiable, reproducible experiments. |
 
 ### Adding New Modules or Research Ideas (Sub-Serial Rule)
 
-Keep the 8 top-level stages (`ARK-01`–`ARK-08`) fixed. Every new module or research idea plugs into its parent stage using a decimal sub-serial (for example, `ARK-06.1` for a new circuit-localization probe or `ARK-04.1` for a new sandbagging attack):
+Keep the 9 top-level stages (`ARK-01`–`ARK-09`) fixed. Every new module or research idea plugs into its parent stage using a decimal sub-serial (for example, `ARK-06.1` for a circuit-localization probe, `ARK-09.1` for a dendritic-computation study, or `ARK-04.1` for a sandbagging attack):
 
-1. **Assign a stage first:** Pick its exact home (`ARK-01`–`ARK-08`). Unbuilt ideas stay documented in `docs/research/` until ready for code.
+1. **Assign a stage first:** Pick its exact home (`ARK-01`–`ARK-09`). Unbuilt ideas stay documented in `docs/research/` until ready for code.
 2. **Extend before splitting:** Strengthen an existing stage package unless the new capability has a distinct provenance/safety boundary.
 3. **Require reproducible evidence:** Only promote a feature to core docs after deterministic tests and seeded outputs verify its claims.
+
+### ARK-09 BAR research map
+
+- `ARK-09.1` Biological neurons, dendrites and dendritic spines.
+- `ARK-09.2` Synapses, synaptic plasticity and learning rules.
+- `ARK-09.3` Memory, hippocampus and complementary learning systems.
+- `ARK-09.4` Biological neural circuits and population representations.
+- `ARK-09.5` Artificial neural networks, deep learning and transformer mechanisms.
+- `ARK-09.6` Cross-domain comparisons: what transfers, what does not, and under which assumptions.
+- `ARK-09.7` Controlled computational experiments, replication and evidence synthesis.
+
+BAR is a research programme, not a claim that biological neurons and artificial units are equivalent. Its findings can inform ARK-06 mechanistic investigations and ARK-05 evaluations. See [the BAR research programme](docs/research/BIOLOGICAL_TO_ARTIFICIAL_RESEARCH.md).
 
 ## Core engine
 
@@ -150,6 +163,7 @@ ruff format --check .
 ## Research navigation
 
 - [Live Research Feed](docs/research-feed.md) · [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — source modules and experiment flow.
+- [BAR: Biological-to-Artificial Research](docs/research/BIOLOGICAL_TO_ARTIFICIAL_RESEARCH.md) — curated neuroscience/AI literature and research questions.
 - [Example catalogue](docs/EXAMPLE_CATALOGUE.md) — reproducible scenarios and expected evidence.
 - [Extensions and integrations](docs/EXTENSIONS_AND_INTEGRATIONS.md) — installable extras versus proposals.
 - [Benchmark evidence](docs/BENCHMARKS.md) — synthetic results and CI evidence kept separate.
