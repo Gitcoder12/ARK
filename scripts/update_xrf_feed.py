@@ -9,16 +9,21 @@ from __future__ import annotations
 import json
 import os
 import re
+import sys
 import time
 import urllib.parse
 import urllib.request
 from datetime import UTC, datetime
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+# Make direct invocation (python scripts/update_xrf_feed.py) work from a
+# source checkout without requiring an editable installation.
+sys.path.insert(0, str(ROOT / "src"))
+
 from ark.research.xrf.schema import XRF_CATEGORIES, XRF_SCHEMA_VERSION, validate_record
 from ark.research.xrf.translation import assess_ark_relevance, classify_field
 
-ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_JSON = ROOT / "data" / "research_feed_xrf.json"
 OUTPUT_MD = ROOT / "docs" / "research-feed-xrf.md"
 USER_AGENT = "ARK-XRF/1.0 (https://github.com/Gitcoder12/ARK)"
@@ -112,8 +117,10 @@ def crossref_records(field: str, term: str) -> list[dict]:
             item.get("published-online") or item.get("published-print")
             or item.get("published") or {}
         ).get("date-parts", [[]])[0]
-        published = "-".join(str(part).zfill(2) if index else str(part)
-                             for index, part in enumerate(date_parts))
+        published = "-".join(
+            str(part).zfill(2) if index else str(part)
+            for index, part in enumerate(date_parts)
+        )
         actual_field = classify_field(title, abstract, field)
         records.append(make_record(
             title=title, authors=authors, abstract=abstract,
@@ -155,7 +162,6 @@ def merge_record(records: dict[str, dict], record: dict) -> None:
         existing["sources"].append(record["source"])
     if not existing.get("abstract") and record.get("abstract"):
         existing["abstract"] = record["abstract"]
-        # Recompute the hypothesis only when the stronger abstract arrives.
         existing.update(assess_ark_relevance(
             existing["field"], existing["title"], existing["abstract"]
         ))
@@ -250,10 +256,14 @@ def main() -> int:
     }
     OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_MD.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
-                           encoding="utf-8")
+    OUTPUT_JSON.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
     OUTPUT_MD.write_text(render_markdown(payload), encoding="utf-8")
-    print(f"Updated XRF with {len(papers)} unique records from {', '.join(sorted(successful_sources))}.")
+    print(
+        f"Updated XRF with {len(papers)} unique records from "
+        f"{', '.join(sorted(successful_sources))}."
+    )
     if errors:
         print(f"Partial refresh: {len(errors)} provider queries failed; errors recorded.")
     return 0
