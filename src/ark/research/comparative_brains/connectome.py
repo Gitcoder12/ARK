@@ -29,7 +29,7 @@ class Connectome:
     synapses: tuple[Synapse, ...]
 
     def __post_init__(self) -> None:
-        ids = [n.neuron_id for n in self.neurons]
+        ids = [neuron.neuron_id for neuron in self.neurons]
         if not ids or len(ids) != len(set(ids)):
             raise ValueError("connectome needs unique, non-empty neuron IDs")
         known = set(ids)
@@ -45,8 +45,12 @@ class Connectome:
                 raise ValueError("synapse weights must be finite")
 
     @classmethod
-    def from_edges(cls, edges: Iterable[tuple[str, str, float]], *,
-                   neuron_ids: Iterable[str] | None = None) -> "Connectome":
+    def from_edges(
+        cls,
+        edges: Iterable[tuple[str, str, float]],
+        *,
+        neuron_ids: Iterable[str] | None = None,
+    ) -> "Connectome":
         """Build from (pre, post, weight) rows."""
         rows = tuple(Synapse(str(a), str(b), float(w)) for a, b, w in edges)
         ids = set(str(item) for item in (neuron_ids or ()))
@@ -111,12 +115,15 @@ def analyze_connectome(connectome: Connectome) -> ConnectomeMetrics:
     unique_edges = {(edge.pre, edge.post) for edge in connectome.synapses}
     possible = n * (n - 1)
     return ConnectomeMetrics(
-        neuron_count=n, synapse_count=len(connectome.synapses),
+        neuron_count=n,
+        synapse_count=len(connectome.synapses),
         directed_edge_count=len(unique_edges),
         density=len(unique_edges) / possible if possible else 0.0,
         mean_in_degree=sum(incoming.values()) / n,
         mean_out_degree=sum(outgoing.values()) / n,
-        isolated_neurons=sum(1 for key in incoming if not incoming[key] and not outgoing[key]),
+        isolated_neurons=sum(
+            1 for key in incoming if not incoming[key] and not outgoing[key]
+        ),
         excitatory_synapses=sum(1 for edge in connectome.synapses if edge.weight > 0),
         inhibitory_synapses=sum(1 for edge in connectome.synapses if edge.weight < 0),
     )
@@ -169,9 +176,19 @@ def simulate_lif(connectome: Connectome, *, steps: int,
             traces[key].append(voltage[key])
         previous = fired
 
-    return LIFResult(ids, tuple(tuple(spikes[k]) for k in ids),
-                     tuple(tuple(traces[k]) for k in ids))
+    return LIFResult(
+        ids,
+        tuple(tuple(spikes[key]) for key in ids),
+        tuple(tuple(traces[key]) for key in ids),
+    )
 
 
-__all__ = ["Neuron", "Synapse", "Connectome", "ConnectomeMetrics", "LIFResult",
-           "analyze_connectome", "simulate_lif"]
+__all__ = [
+    "Neuron",
+    "Synapse",
+    "Connectome",
+    "ConnectomeMetrics",
+    "LIFResult",
+    "analyze_connectome",
+    "simulate_lif",
+]
