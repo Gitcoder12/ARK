@@ -118,6 +118,10 @@ def test_hooks_logit_lens_and_planted_head_causal_patching(tmp_path: Path) -> No
     assert noise["top_head"]["layer"] == 1
     assert noise["top_head"]["head"] == 0
     assert noise["top_head"]["normalized_effect"] >= 0.95
+    # Noising must localize the same planted circuit without activating unrelated heads.
+    for row in noise["heads"]:
+        if (row["layer"], row["head"]) != (1, 0):
+            assert abs(row["normalized_effect"]) < 0.05
 
     reg = ExperimentRegistry(tmp_path / "interp_reg")
     rec = reg.record_run(
