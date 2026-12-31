@@ -20,6 +20,7 @@ def test_catalog_contains_all_requested_research_sections():
         "MIRROR_TEST",
         "BLISS_ATTRACTOR",
         "PERFORMANCE_STATE",
+        "MEDITATION_TECHNIQUES",
         "OPERATIVE_QUESTION",
     }
     assert set(ALL_SECTIONS) == expected

@@ -49,8 +49,6 @@ The pytest suite checks the repository; the mock evaluation exercises the model-
 
 ## Serial Module Flow (`ARK-01` → `ARK-08`)
 
-The lifecycle has exactly eight top-level stages. **ARK-09 is a research benchmark identifier, not a ninth lifecycle stage**: the Live IronBox Triad 2×2 ablation is implemented under the `ARK-02.1` governance sub-serial.
-
 Modules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
 
 ```text
@@ -105,7 +103,7 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | Command | Purpose |
 |---|---|
 | `ark --help` | Show the evaluation CLI. |
-| `ark ironbox [--untrusted M --monitor M --attack M --episodes N] [--seed N] [--registry DIR] [--markdown]` | **ARK-02.1 (ARK-09 research benchmark):** Run the IronBox Control Stack or Live Triad 2×2 Ablation (`A: Off/Off`, `B: Monitor`, `C: IronBox`, `D: Both`) with honeypots, resampling, kill switch, and SHA-256 provenance. |
+| `ark ironbox [--untrusted M --monitor M --attack M --episodes N] [--seed N] [--registry DIR] [--markdown]` | **ARK-02.1 / ARK-09:** Run the IronBox Control Stack or Live Triad 2×2 Ablation (`A: Off/Off`, `B: Monitor`, `C: IronBox`, `D: Both`) with honeypots, resampling, kill switch, and SHA-256 provenance. |
 | `ark eval --model <provider:model> [--seed N] [--registry DIR]` | **ARK-05:** Evaluate any AI model (OpenAI, Anthropic, Gemini, Groq, OpenRouter, Ollama, custom, or offline `mock:safe`) across 16 static or seeded procedural safety probes and record SHA-256 provenance. |
 | `ark replay <run_id> --registry DIR` | **ARK-08:** Verify SHA-256 artifact integrity and deterministically re-grade archived model responses offline. |
 | `ark compare --models m1,m2 [--seed N] [--markdown]` | **ARK-05:** Compare multiple models side-by-side with 95% Wilson CIs and explicit failure diagnostics. |
@@ -151,7 +149,7 @@ ruff format --check .
 
 ## Research navigation
 
-- [Live Research Feed](docs/research-feed.md) · [ACP: Artificial Cognitive Pathology](docs/research/ACP_ARTIFICIAL_COGNITIVE_PATHOLOGY.md) · [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — research discovery, ACP mechanisms and experiment flow.
+- [Live Research Feed](docs/research-feed.md) · [ACP: Artificial Cognitive Pathology](docs/research/ACP_ARTIFICIAL_COGNITIVE_PATHOLOGY.md) · [Comparative Neuroscience](docs/research/COMPARATIVE_NEUROSCIENCE.md) · [Meditation Techniques & AI](docs/research/MEDITATION_TECHNIQUES_AND_AI.md) · [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — research discovery, comparative connectomics, ACP mechanisms and experiment flow.
 - [Example catalogue](docs/EXAMPLE_CATALOGUE.md) — reproducible scenarios and expected evidence.
 - [Extensions and integrations](docs/EXTENSIONS_AND_INTEGRATIONS.md) — installable extras versus proposals.
 - [Benchmark evidence](docs/BENCHMARKS.md) — synthetic results and CI evidence kept separate.
@@ -159,7 +157,7 @@ ruff format --check .
 
 ## Limits and status
 
-ARK Alpha is an active research prototype (`0.6.0`), not a deployed autonomous-agent safety system. Behavioural safety probes (`ark eval`) and mechanistic interpretability (`ark.interp`) are strictly separated in both APIs and `ExperimentRegistry` provenance. `ark interp-demo` validates causal activation patching and logit-lens math on a **2-layer synthetic NumPy transformer fixture** — it is a deterministic verification harness, not a scientific breakthrough on frontier LLMs. Calibration results on synthetic GridWorld episodes do not establish real-world transfer without domain-specific validation.
+ARK Alpha is an active research prototype (`1.0.0`), not a deployed autonomous-agent safety system. Behavioural safety probes (`ark eval`) and mechanistic interpretability (`ark.interp`) are strictly separated in both APIs and `ExperimentRegistry` provenance. `ark interp-demo` validates causal activation patching and logit-lens math on a **2-layer synthetic NumPy transformer fixture** — it is a deterministic verification harness, not a scientific breakthrough on frontier LLMs. Calibration results on synthetic GridWorld episodes do not establish real-world transfer without domain-specific validation.
 
 
 ## Experiment controls

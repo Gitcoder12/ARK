@@ -1,6 +1,6 @@
 # ARK Optional Extensions and Integrations
 
-> Source of truth: `pyproject.toml` at package version `0.6.0`.
+> Source of truth: `pyproject.toml` at package version `1.0.0`.
 > This catalogue lists declared installable extras and distinguishes them from integrations that
 > require separate implementation, credentials or hardware. ARK remains an alpha research prototype.
 
