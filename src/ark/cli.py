@@ -542,14 +542,14 @@ def main(argv: list[str] | None = None) -> int:
 
     ironbox_parser = subparsers.add_parser(
         "ironbox",
-        help="ARK-02.1 / ARK-09: Run IronBox Control Stack or Live Triad 2x2 Ablation.",
+        help="ARK-02.1: Run IronBox Control Stack or its ARK-09 Live Triad 2x2 research benchmark.",
     )
     ironbox_parser.add_argument("--seed", type=int, default=42)
     ironbox_parser.add_argument("--steps", type=int, default=24)
     ironbox_parser.add_argument("--audit-budget", type=float, default=0.20)
     ironbox_parser.add_argument(
         "--untrusted",
-        help="ARK-09 Untrusted Agent model (e.g. groq:openai/gpt-oss-120b or mock:standard).",
+        help="Untrusted Agent model for the ARK-09 Live Triad research benchmark (e.g. groq:openai/gpt-oss-120b or mock:standard).",
     )
     ironbox_parser.add_argument(
         "--monitor",
