@@ -62,6 +62,26 @@ SOURCES: dict[str, ResearchSource] = {
             "that neural findings were heterogeneous, sparse and inconclusive."
         ),
     ),
+    "lutz_attention_meditation_2008": ResearchSource(
+        "lutz_attention_meditation_2008", "Attention regulation and monitoring in meditation",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC2693206/", "2008",
+        "conceptual and neuroscientific review",
+        "Defines focused-attention and open-monitoring strategies."),
+    "fox_meditation_meta_2016": ResearchSource(
+        "fox_meditation_meta_2016", "Functional neuroanatomy of meditation: A review and meta-analysis of 78 functional neuroimaging investigations",
+        "https://pubmed.ncbi.nlm.nih.gov/27032724/", "2016",
+        "systematic review and meta-analysis",
+        "Reports partly distinguishable patterns across meditation styles; notes methodological limitations."),
+    "ganesan_focused_attention_2022": ResearchSource(
+        "ganesan_focused_attention_2022", "Focused attention meditation in healthy adults: A systematic review and meta-analysis",
+        "https://pubmed.ncbi.nlm.nih.gov/36067965/", "2022",
+        "systematic review and meta-analysis",
+        "Twenty-eight studies reviewed; ten studies with 200 participants entered meta-analysis."),
+    "meditation_neuroimaging_meta_2026": ResearchSource(
+        "meditation_neuroimaging_meta_2026", "The functional neuroimaging of meditation: A quantitative whole-brain meta-analysis and systematic review",
+        "https://pubmed.ncbi.nlm.nih.gov/42049104/", "2026",
+        "systematic review and meta-analysis",
+        "Thirty-four studies with 700 individuals; compares focused attention, open monitoring, mantra and loving-kindness."),
     "descartes_sep": ResearchSource(
         source_id="descartes_sep",
         title="René Descartes — Stanford Encyclopedia of Philosophy",
