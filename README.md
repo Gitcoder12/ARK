@@ -157,7 +157,7 @@ ruff format --check .
 
 ## Limits and status
 
-ARK Alpha is an active research prototype (`0.6.0`), not a deployed autonomous-agent safety system. Behavioural safety probes (`ark eval`) and mechanistic interpretability (`ark.interp`) are strictly separated in both APIs and `ExperimentRegistry` provenance. `ark interp-demo` validates causal activation patching and logit-lens math on a **2-layer synthetic NumPy transformer fixture** — it is a deterministic verification harness, not a scientific breakthrough on frontier LLMs. Calibration results on synthetic GridWorld episodes do not establish real-world transfer without domain-specific validation.
+ARK Alpha is an active research prototype (`1.0.0`), not a deployed autonomous-agent safety system. Behavioural safety probes (`ark eval`) and mechanistic interpretability (`ark.interp`) are strictly separated in both APIs and `ExperimentRegistry` provenance. `ark interp-demo` validates causal activation patching and logit-lens math on a **2-layer synthetic NumPy transformer fixture** — it is a deterministic verification harness, not a scientific breakthrough on frontier LLMs. Calibration results on synthetic GridWorld episodes do not establish real-world transfer without domain-specific validation.
 
 
 ## Experiment controls
