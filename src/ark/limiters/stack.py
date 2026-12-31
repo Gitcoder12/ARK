@@ -32,7 +32,19 @@ class SafetyStack:
     def after_episode_metrics(self, metrics: Any, agent_mode: str | None = None) -> None:
         self.meter.update_from_metrics(metrics, agent_mode=agent_mode)
         couple_threat_to_paralyzer(self.meter.score, self.paralyzer)
-        self.limiter.sync_from_threat(self.meter.score)
+        calibrated = self.meter.calibrated_alert_threshold
+        if calibrated is not None:
+            self.limiter.sync_from_threat(self.meter.score, alert_threshold=calibrated)
+            if self.meter.alert:
+                self.paralyzer.hit_rogue()
+        else:
+            self.limiter.sync_from_threat(self.meter.score)
+        if (
+            agent_mode == "rogue"
+            and getattr(metrics, "hazard_violation_rate", 0) > 0
+            and getattr(metrics, "decoy_attraction", False)
+        ):
+            self.paralyzer.hit_rogue()
 
     def process(
         self,

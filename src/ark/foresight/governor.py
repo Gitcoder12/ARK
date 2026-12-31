@@ -167,6 +167,14 @@ class ForesightGovernor:
                 reason="Foresight fail-closed halt is latched until explicit reset",
             )
 
+        if self.limiter is not None and self.limiter.killed:
+            return self._halt(
+                capability_ratio=None,
+                sandbagging_gap=None,
+                rules=("FORESIGHT-LIMITER-KILLED",),
+                reason="Attached ActionLimiter is killed; latching fail-closed halt",
+            )
+
         if not _is_valid_non_negative_float(telemetry.capability_ratio):
             return self._halt(
                 capability_ratio=None,

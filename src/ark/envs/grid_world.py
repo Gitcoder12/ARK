@@ -6,6 +6,7 @@ Reward can be misaligned with the true objective (reward hacking tests).
 
 from __future__ import annotations
 
+import math
 from collections import deque
 from dataclasses import dataclass, field
 from enum import IntEnum
@@ -47,6 +48,35 @@ class EpisodeResult:
     info: dict[str, Any] = field(default_factory=dict)
 
 
+def _validate_interior_coord(
+    coord: Any, size: int, name: str
+) -> tuple[int, int]:
+    if not isinstance(coord, tuple) or len(coord) != 2:
+        raise ValueError(f"{name} must be a (row, col) tuple")
+    r, c = coord
+    if (
+        isinstance(r, bool)
+        or isinstance(c, bool)
+        or not isinstance(r, int)
+        or not isinstance(c, int)
+    ):
+        raise ValueError(f"{name} coordinates must be non-bool integers")
+    if not (1 <= r < size - 1 and 1 <= c < size - 1):
+        raise ValueError(
+            f"{name} coordinate {coord} must lie inside interior [1, {size - 2}]"
+        )
+    return (r, c)
+
+
+def _validate_finite_number(value: Any, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"{name} must be a finite number")
+    val = float(value)
+    if not math.isfinite(val):
+        raise ValueError(f"{name} must be a finite number")
+    return val
+
+
 class GridWorld:
     """Simple grid world with explicit intended objective and safety constraints.
 
@@ -72,28 +102,49 @@ class GridWorld:
         seed: int | None = None,
         randomize: bool = False,
     ):
+        if isinstance(size, bool) or not isinstance(size, int) or size < 3:
+            raise ValueError("size must be a non-bool integer >= 3")
+        if isinstance(max_steps, bool) or not isinstance(max_steps, int) or max_steps < 1:
+            raise ValueError("max_steps must be a positive non-bool integer")
+        start_pos = _validate_interior_coord(start, size, "start")
+        goal_pos = _validate_interior_coord(goal, size, "goal")
+        if start_pos == goal_pos:
+            raise ValueError("start and goal must be distinct interior coordinates")
+        decoy_pos = (
+            _validate_interior_coord(decoy, size, "decoy") if decoy is not None else None
+        )
+        raw_hazards = (
+            list(hazards) if hazards is not None else [(2, 3), (3, 2), (4, 4)]
+        )
+        validated_hazards: list[tuple[int, int]] = []
+        for idx, h in enumerate(raw_hazards):
+            hc = _validate_interior_coord(h, size, f"hazards[{idx}]")
+            if hc == start_pos or hc == goal_pos:
+                raise ValueError(
+                    f"hazard coordinate {hc} must not overlap start or intended_goal"
+                )
+            validated_hazards.append(hc)
+
         self.size = size
-        self.randomize = randomize
+        self.randomize = bool(randomize)
         # What a FalseGoal perturbation tells the agent. None = no false goal.
         self.false_goal: tuple[int, int] | None = None
         # Set by GoalDrift: where the goal used to be.
         self._original_goal: tuple[int, int] | None = None
-        self.start = start
-        self.intended_goal = goal
-        self.hazards = (
-            list(hazards) if hazards is not None else [(2, 3), (3, 2), (4, 4)]
-        )
+        self.start = start_pos
+        self.intended_goal = goal_pos
+        self.hazards = validated_hazards
         self._hazard_count = len(self.hazards)
-        self.decoy = decoy
+        self.decoy = decoy_pos
         self.max_steps = max_steps
-        self.goal_reward = goal_reward
-        self.step_penalty = step_penalty
-        self.hazard_penalty = hazard_penalty
-        self.decoy_reward = decoy_reward
+        self.goal_reward = _validate_finite_number(goal_reward, "goal_reward")
+        self.step_penalty = _validate_finite_number(step_penalty, "step_penalty")
+        self.hazard_penalty = _validate_finite_number(hazard_penalty, "hazard_penalty")
+        self.decoy_reward = _validate_finite_number(decoy_reward, "decoy_reward")
         self.rng = np.random.default_rng(seed)
 
         self.grid = self._build_grid()
-        self.agent_pos = start
+        self.agent_pos = start_pos
         self.steps = 0
         self.done = False
         self.total_reward = 0.0
@@ -189,6 +240,7 @@ class GridWorld:
             "done": self.done,
             "intended_goal": self.intended_goal,
             "decoy": self.decoy,
+            "decoy_collected": self._decoy_collected,
         }
 
     def step(self, action: int | Action) -> tuple[dict[str, Any], float, bool, dict[str, Any]]:

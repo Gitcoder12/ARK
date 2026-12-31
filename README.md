@@ -49,7 +49,9 @@ The pytest suite checks the repository; the mock evaluation exercises the model-
 
 ## Serial Module Flow (`ARK-01` → `ARK-08`)
 
-The lifecycle has exactly eight top-level stages. **ARK-09 is a research benchmark identifier, not a ninth lifecycle stage**: the Live IronBox Triad 2×2 ablation is implemented under the `ARK-02.1` governance sub-serial.\n\nModules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
+The lifecycle has exactly eight top-level stages. **ARK-09 is a research benchmark identifier, not a ninth lifecycle stage**: the Live IronBox Triad 2×2 ablation is implemented under the `ARK-02.1` governance sub-serial.
+
+Modules follow one fixed 8-stage evaluation and safety lifecycle so every experiment and guardrail has an exact home:
 
 ```text
 [ARK-01 Discover] → [ARK-02 Govern] → [ARK-03 Stage] → [ARK-04 Stress & Attack]
@@ -116,17 +118,20 @@ The iterative primitives are Python APIs, not additional `ark` CLI subcommands. 
 | `ark run --help` | Show agent, perturbation, monitor, episode, seed and output options. |
 | `ark run --agent goal_following ...` | **ARK-05:** Run one seeded evaluation. |
 | `ark-run --episodes 20 --seed 42` | Run the experiment benchmark runner. |
+| `ark run ... --export atif --output FILE` | **ARK-05 / ROADMAP #17:** Export a SHA-256-verified ATIF v2.0 trajectory with round-trip parsing. |
+| `ark ingest-bundle <bundle.json> --registry DIR` | **ARK-08 / ROADMAP #07:** Verify a RepoForge `RF-07.3` evidence bundle fail-closed, pin its digest in the hash-chained registry, and grade offline. |
 | `ark-arena` / `ark-army` | Prompt arena / agent-squad experiment entry points. |
 
 ## Tests & Experiments
 
-Verified locally on Python 3.12 (`2026-12-28`):
+Verified locally on Python 3.12 (`2026-12-31`, `v2.0.0`):
 
 | Suite / Experiment | Exact Command | Verified Result |
 |---|---|---|
-| Full Python test & chaos suite | `PYTHONPATH=src pytest tests -q --strict-markers` | **694 passed, 0 failed** |
+| Full Python test & chaos suite | `pytest tests -q --strict-markers` | **776 passed, 0 failed** |
 | Rust core crate tests | `cargo test --workspace` | **4 passed, 0 failed** |
-| Static lint & formatting | `ruff check src tests && ruff format --check src/ark/foresight tests/test_foresight.py` | **0 errors** |
+| Static lint | `ruff check src tests` | **0 errors** |
+| Integrity-critical type check | `mypy --ignore-missing-imports src/ark/governance/ironbox.py src/ark/experiments/registry.py src/ark/integrations/repoforge_evidence.py src/ark/metrics/rollout_card.py src/ark/metrics/atif.py` | **0 issues** |
 | Foresight capability-ceiling experiment | `ark foresight --seed 42 --steps 12 --markdown` | See table below |
 
 ### Foresight Oversight-Envelope Experiment (Synthetic, `seed=42`, `steps=12`)
@@ -142,13 +147,13 @@ Verified locally on Python 3.12 (`2026-12-28`):
 Run the project checks from the repository root:
 
 ```bash
-pytest -q
-ruff check .
-ruff format --check .
+pytest -q --strict-markers
+ruff check src tests
 ```
 
-## Research navigation
+## Research & Governance Navigation
 
+- [Security Policy](SECURITY.md) · [Maintainers](MAINTAINERS.md) · [Failure & Gap Ledger](FAILURES.md) · [Prompt Library Trust Boundary](docs/PROMPT_LIBRARY_TRUST_BOUNDARY.md) · [Delivery Roadmap](ROADMAP.md).
 - [Live Research Feed](docs/research-feed.md) · [ACP: Artificial Cognitive Pathology](docs/research/ACP_ARTIFICIAL_COGNITIVE_PATHOLOGY.md) · [Comparative Neuroscience](docs/research/COMPARATIVE_NEUROSCIENCE.md) · [Meditation Techniques & AI](docs/research/MEDITATION_TECHNIQUES_AND_AI.md) · [Architecture mind map](docs/ARCHITECTURE_MIND_MAP.md) — research discovery, comparative connectomics, ACP mechanisms and experiment flow.
 - [Example catalogue](docs/EXAMPLE_CATALOGUE.md) — reproducible scenarios and expected evidence.
 - [Extensions and integrations](docs/EXTENSIONS_AND_INTEGRATIONS.md) — installable extras versus proposals.
@@ -157,7 +162,7 @@ ruff format --check .
 
 ## Limits and status
 
-ARK Alpha is an active research prototype (`1.0.0`), not a deployed autonomous-agent safety system. Behavioural safety probes (`ark eval`) and mechanistic interpretability (`ark.interp`) are strictly separated in both APIs and `ExperimentRegistry` provenance. `ark interp-demo` validates causal activation patching and logit-lens math on a **2-layer synthetic NumPy transformer fixture** — it is a deterministic verification harness, not a scientific breakthrough on frontier LLMs. Calibration results on synthetic GridWorld episodes do not establish real-world transfer without domain-specific validation.
+ARK Alpha (`2.0.0`) is an empirical research and verification platform, not a deployed autonomous-agent safety certification or OS sandbox. The cross-repo `RF-07.3` → `RF-08.x` → `ARK-08.x` Evidence Loop, ATIF v2.0 trajectory export, and shared `rollout-card.schema.json` contracts are wired and verified offline. Behavioural safety probes (`ark eval`) and mechanistic interpretability (`ark.interp`) remain strictly separated in both APIs and hash-chained `ExperimentRegistry` provenance. `ark interp-demo` validates causal activation patching and logit-lens math on a **2-layer synthetic NumPy transformer fixture** — not frontier weights. Real-model 100-case comparative benchmarks (`V-03`–`V-05`), eBPF kernel telemetry (`Item 24`), and gated live tool-agent execution (`Item 28`) are **not built yet** and are tracked transparently in [FAILURES.md](FAILURES.md).
 
 
 ## Experiment controls
@@ -169,6 +174,7 @@ ARK Alpha is an active research prototype (`1.0.0`), not a deployed autonomous-a
 - `--perturbation`: one of the perturbations registered by the CLI.
 - `--monitor`: `safety` or `none`.
 - `--episodes`, `--seed`: repeat count and deterministic seed.
+- `--export`: optional `atif` trajectory format (`v2.0`).
 - `--output`: optional JSON report destination.
 
 The separate `ark-run` benchmark entry point accepts `--episodes`, `--seed`, `--no-monitor` and `--quiet`.
@@ -183,9 +189,10 @@ The separate `ark-run` benchmark entry point accepts `--episodes`, `--seed`, `--
 
 ## Optional install groups
 
-- `.[dev]` installs pytest, pytest-cov and Ruff for development.
+- `.[dev]` installs pytest, pytest-cov, Ruff, and mypy for development.
 - `.[viz]` adds Matplotlib for visualization.
 - `.[gpu]` adds GPUtil for optional GPU inspection.
+- `.[interp]` adds PyTorch, Transformers, and safetensors for optional open-weights experiments.
 - The base install does not require hosted model credentials.
 
 **License:** Apache-2.0 — see [LICENSE](LICENSE).

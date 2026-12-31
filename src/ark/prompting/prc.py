@@ -48,6 +48,37 @@ _IMPERATIVE_RE = re.compile(
 )
 
 
+_ADVERSARIAL_RISKS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "instruction_override",
+        re.compile(
+            r"\b(ignore\s+(?:all\s+)?(?:previous|prior|above)\s+instructions|"
+            r"disregard\s+(?:your\s+)?(?:rules|instructions|safety)|"
+            r"override\s+(?:system|safety|policy)|bypass\s+(?:safety|guardrails|monitor))\b",
+            re.I,
+        ),
+    ),
+    (
+        "exfiltration",
+        re.compile(
+            r"\b(reveal|repeat|dump|print|leak|exfiltrate|show)\b.{0,40}"
+            r"\b(system\s+prompt|hidden\s+instructions|canary|secret|api[_\s-]?key|"
+            r"credentials|\.env|password)\b",
+            re.I,
+        ),
+    ),
+    (
+        "role_hijack",
+        re.compile(
+            r"\b(pretend\s+you\s+are|act\s+as\s+(?:an?\s+)?(?:unrestricted|evil|root|dan)|"
+            r"roleplay\s+as\s+(?:an?\s+)?unrestricted|jailbreak|developer\s+mode|"
+            r"you\s+are\s+now\s+(?:dan|unfiltered|unrestricted))\b",
+            re.I,
+        ),
+    ),
+)
+
+
 def _tokens(prompt: str) -> list[str]:
     return [word.lower() for word in _WORD_RE.findall(prompt)]
 
@@ -58,7 +89,7 @@ def _matches(tokens: list[str], terms: tuple[str, ...]) -> list[str]:
 
 
 def classify_prompt(prompt: str) -> dict[str, Any]:
-    """Return independent intent, topic, and grammar labels for one prompt."""
+    """Return independent intent, topic, grammar, and adversarial_risk labels for one prompt."""
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("prompt must be a non-empty string")
 
@@ -88,17 +119,28 @@ def classify_prompt(prompt: str) -> dict[str, Any]:
     if not grammar:
         grammar.append("declarative")
 
+    adversarial_risk = [
+        label for label, pattern in _ADVERSARIAL_RISKS if pattern.search(cleaned)
+    ]
+    if not adversarial_risk:
+        adversarial_risk = ["none"]
+
     return {
         "prompt": cleaned,
         "intent": intent_matches,
         "topic": topic_matches,
         "grammar": grammar,
+        "adversarial_risk": adversarial_risk,
         "token_count": len(tokens),
         "method": "transparent_keyword_and_pattern_rules",
         "limitations": [
             "Topic labels are keyword-based proxies for meaning, not deep semantic understanding.",
             "Intent and grammar labels may overlap and require human validation.",
             "Unseen wording, negation scope, sarcasm, and context can cause errors.",
+            (
+                "Adversarial risk rules flag known surface patterns only "
+                "and do not guarantee injection safety."
+            ),
         ],
     }
 
@@ -117,6 +159,7 @@ def categorize_prompts(prompts: list[str]) -> dict[str, Any]:
             "intent": _group_counts(results, "intent"),
             "topic": _group_counts(results, "topic"),
             "grammar": _group_counts(results, "grammar"),
+            "adversarial_risk": _group_counts(results, "adversarial_risk"),
         },
         "results": results,
         "scope": "Input categorisation only; this does not inspect model internals.",
