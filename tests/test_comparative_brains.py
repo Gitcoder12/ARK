@@ -3,7 +3,11 @@ from pathlib import Path
 import pytest
 
 from ark.research.comparative_brains import (
-    Connectome, analyze_connectome, get_organism, list_organisms, simulate_lif,
+    Connectome,
+    analyze_connectome,
+    get_organism,
+    list_organisms,
+    simulate_lif,
 )
 
 
