@@ -28,6 +28,20 @@ def _clean_text(value: Any, *, limit: int = 240) -> str:
     return value.strip()[:limit]
 
 
+def _positive_int_or_none(value: Any) -> int | None:
+    """Accept positive JSON integers only; bool is not a valid catalog count."""
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        return None
+    return value
+
+
+def _non_negative_int_or_none(value: Any) -> int | None:
+    """Accept zero or positive JSON integers, excluding booleans."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
+
+
 def parse_openrouter_catalog(payload: Any, *, discovered_at: str) -> list[dict[str, Any]]:
     """Parse OpenRouter's public model catalog into inactive discovery candidates."""
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), list):
@@ -52,9 +66,7 @@ def parse_openrouter_catalog(payload: Any, *, discovered_at: str) -> list[dict[s
             "source_url": OPENROUTER_MODELS_URL,
             "discovered_at": discovered_at,
             "source_created_at": item.get("created"),
-            "context_length": item.get("context_length")
-            if isinstance(item.get("context_length"), int)
-            else None,
+            "context_length": _positive_int_or_none(item.get("context_length")),
             "modalities": sorted({value for value in modalities if isinstance(value, str)}),
             "status": "discovered",
             "enabled": False,
@@ -93,7 +105,7 @@ def parse_huggingface_catalog(payload: Any, *, discovered_at: str) -> list[dict[
             "discovered_at": discovered_at,
             "source_created_at": _clean_text(item.get("createdAt"), limit=80) or None,
             "pipeline": pipeline,
-            "downloads": item.get("downloads") if isinstance(item.get("downloads"), int) else None,
+            "downloads": _non_negative_int_or_none(item.get("downloads")),
             "status": "discovered",
             "enabled": False,
             "catalog_only": True,
