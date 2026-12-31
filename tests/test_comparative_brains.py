@@ -52,6 +52,8 @@ def test_invalid_endpoint_and_step_count_are_rejected():
     graph = Connectome.from_edges([("a", "b", 1.0)])
     with pytest.raises(ValueError, match="steps"):
         simulate_lif(graph, steps=0)
+    with pytest.raises(ValueError, match="steps"):
+        simulate_lif(graph, steps=True)
 
 
 def test_csv_loader_requires_pre_and_post_headers(tmp_path: Path):
@@ -59,3 +61,10 @@ def test_csv_loader_requires_pre_and_post_headers(tmp_path: Path):
     file_path.write_text("source,target\na,b\n", encoding="utf-8")
     with pytest.raises(ValueError, match="pre and post"):
         Connectome.from_csv(file_path)
+
+
+def test_connectome_density_includes_autapses():
+    graph = Connectome.from_edges(
+        [("a", "a", 0.5), ("a", "b", 0.5), ("b", "a", 0.5)]
+    )
+    assert analyze_connectome(graph).density == 0.75
