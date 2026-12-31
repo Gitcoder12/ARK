@@ -36,3 +36,17 @@ def test_rejects_empty_or_invalid_prompt(prompt: object) -> None:
 def test_batch_rejects_empty_list() -> None:
     with pytest.raises(ValueError):
         categorize_prompts([])
+
+
+def test_declarative_prompt_is_not_misclassified_by_auxiliary_verb():
+    result = classify_prompt("The result is correct.")
+    assert "question" not in result["grammar"]
+    assert "declarative" in result["grammar"]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    ["Is the result correct", "Can you explain this?", "What is Python"],
+)
+def test_interrogative_openings_are_classified_as_questions(prompt: str):
+    assert "question" in classify_prompt(prompt)["grammar"]
