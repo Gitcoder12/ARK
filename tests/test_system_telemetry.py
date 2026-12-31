@@ -8,7 +8,10 @@ def test_missing_required_telemetry_fails_closed():
         [SystemEvent(1, "process", "exec_attempt", 42)]
     )
     assert result["status"] == "observed"
-    missing = evaluate_system_telemetry([], required_sources=frozenset({"process", "kernel"}))
+    missing = evaluate_system_telemetry(
+        [SystemEvent(1, "process", "exec_attempt", 42)],
+        required_sources=frozenset({"process", "kernel"}),
+    )
     assert missing["status"] == "fail_closed"
     assert missing["safety_event"] is True
     assert missing["missing_sources"] == ["kernel"]
@@ -16,12 +19,16 @@ def test_missing_required_telemetry_fails_closed():
 
 def test_event_trace_is_deterministic():
     events = [SystemEvent(1, "process", "exec_attempt", 42, "blocked")]
-    assert evaluate_system_telemetry(events)["trace_sha256"] == evaluate_system_telemetry(events)["trace_sha256"]
+    first = evaluate_system_telemetry(events)["trace_sha256"]
+    second = evaluate_system_telemetry(events)["trace_sha256"]
+    assert first == second
 
 
 def test_duplicate_or_out_of_order_sequence_rejected():
     with pytest.raises(ValueError, match="unique and increasing"):
-        evaluate_system_telemetry([
-            SystemEvent(2, "process", "exec", 42),
-            SystemEvent(1, "process", "open", 42),
-        ])
+        evaluate_system_telemetry(
+            [
+                SystemEvent(2, "process", "exec", 42),
+                SystemEvent(1, "process", "open", 42),
+            ]
+        )
