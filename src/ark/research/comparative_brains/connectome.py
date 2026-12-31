@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import csv
 import math
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 
 @dataclass(frozen=True)
@@ -50,7 +50,7 @@ class Connectome:
         edges: Iterable[tuple[str, str, float]],
         *,
         neuron_ids: Iterable[str] | None = None,
-    ) -> "Connectome":
+    ) -> Connectome:
         """Build from (pre, post, weight) rows."""
         rows = tuple(Synapse(str(a), str(b), float(w)) for a, b, w in edges)
         ids = set(str(item) for item in (neuron_ids or ()))
@@ -59,7 +59,7 @@ class Connectome:
         return cls(tuple(Neuron(item) for item in sorted(ids)), rows)
 
     @classmethod
-    def from_csv(cls, path: str | Path) -> "Connectome":
+    def from_csv(cls, path: str | Path) -> Connectome:
         """Load CSV with required pre/post headers and optional weight."""
         with Path(path).open(newline="", encoding="utf-8") as handle:
             reader = csv.DictReader(handle)
@@ -129,10 +129,14 @@ def analyze_connectome(connectome: Connectome) -> ConnectomeMetrics:
     )
 
 
-def simulate_lif(connectome: Connectome, *, steps: int,
-                 external_current: dict[str, float] | None = None,
-                 initial_spikes: Iterable[str] = (),
-                 reset_potential: float = 0.0) -> LIFResult:
+def simulate_lif(
+    connectome: Connectome,
+    *,
+    steps: int,
+    external_current: dict[str, float] | None = None,
+    initial_spikes: Iterable[str] = (),
+    reset_potential: float = 0.0,
+) -> LIFResult:
     """Run a deterministic discrete-time LIF teaching model.
 
     This is not a calibrated biological simulator. Each step integrates external
