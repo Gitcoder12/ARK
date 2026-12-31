@@ -80,8 +80,11 @@ class TinyTransformer:
             "foil_token": foil_token,
         }
         for name, value in token_values.items():
-            if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value < model.vocab_size:
-                raise ValueError(f"{name} must be an integer token ID in [0, {model.vocab_size})")
+            valid = isinstance(value, int) and not isinstance(value, bool)
+            if not valid or not 0 <= value < model.vocab_size:
+                raise ValueError(
+                    f"{name} must be an integer token ID in [0, {model.vocab_size})"
+                )
         if source_token == corrupted_token:
             raise ValueError("source_token and corrupted_token must be different")
         if target_token == foil_token:
