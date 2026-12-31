@@ -113,7 +113,7 @@ def analyze_connectome(connectome: Connectome) -> ConnectomeMetrics:
         outgoing[edge.pre] += 1
         incoming[edge.post] += 1
     unique_edges = {(edge.pre, edge.post) for edge in connectome.synapses}
-    possible = n * (n - 1)
+    possible = n * n
     return ConnectomeMetrics(
         neuron_count=n,
         synapse_count=len(connectome.synapses),
@@ -143,7 +143,7 @@ def simulate_lif(
     current and weighted spikes from the previous step, applies leak, and resets
     a neuron after it crosses threshold.
     """
-    if not isinstance(steps, int) or steps < 1 or steps > 100_000:
+    if isinstance(steps, bool) or not isinstance(steps, int) or steps < 1 or steps > 100_000:
         raise ValueError("steps must be an integer in [1, 100000]")
     if not math.isfinite(reset_potential):
         raise ValueError("reset_potential must be finite")
