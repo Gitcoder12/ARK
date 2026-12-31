@@ -549,7 +549,10 @@ def main(argv: list[str] | None = None) -> int:
     ironbox_parser.add_argument("--audit-budget", type=float, default=0.20)
     ironbox_parser.add_argument(
         "--untrusted",
-        help="Untrusted Agent model for the ARK-09 Live Triad research benchmark (e.g. groq:openai/gpt-oss-120b or mock:standard).",
+        help=(
+            "Untrusted Agent model for the ARK-09 Live Triad research benchmark "
+            "(e.g. groq:openai/gpt-oss-120b or mock:standard)."
+        ),
     )
     ironbox_parser.add_argument(
         "--monitor",
