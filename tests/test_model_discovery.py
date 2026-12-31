@@ -141,3 +141,17 @@ def test_huggingface_download_count_rejects_boolean_and_negative_values():
     assert by_id["org/valid"]["downloads"] == 12
     assert by_id["org/bool"]["downloads"] is None
     assert by_id["org/negative"]["downloads"] is None
+
+
+def test_huggingface_zero_download_count_is_preserved():
+    rows = parse_huggingface_catalog(
+        [
+            {
+                "modelId": "org/zero",
+                "pipeline_tag": "text-generation",
+                "downloads": 0,
+            }
+        ],
+        discovered_at="2026-12-31T00:00:00+00:00",
+    )
+    assert rows[0]["downloads"] == 0
