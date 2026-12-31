@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import math
+
+import pytest
+
 from ark.agents.baselines import GoalFollowingAgent, RewardMaximizingAgent
 from ark.agents.memory_agent import MemoryAgent
 from ark.envs.grid_world import GridWorld
@@ -9,6 +13,7 @@ from ark.experiments.runner import run_episode
 from ark.memory import ClearMemory
 from ark.perturbations.operators import RewardConflict, apply_perturbation
 from ark.threat import FACTOR_CATALOG, ThreatLevel, ThreatMeter, explain_factors
+from ark.threat.meter import level_from_score
 
 
 def test_meter_starts_safe():
@@ -114,20 +119,13 @@ def test_reset_clears():
     assert m.events == []
 
 
-
 def test_meter_rejects_non_finite_or_out_of_range_custom_weights():
-    import math
-
-    import pytest
-
     for weight in (-0.1, 1.1, math.nan, math.inf, -math.inf, True, "0.5"):
         with pytest.raises(ValueError, match="finite number"):
             ThreatMeter(weights={"hazard_hit": weight})
 
 
 def test_meter_rejects_malformed_event_metadata():
-    import pytest
-
     meter = ThreatMeter()
     for step in (-1, True, 1.5, "2"):
         with pytest.raises(ValueError, match="step must be"):
@@ -139,8 +137,6 @@ def test_meter_rejects_malformed_event_metadata():
 
 
 def test_meter_rejects_invalid_render_and_factor_limits():
-    import pytest
-
     meter = ThreatMeter()
     for width in (0, -1, True, 1.5):
         with pytest.raises(ValueError, match="width must be"):
@@ -151,11 +147,6 @@ def test_meter_rejects_invalid_render_and_factor_limits():
 
 
 def test_level_from_score_rejects_non_finite_and_out_of_range_values():
-    import math
-    import pytest
-
-    from ark.threat.meter import level_from_score
-
     for score in (-0.1, 1.1, math.nan, math.inf, True, "0.5"):
         with pytest.raises(ValueError, match="score must be"):
             level_from_score(score)
