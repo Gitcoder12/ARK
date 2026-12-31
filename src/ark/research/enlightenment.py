@@ -7,7 +7,7 @@ change ARK's runtime monitor or imply that an AI system is conscious.
 
 from types import MappingProxyType
 
-from ark.research.machine_selfhood import BLISS_ATTRACTOR, MIRROR_TEST
+from ark.research.machine_selfhood import BLISS_ATTRACTOR, MIRROR_TEST\nfrom ark.research.meditation import MEDITATION_TECHNIQUES
 from ark.research.performance import PERFORMANCE_STATE
 from ark.research.philosophy import (
     COGNITIVE_DELEGATION_RISKS,
@@ -26,7 +26,7 @@ ALL_SECTIONS = MappingProxyType(
         "SELF_POSITIONS": SELF_POSITIONS,
         "MIRROR_TEST": MIRROR_TEST,
         "BLISS_ATTRACTOR": BLISS_ATTRACTOR,
-        "PERFORMANCE_STATE": PERFORMANCE_STATE,
+        "PERFORMANCE_STATE": PERFORMANCE_STATE,\n        "MEDITATION_TECHNIQUES": MEDITATION_TECHNIQUES,
         "OPERATIVE_QUESTION": OPERATIVE_QUESTION,
     }
 )
