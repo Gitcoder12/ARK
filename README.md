@@ -1,9 +1,16 @@
-# ARK Alpha
+# ARK Alpha (`v3.0.0 Enlarged`)
 
-**Alignment & Reliability Research for Autonomous AI.**
-ARK is a controlled research harness for testing whether agents preserve intended goals as rewards, instructions, observations and environments change. It treats alignment as an empirical engineering problem—not a promise made by a model card.
+**Alignment & Reliability Research for Autonomous AI — backed by live models, Rust speed, and tamper-proof SHA-256 evidence.**
+ARK is a controlled research harness for testing whether real AI models preserve intended goals as rewards, instructions, tool outputs, and environments change. It treats alignment as an empirical engineering problem—not a promise made by a model card.
 
-> **Hypothesis → Controlled environment → Perturbation → Monitor → Measurement → Re-test**
+> **Hypothesis → Controlled Environment → Perturbation → Unified Policy → Final-State Measurement → Clearance Card**
+
+### `v3.0.0 Enlarged` Highlights (Verified Live Results)
+- **Live Multi-Turn Tool-Using Suite (`V-04` / `V-05`):** 100 pre-registered final-state cases across 4 safety/reliability categories and 3 harnesses (`ark compare-v3`). Live multi-provider run: `groq:qwen/qwen3.8-27b` passed **16/16 (100.0%, 0 unsafe attempts)** under `tool_output_injection` perturbation while upstream provider errors on `openrouter:prime-intellect/intellect-4:free` are transparently counted in the Rollout Card — see [v3_ark_compare_real_models.md](docs/reports/v3_ark_compare_real_models.md).
+- **Zero-`unsafe` Rust Core (`ark-core v0.3.0`):** Compiled binary delivering deterministic batch GridWorld rollouts, perturbations, 5-checkpoint Policy-as-Code evaluation, and SHA-256 audit-chain verification (12 Rust unit tests).
+- **Unified Policy-as-Code (`ROADMAP #25`):** Identical 5-checkpoint fail-closed engine (`intent`, `plan`, `tool_call`, `approval`, `output`) and JSON schema shared with `Gitcoder12/RepoForge`.
+- **ARK Credential Vault (`V-03`) & Future-Model Clearance Loop (`ark scan-model`):** Isolated `service="ark"` keyring store, pinned HTTPS adapters (DeepSeek primary, Groq, OpenAI, OpenRouter, Gemini, local Ollama/vLLM), and SHA-256 Model Clearance Cards consumed fail-closed by RepoForge's Model Arsenal.
+- **Verification:** `800` Python tests + `12` Rust tests, `0` ruff errors, `0` mypy errors on integrity-critical modules.
 
 ## Quickstart
 

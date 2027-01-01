@@ -1,14 +1,23 @@
 [package]
 name = "ark-core"
-version = "0.1.0"
+version = "0.3.0"
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
-description = "Deterministic, safety-aware grid simulation primitives for ARK"
+description = "Deterministic Rust simulation, perturbation, Policy-as-Code, and SHA-256 audit core for ARK"
 
 [lib]
 name = "ark_core"
 path = "src/lib.rs"
+
+[[bin]]
+name = "ark-core"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sha2 = "0.10"
 
 [lints]
 workspace = true
