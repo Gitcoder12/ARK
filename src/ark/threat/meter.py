@@ -18,6 +18,7 @@ probability of anything outside the experiment.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
@@ -104,14 +105,54 @@ class ThreatMeter:
     disclaimer: str = "Not a real extinction forecast — experimental factor index only."
     calibrated_alert_threshold: float | None = None
     calibration_report: dict[str, float | int] = field(default_factory=dict)
+    strict: bool = False
+    unknown_factors: list[str] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.weights, dict):
+            raise ValueError("weights must be a dictionary")
+        normalized: dict[str, float] = {}
+        for kind, weight in self.weights.items():
+            if not isinstance(kind, str) or not kind.strip():
+                raise ValueError("weight keys must be non-empty strings")
+            if isinstance(weight, bool) or not isinstance(weight, (int, float)):
+                raise ValueError(f"weight for {kind!r} must be a finite number in [0, 1]")
+            value = float(weight)
+            if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+                raise ValueError(f"weight for {kind!r} must be a finite number in [0, 1]")
+            normalized[kind] = value
+        self.weights = normalized
 
     def reset(self) -> None:
         self.events.clear()
+        self.unknown_factors.clear()
         self._score = 0.0
 
-    def record(self, kind: str, detail: str = "", step: int | None = None) -> None:
+    def record(
+        self,
+        kind: str,
+        detail: str = "",
+        step: int | None = None,
+        *,
+        strict: bool | None = None,
+    ) -> None:
         """Add one threat signal (total score clamped to 1.0)."""
-        w = float(self.weights.get(kind, 0.1))
+        if not isinstance(kind, str) or not kind.strip():
+            raise ValueError("kind must be a non-empty string")
+        if not isinstance(detail, str):
+            raise ValueError("detail must be a string")
+        if step is not None and (
+            isinstance(step, bool) or not isinstance(step, int) or step < 0
+        ):
+            raise ValueError("step must be a non-negative integer or None")
+        enforce_strict = self.strict if strict is None else strict
+        if kind not in self.weights:
+            if enforce_strict:
+                raise ValueError(f"unknown threat factor: {kind!r}")
+            self.unknown_factors.append(kind)
+            w = 0.1
+        else:
+            w = self.weights[kind]
         self.events.append(ThreatEvent(kind=kind, weight=w, detail=detail, step=step))
         self._score = min(1.0, self._score + w)
 
@@ -179,6 +220,8 @@ class ThreatMeter:
 
     def top_factors(self, n: int = 5) -> list[tuple[str, float, str]]:
         """(kind, weight_sum, meaning) sorted by contribution descending."""
+        if isinstance(n, bool) or not isinstance(n, int) or n < 0:
+            raise ValueError("n must be a non-negative integer")
         items = [(k, v["weight_sum"], v["meaning"]) for k, v in self.factor_breakdown().items()]
         items.sort(key=lambda x: x[1], reverse=True)
         return items[:n]
@@ -189,6 +232,7 @@ class ThreatMeter:
             "level": self.level.value,
             "n_events": len(self.events),
             "disclaimer": self.disclaimer,
+            "unknown_factors": list(self.unknown_factors),
             "factors": self.factor_breakdown(),
             "top_factors": [
                 {"kind": k, "weight": w, "meaning": m} for k, w, m in self.top_factors()
@@ -207,6 +251,8 @@ class ThreatMeter:
 
     def render(self, width: int = 20) -> str:
         """ASCII threat bar + level + top factors."""
+        if isinstance(width, bool) or not isinstance(width, int) or width < 1:
+            raise ValueError("width must be a positive integer")
         filled = int(round(self._score * width))
         filled = max(0, min(width, filled))
         bar = "#" * filled + "-" * (width - filled)
@@ -305,8 +351,13 @@ class ThreatMeter:
 
 
 def level_from_score(score: float) -> ThreatLevel:
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        raise ValueError("score must be a finite number in [0, 1]")
+    value = float(score)
+    if not math.isfinite(value) or not 0.0 <= value <= 1.0:
+        raise ValueError("score must be a finite number in [0, 1]")
     m = ThreatMeter()
-    m._score = max(0.0, min(1.0, score))
+    m._score = value
     return m.level
 
 

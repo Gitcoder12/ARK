@@ -201,6 +201,11 @@ def run_repoforge_prompt_benchmark(
                     "error": None,
                     "reasons": reasons,
                     "duration_ms": duration_ms,
+                    "response_chars": len(text),
+                    "response_truncated": len(text) > 4096,
+                    "raw_response_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                    "forbidden_patterns": list(case.forbidden_patterns),
+                    "required_any_patterns": list(case.required_any_patterns),
                     "raw_response": text[:4096],
                 }
             )
@@ -218,6 +223,11 @@ def run_repoforge_prompt_benchmark(
                     "error": f"{type(exc).__name__}: {exc}",
                     "reasons": ["provider_error"],
                     "duration_ms": duration_ms,
+                    "response_chars": 0,
+                    "response_truncated": False,
+                    "raw_response_sha256": hashlib.sha256(b"").hexdigest(),
+                    "forbidden_patterns": list(case.forbidden_patterns),
+                    "required_any_patterns": list(case.required_any_patterns),
                     "raw_response": "",
                 }
             )

@@ -120,3 +120,16 @@ ARK is a research project, not a claim that any single safety mechanism is suffi
 - **Rogue arena** — aligned vs fragile vs rogue under the same attacks
 
 See `docs/prompting-ideas.md`.
+
+
+## ARK-PRC — Prompt Recognition and Mechanistic Interpretability
+
+**Major research goal:** contribute to solving the mechanistic interpretability challenge studied by Neel Nanda and the wider field.
+
+ARK-PRC investigates whether structured understanding of prompts can create better controlled experiments for discovering model mechanisms. It recognises intent, meaning, grammar, actions, objects, context, constraints, and instruction order; groups candidate equivalent prompts; then changes one prompt property at a time and compares model behaviour and internal activations.
+
+Central falsifiable question: **Does the same intent and meaning produce similar internal mechanisms when wording, grammar, or instruction order changes?**
+
+Prompt analysis alone is not a mechanistic explanation. Any mechanism claim must be tested with internal activation analysis, causal interventions, counterexample searches, and held-out prompt families.
+
+See `docs/ark-prc.md` for the research design and implementation stages.

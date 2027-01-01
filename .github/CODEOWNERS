@@ -1,0 +1,11 @@
+# Default repository ownership (ROADMAP Item 12)
+* @Gitcoder12
+
+# Integrity-critical governance, registry, and cross-repo bridge modules
+/src/ark/governance/ @Gitcoder12
+/src/ark/experiments/registry.py @Gitcoder12
+/src/ark/integrations/ @Gitcoder12
+/integrations/ark-x-repoforge/ @Gitcoder12
+/.github/workflows/ @Gitcoder12
+/SECURITY.md @Gitcoder12
+/ROADMAP.md @Gitcoder12
