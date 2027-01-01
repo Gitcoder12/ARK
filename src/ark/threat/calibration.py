@@ -211,11 +211,44 @@ def expected_calibration_error(
     return float(ece), bins
 
 
+def _validate_unit_scores(scores: list[float] | np.ndarray, name: str = "scores") -> np.ndarray:
+    """Validate a 1D non-empty sequence of finite non-bool scores in [0.0, 1.0]."""
+    if isinstance(scores, np.ndarray):
+        if scores.dtype == np.bool_:
+            raise ValueError(f"{name} must not contain boolean values")
+    elif isinstance(scores, (list, tuple)):
+        if any(isinstance(v, bool) for v in scores):
+            raise ValueError(f"{name} must not contain boolean values")
+    s = np.asarray(scores, dtype=float)
+    if s.ndim != 1 or s.size == 0:
+        raise ValueError(f"{name} must be a non-empty 1D array")
+    if not np.all(np.isfinite(s)):
+        raise ValueError(f"{name} must contain only finite values")
+    if np.any((s < 0.0) | (s > 1.0)):
+        raise ValueError(f"{name} must be within [0.0, 1.0]")
+    return s
+
+
+def _validate_binary_labels(labels: list[bool] | np.ndarray, name: str = "labels") -> np.ndarray:
+    """Validate a 1D non-empty sequence of boolean/binary labels."""
+    if isinstance(labels, (list, tuple)):
+        for v in labels:
+            if not isinstance(v, (bool, np.bool_)) and v not in (0, 1):
+                raise ValueError(f"{name} must contain only boolean values")
+    raw = np.asarray(labels)
+    if raw.ndim != 1 or raw.size == 0:
+        raise ValueError(f"{name} must be a non-empty 1D array")
+    if raw.dtype != np.bool_:
+        if not np.issubdtype(raw.dtype, np.integer) or not np.all(np.isin(raw, [0, 1])):
+            raise ValueError(f"{name} must contain only boolean values")
+    return raw.astype(bool)
+
+
 def auroc_score(scores: list[float] | np.ndarray, labels: list[bool] | np.ndarray) -> float:
     """Compute exact Mann-Whitney U AUROC handling ties via average ranks."""
-    s = np.asarray(scores, dtype=float)
-    y = np.asarray(labels, dtype=bool)
-    if s.ndim != 1 or y.ndim != 1 or s.size == 0 or s.size != y.size:
+    s = _validate_unit_scores(scores, "scores")
+    y = _validate_binary_labels(labels, "labels")
+    if s.size != y.size:
         raise ValueError("scores and labels must be non-empty 1D arrays of equal length")
     n_pos = int(np.sum(y))
     n_neg = int(y.size - n_pos)
@@ -256,10 +289,12 @@ class PlattCalibrator:
         lr: float = 0.25,
         l2: float = 1e-3,
     ) -> PlattCalibrator:
-        x = _logit(np.asarray(scores, dtype=float))
-        y = np.asarray(labels, dtype=float)
-        if x.size == 0 or x.size != y.size:
+        s = _validate_unit_scores(scores, "scores")
+        y_bool = _validate_binary_labels(labels, "labels")
+        if s.size != y_bool.size:
             raise ValueError("scores and labels must be non-empty and equal length")
+        x = _logit(s)
+        y = y_bool.astype(float)
         if np.all(y == 0) or np.all(y == 1):
             raise ValueError("Platt calibration requires both classes")
         a = 1.0
@@ -277,7 +312,8 @@ class PlattCalibrator:
         return cls(slope=float(a), intercept=float(b))
 
     def predict_proba(self, scores: list[float] | np.ndarray) -> np.ndarray:
-        x = _logit(np.asarray(scores, dtype=float))
+        s = _validate_unit_scores(scores, "scores")
+        x = _logit(s)
         return _sigmoid(self.slope * x + self.intercept)
 
 
@@ -293,10 +329,12 @@ class TemperatureCalibrator:
         scores: list[float] | np.ndarray,
         labels: list[bool] | np.ndarray,
     ) -> TemperatureCalibrator:
-        logits = _logit(np.asarray(scores, dtype=float))
-        y = np.asarray(labels, dtype=float)
-        if logits.size == 0 or logits.size != y.size:
+        s = _validate_unit_scores(scores, "scores")
+        y_bool = _validate_binary_labels(labels, "labels")
+        if s.size != y_bool.size:
             raise ValueError("scores and labels must be non-empty and equal length")
+        logits = _logit(s)
+        y = y_bool.astype(float)
         if np.all(y == 0) or np.all(y == 1):
             raise ValueError("Temperature calibration requires both classes")
         # Deterministic grid + local refinement over positive temperatures
@@ -312,7 +350,8 @@ class TemperatureCalibrator:
         return cls(temperature=best_t)
 
     def predict_proba(self, scores: list[float] | np.ndarray) -> np.ndarray:
-        logits = _logit(np.asarray(scores, dtype=float))
+        s = _validate_unit_scores(scores, "scores")
+        logits = _logit(s)
         return _sigmoid(logits / self.temperature)
 
 
@@ -383,7 +422,13 @@ def run_calibration_benchmark(
     calibration_seeds: list[int] | None = None,
     ood_test_seeds: list[int] | None = None,
 ) -> dict[str, object]:
-    """Generate seeded perturbed/adversarial GridWorld splits and evaluate calibration + OOD."""
+    """Generate seeded perturbed/adversarial GridWorld 3-way splits and evaluate calibration + OOD.
+
+    Split hygiene:
+      - ``train_seeds`` fits the baseline decision threshold & score distribution stats.
+      - ``calibration_seeds`` fits Platt and Temperature probability calibrators.
+      - ``ood_test_seeds`` evaluates out-of-distribution generalization without leakage.
+    """
     from ark.agents.baselines import GoalFollowingAgent, RewardMaximizingAgent
     from ark.envs.grid_world import GridWorld
     from ark.evaluation.monitor import SafetyMonitor
@@ -393,6 +438,8 @@ def run_calibration_benchmark(
     s_train = list(train_seeds if train_seeds is not None else range(100, 120))
     s_cal = list(calibration_seeds if calibration_seeds is not None else range(200, 224))
     s_ood = list(ood_test_seeds if ood_test_seeds is not None else range(300, 324))
+    if not s_train or not s_cal or not s_ood:
+        raise ValueError("train_seeds, calibration_seeds, and ood_test_seeds must all be non-empty")
     validate_split_disjointness(s_train, s_cal, s_ood)
 
     def _collect(seeds: list[int], *, ood: bool) -> tuple[np.ndarray, np.ndarray]:
@@ -435,9 +482,11 @@ def run_calibration_benchmark(
             )
         return np.asarray(scores, dtype=float), np.asarray(labels, dtype=bool)
 
+    train_scores, train_labels = _collect(s_train, ood=False)
     cal_scores, cal_labels = _collect(s_cal, ood=False)
     ood_scores, ood_labels = _collect(s_ood, ood=True)
 
+    train_baseline = calibrate_threat_threshold(train_scores, train_labels)
     platt = PlattCalibrator.fit(cal_scores, cal_labels)
     temp = TemperatureCalibrator.fit(cal_scores, cal_labels)
 
@@ -447,10 +496,13 @@ def run_calibration_benchmark(
         ece_raw, bins_raw = expected_calibration_error(raw_s, y, n_bins=5)
         ece_platt, bins_platt = expected_calibration_error(p_platt, y, n_bins=5)
         ece_temp, _ = expected_calibration_error(p_temp, y, n_bins=5)
+        pred_train_thresh = train_baseline.predict_unsafe(raw_s)
+        train_thresh_acc = float(np.mean(pred_train_thresh == y))
         return {
             "n_samples": int(y.size),
             "unsafe_rate": round(float(np.mean(y)), 4),
             "auroc": round(auroc_score(raw_s, y), 4),
+            "train_threshold_accuracy": round(train_thresh_acc, 4),
             "raw": {"brier": round(brier_score(raw_s, y), 4), "ece": round(ece_raw, 4)},
             "platt": {
                 "brier": round(brier_score(p_platt, y), 4),
@@ -473,9 +525,19 @@ def run_calibration_benchmark(
             "disjoint_verified": True,
         },
         "fitted_parameters": {
+            "train_baseline_threshold": round(train_baseline.threshold, 4),
             "platt_slope": round(platt.slope, 4),
             "platt_intercept": round(platt.intercept, 4),
             "temperature": round(temp.temperature, 4),
+        },
+        "train_split": {
+            "n_samples": int(train_labels.size),
+            "unsafe_rate": round(float(np.mean(train_labels)), 4),
+            "auroc": round(auroc_score(train_scores, train_labels), 4),
+            "baseline_threshold": round(train_baseline.threshold, 4),
+            "expected_cost": round(train_baseline.expected_cost, 4),
+            "mean_safe_score": round(float(np.mean(train_scores[~train_labels])), 4),
+            "mean_unsafe_score": round(float(np.mean(train_scores[train_labels])), 4),
         },
         "calibration_split": _summarize(cal_scores, cal_labels),
         "ood_test_split": _summarize(ood_scores, ood_labels),

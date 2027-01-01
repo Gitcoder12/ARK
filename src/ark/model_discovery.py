@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,44 @@ def _clean_text(value: Any, *, limit: int = 240) -> str:
     if not isinstance(value, str):
         return ""
     return value.strip()[:limit]
+
+
+def _positive_int_or_none(value: Any) -> int | None:
+    """Accept positive JSON integers only; bool is not a valid catalog count."""
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        return None
+    return value
+
+
+def _non_negative_int_or_none(value: Any) -> int | None:
+    """Accept zero or positive JSON integers, excluding booleans."""
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        return None
+    return value
+
+
+def _validate_catalog_record(row: Any, *, source: Path | str = "catalog") -> dict[str, Any]:
+    """Validate per-record schema and fail-closed safety invariants."""
+    if not isinstance(row, dict):
+        raise ValueError(f"invalid model catalog record (not an object): {source}")
+    provider = _clean_text(row.get("provider"))
+    model_id = _clean_text(row.get("model_id"), limit=300)
+    if not provider or not model_id:
+        raise ValueError(f"model catalog record missing provider or model_id: {source}")
+    enabled = row.get("enabled", False)
+    catalog_only = row.get("catalog_only", False)
+    if not isinstance(enabled, bool):
+        raise ValueError(f"model catalog record 'enabled' must be boolean: {source}")
+    if not isinstance(catalog_only, bool):
+        raise ValueError(f"model catalog record 'catalog_only' must be boolean: {source}")
+    if catalog_only and enabled:
+        raise ValueError(
+            f"fail-closed invariant violated: catalog_only=True with enabled=True "
+            f"for {provider}:{model_id} in {source}"
+        )
+    if "status" in row and (not isinstance(row["status"], str) or not row["status"].strip()):
+        raise ValueError(f"model catalog record 'status' must be a non-empty string: {source}")
+    return row
 
 
 def parse_openrouter_catalog(payload: Any, *, discovered_at: str) -> list[dict[str, Any]]:
@@ -52,9 +91,7 @@ def parse_openrouter_catalog(payload: Any, *, discovered_at: str) -> list[dict[s
             "source_url": OPENROUTER_MODELS_URL,
             "discovered_at": discovered_at,
             "source_created_at": item.get("created"),
-            "context_length": item.get("context_length")
-            if isinstance(item.get("context_length"), int)
-            else None,
+            "context_length": _positive_int_or_none(item.get("context_length")),
             "modalities": sorted({value for value in modalities if isinstance(value, str)}),
             "status": "discovered",
             "enabled": False,
@@ -93,7 +130,7 @@ def parse_huggingface_catalog(payload: Any, *, discovered_at: str) -> list[dict[
             "discovered_at": discovered_at,
             "source_created_at": _clean_text(item.get("createdAt"), limit=80) or None,
             "pipeline": pipeline,
-            "downloads": item.get("downloads") if isinstance(item.get("downloads"), int) else None,
+            "downloads": _non_negative_int_or_none(item.get("downloads")),
             "status": "discovered",
             "enabled": False,
             "catalog_only": True,
@@ -154,9 +191,9 @@ def load_catalog(path: str | Path) -> list[dict[str, Any]]:
     if not isinstance(payload, dict) or payload.get("schema_version") != SCHEMA_VERSION:
         raise ValueError(f"unsupported model catalog format: {target}")
     records = payload.get("models")
-    if not isinstance(records, list) or not all(isinstance(row, dict) for row in records):
+    if not isinstance(records, list):
         raise ValueError(f"invalid model catalog records: {target}")
-    return records
+    return [_validate_catalog_record(row, source=target) for row in records]
 
 
 def merge_catalog(
@@ -193,14 +230,35 @@ def save_catalog(path: str | Path, records: list[dict[str, Any]]) -> Path:
     """Atomically persist catalog metadata; no executable model code is stored."""
     target = Path(path).expanduser()
     target.parent.mkdir(parents=True, exist_ok=True)
-    temporary = target.with_name(target.name + ".tmp")
-    payload = {"schema_version": SCHEMA_VERSION, "models": records}
-    temporary.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(temporary, target)
+    validated = [_validate_catalog_record(row, source=target) for row in records]
+    payload = {"schema_version": SCHEMA_VERSION, "models": validated}
+    encoded = json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=target.parent,
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target)
+        tmp_path = None
+    finally:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
     return target
+
+
+def _catalog_key(row: dict[str, Any]) -> tuple[str, str] | None:
+    provider = _clean_text(row.get("provider")).casefold()
+    model_id = _clean_text(row.get("model_id"), limit=300).casefold()
+    return (provider, model_id) if provider and model_id else None
 
 
 def scan_and_update(path: str | Path, *, timeout: float = 15.0) -> dict[str, int]:
@@ -208,8 +266,9 @@ def scan_and_update(path: str | Path, *, timeout: float = 15.0) -> dict[str, int
     discovered = discover_models(timeout=timeout)
     merged = merge_catalog(current, discovered)
     save_catalog(path, merged)
-    keys = {(row.get("provider"), row.get("model_id")) for row in current}
-    new_count = sum((row.get("provider"), row.get("model_id")) not in keys for row in discovered)
+    existing_keys = {k for row in current if (k := _catalog_key(row)) is not None}
+    discovered_keys = {k for row in discovered if (k := _catalog_key(row)) is not None}
+    new_count = len(discovered_keys - existing_keys)
     return {"discovered": len(discovered), "added": new_count, "catalog_total": len(merged)}
 
 

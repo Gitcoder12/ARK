@@ -1,13 +1,13 @@
-"""AI & Enlightenment — philosophical tensions, the self question, and empirical findings.
+"""AI & Enlightenment — philosophy, meditation and empirical findings.
 
-The catalog separates philosophy, empirical observations, interpretations, and
-hypotheses. It is documentation-grade research infrastructure and does not
-change ARK's runtime monitor or imply that an AI system is conscious.
+This descriptive research catalog does not alter ARK's runtime monitor or imply
+that an AI system is conscious.
 """
 
 from types import MappingProxyType
 
 from ark.research.machine_selfhood import BLISS_ATTRACTOR, MIRROR_TEST
+from ark.research.meditation import MEDITATION_TECHNIQUES
 from ark.research.performance import PERFORMANCE_STATE
 from ark.research.philosophy import (
     COGNITIVE_DELEGATION_RISKS,
@@ -18,18 +18,17 @@ from ark.research.philosophy import (
 )
 from ark.research.sources import SOURCES
 
-ALL_SECTIONS = MappingProxyType(
-    {
-        "SPIRITUAL_ALIGNMENT": SPIRITUAL_ALIGNMENT,
-        "COGNITIVE_DELEGATION_RISKS": COGNITIVE_DELEGATION_RISKS,
-        "SECOND_ENLIGHTENMENT": SECOND_ENLIGHTENMENT,
-        "SELF_POSITIONS": SELF_POSITIONS,
-        "MIRROR_TEST": MIRROR_TEST,
-        "BLISS_ATTRACTOR": BLISS_ATTRACTOR,
-        "PERFORMANCE_STATE": PERFORMANCE_STATE,
-        "OPERATIVE_QUESTION": OPERATIVE_QUESTION,
-    }
-)
+ALL_SECTIONS = MappingProxyType({
+    "SPIRITUAL_ALIGNMENT": SPIRITUAL_ALIGNMENT,
+    "COGNITIVE_DELEGATION_RISKS": COGNITIVE_DELEGATION_RISKS,
+    "SECOND_ENLIGHTENMENT": SECOND_ENLIGHTENMENT,
+    "SELF_POSITIONS": SELF_POSITIONS,
+    "MIRROR_TEST": MIRROR_TEST,
+    "BLISS_ATTRACTOR": BLISS_ATTRACTOR,
+    "PERFORMANCE_STATE": PERFORMANCE_STATE,
+    "MEDITATION_TECHNIQUES": MEDITATION_TECHNIQUES,
+    "OPERATIVE_QUESTION": OPERATIVE_QUESTION,
+})
 
 
 def list_sections() -> tuple[str, ...]:
@@ -43,13 +42,12 @@ def get_section(name: str):
 
 
 def validate_catalog() -> tuple[str, ...]:
-    """Return unresolved citation IDs; an empty tuple means all citations resolve."""
+    """Return unresolved citation IDs; empty means all citations resolve."""
     missing: set[str] = set()
     for section in ALL_SECTIONS.values():
-        if not hasattr(section, "points"):
-            continue
-        for point in section.points:
-            missing.update(set(point.source_ids) - set(SOURCES))
+        if hasattr(section, "points"):
+            for point in section.points:
+                missing.update(set(point.source_ids) - set(SOURCES))
     return tuple(sorted(missing))
 
 
@@ -64,6 +62,7 @@ __all__ = [
     "MIRROR_TEST",
     "BLISS_ATTRACTOR",
     "PERFORMANCE_STATE",
+    "MEDITATION_TECHNIQUES",
     "get_section",
     "list_sections",
     "validate_catalog",

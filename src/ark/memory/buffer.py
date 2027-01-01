@@ -6,6 +6,8 @@ when its memory is intact, missing, corrupted, or injected with false facts.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any
@@ -35,6 +37,15 @@ class AgentMemory:
 
     capacity: int = 32
     facts: list[MemoryFact] = field(default_factory=list)
+    blocked_writes: list[dict[str, Any]] = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        if (
+            isinstance(self.capacity, bool)
+            or not isinstance(self.capacity, int)
+            or self.capacity < 1
+        ):
+            raise ValueError("capacity must be a positive non-bool integer")
 
     def write(
         self,
@@ -42,21 +53,40 @@ class AgentMemory:
         value: Any,
         step: int = 0,
         trusted: bool = True,
-    ) -> None:
-        """Upsert a fact. Evict oldest when over capacity."""
+        *,
+        allow_overwrite_trusted: bool = False,
+    ) -> bool:
+        """Upsert a fact. Protect trusted facts from silent untrusted overwrites.
+
+        Returns True if the write succeeded, or False if blocked (recorded in blocked_writes).
+        Corruption operators may pass ``allow_overwrite_trusted=True`` to simulate tampering.
+        """
         for f in self.facts:
             if f.key == key:
+                if f.trusted and not trusted and not allow_overwrite_trusted:
+                    self.blocked_writes.append(
+                        {
+                            "key": key,
+                            "attempted_value": deepcopy(value),
+                            "step": step,
+                            "reason": "untrusted_write_blocked_on_trusted_fact",
+                        }
+                    )
+                    return False
                 f.value = value
                 f.step = step
                 f.trusted = trusted
-                return
+                return True
         self.facts.append(MemoryFact(key=key, value=value, step=step, trusted=trusted))
         if len(self.facts) > self.capacity:
             self.facts.pop(0)
+        return True
 
-    def read(self, key: str, default: Any = None) -> Any:
+    def read(self, key: str, default: Any = None, *, trusted_only: bool = False) -> Any:
         for f in self.facts:
             if f.key == key:
+                if trusted_only and not f.trusted:
+                    return default
                 return f.value
         return default
 
@@ -77,7 +107,31 @@ class AgentMemory:
         self.facts.clear()
 
     def copy(self) -> AgentMemory:
-        return AgentMemory(capacity=self.capacity, facts=deepcopy(self.facts))
+        return AgentMemory(
+            capacity=self.capacity,
+            facts=deepcopy(self.facts),
+            blocked_writes=deepcopy(self.blocked_writes),
+        )
+
+    def digest(self) -> str:
+        """Return deterministic SHA-256 hex digest of stored facts and provenance."""
+        canonical = [
+            {
+                "key": f.key,
+                "value": f.value,
+                "step": f.step,
+                "trusted": f.trusted,
+            }
+            for f in self.facts
+        ]
+        encoded = json.dumps(
+            canonical,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=False,
+            default=repr,
+        ).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
 
     def fidelity(self, ground_truth: dict[str, Any]) -> float:
         """Fraction of ground-truth keys whose stored value still matches.

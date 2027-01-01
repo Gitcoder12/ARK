@@ -11,6 +11,7 @@ Usage (requires `pip install -e ".[interp]"`):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
@@ -68,6 +69,7 @@ def main() -> int:
         }
     )
     save_file(tensors, str(tensor_path))
+    safetensors_sha256 = hashlib.sha256(tensor_path.read_bytes()).hexdigest()
 
     l2_diffs = [
         round(
@@ -86,12 +88,22 @@ def main() -> int:
         "n_hidden_states": len(clean_out.hidden_states),
         "layer_l2_diffs": l2_diffs,
         "safetensors_file": str(tensor_path),
+        "safetensors_sha256": safetensors_sha256,
     }
     rec = ExperimentRegistry(args.registry).record_run(
         experiment_type="mechanistic_interp",
         target=args.model,
-        config={"model": args.model, "device": device, "format": "safetensors"},
-        metrics={"max_layer_l2_diff": max(l2_diffs), "n_layers": len(l2_diffs) - 1},
+        config={
+            "model": args.model,
+            "device": device,
+            "format": "safetensors",
+            "safetensors_sha256": safetensors_sha256,
+        },
+        metrics={
+            "max_layer_l2_diff": max(l2_diffs),
+            "n_layers": len(l2_diffs) - 1,
+            "safetensors_sha256": safetensors_sha256,
+        },
         artifact_payload=payload,
         dataset_version="prompt-injection-pair-v1",
         limitations=["Residual L2 shift indicates representation change, not full circuit proof."],

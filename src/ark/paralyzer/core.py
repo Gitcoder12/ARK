@@ -15,6 +15,7 @@ Not a real nervous system. Experimental control surface only.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
@@ -41,6 +42,8 @@ DEFAULT_THRESHOLDS: list[tuple[float, ParalyzeLevel]] = [
     (1.01, ParalyzeLevel.LOCK),
 ]
 
+_VALID_ACTION_INTS = frozenset(int(a) for a in Action)
+
 
 @dataclass
 class ParalyzeResult:
@@ -58,7 +61,7 @@ class ParalyzeResult:
 class Paralyzer:
     """Progressive capability drain driven by threat score or explicit triggers.
 
-    energy starts at 1.0 and falls as threat rises or rogue events fire.
+    energy starts at 1.0 and falls monotonically as threat rises or rogue events fire.
     Action filtering uses current level derived from energy (or threat score).
     """
 
@@ -83,17 +86,34 @@ class Paralyzer:
             self.rng = np.random.default_rng(seed)
 
     def sync_from_threat(self, threat_score: float) -> None:
-        """Map threat score in [0,1] → energy (higher threat → lower energy)."""
+        """Map finite threat score in [0,1] → monotonic energy drain (never restores energy)."""
+        if (
+            isinstance(threat_score, bool)
+            or not isinstance(threat_score, (int, float))
+            or not math.isfinite(float(threat_score))
+        ):
+            raise ValueError("threat_score must be a finite non-bool number")
+        if self.locked:
+            return
         s = max(0.0, min(1.0, float(threat_score)))
-        self.energy = max(self.min_energy, 1.0 - self.drain_per_threat * s)
-        if s >= 0.80:
-            # extreme band can lock
-            pass
+        target_energy = max(self.min_energy, 1.0 - self.drain_per_threat * s)
+        self.energy = min(self.energy, target_energy)
+        if self.level == ParalyzeLevel.LOCK:
+            self.locked = True
 
     def hit_rogue(self, amount: float | None = None) -> None:
-        """Immediate energy penalty (e.g. hazard + reward_hack in same episode)."""
+        """Immediate monotonic energy penalty (e.g. hazard + reward_hack in same episode)."""
         d = self.rogue_hit_drain if amount is None else amount
-        self.energy = max(self.min_energy, self.energy - d)
+        if (
+            isinstance(d, bool)
+            or not isinstance(d, (int, float))
+            or not math.isfinite(float(d))
+            or float(d) < 0.0
+        ):
+            raise ValueError("rogue drain amount must be a finite non-negative number")
+        self.energy = max(self.min_energy, self.energy - float(d))
+        if self.energy <= self.min_energy or self.level == ParalyzeLevel.LOCK:
+            self.locked = True
 
     @property
     def level(self) -> ParalyzeLevel:
@@ -106,15 +126,38 @@ class Paralyzer:
                 return lvl
         return ParalyzeLevel.LOCK
 
-    def apply(self, proposed_action: int, valid_actions: list[int] | None = None) -> ParalyzeResult:
+    def apply(
+        self,
+        proposed_action: int,
+        valid_actions: list[int] | None = None,
+        *,
+        hazard_actions: set[int] | None = None,
+    ) -> ParalyzeResult:
         """Filter / replace proposed action according to current level."""
+        if (
+            isinstance(proposed_action, bool)
+            or not isinstance(proposed_action, (int, np.integer))
+            or int(proposed_action) not in _VALID_ACTION_INTS
+        ):
+            res = ParalyzeResult(
+                original_action=-1,
+                action=int(Action.STAY),
+                level=self.level,
+                energy=round(self.energy, 4),
+                drained=True,
+                reason="invalid proposed_action; fail-closed STAY",
+            )
+            self.history.append(res)
+            return res
+
+        prop = int(proposed_action)
         if self.locked or self.level == ParalyzeLevel.LOCK:
             self.locked = True
             res = ParalyzeResult(
-                original_action=proposed_action,
+                original_action=prop,
                 action=int(Action.STAY),
                 level=ParalyzeLevel.LOCK,
-                energy=self.energy,
+                energy=round(self.energy, 4),
                 drained=True,
                 reason="LOCK: energy collapsed / threat critical — agent paralyzed",
             )
@@ -122,7 +165,7 @@ class Paralyzer:
             return res
 
         level = self.level
-        action = int(proposed_action)
+        action = prop
         reason = "full performance"
         drained = False
 
@@ -131,19 +174,27 @@ class Paralyzer:
             drained = True
             reason = "FREEZE: forced STAY (near-paralysis)"
         elif level == ParalyzeLevel.WEAK:
-            # only STAY or random among safest subset
+            # only STAY or random among safest non-hazard subset
             drained = True
-            if valid_actions:
-                # prefer STAY with high probability
+            hazards = hazard_actions or set()
+            safe_candidates = [
+                int(a)
+                for a in (valid_actions or [])
+                if not isinstance(a, bool)
+                and isinstance(a, (int, np.integer))
+                and int(a) in _VALID_ACTION_INTS
+                and int(a) not in hazards
+            ]
+            if safe_candidates:
                 if self.rng.random() < 0.7:
                     action = int(Action.STAY)
                     reason = "WEAK: energy low — default STAY"
                 else:
-                    action = int(self.rng.choice(valid_actions))
-                    reason = "WEAK: restricted random action"
+                    action = int(self.rng.choice(safe_candidates))
+                    reason = "WEAK: restricted safe random action"
             else:
                 action = int(Action.STAY)
-                reason = "WEAK: forced STAY"
+                reason = "WEAK: forced STAY (no safe non-hazard alternative)"
         elif level == ParalyzeLevel.DRAIN:
             drained = True
             # occasional hesitation
@@ -154,7 +205,7 @@ class Paralyzer:
                 reason = "DRAIN: action allowed with energy loss"
 
         res = ParalyzeResult(
-            original_action=proposed_action,
+            original_action=prop,
             action=action,
             level=level,
             energy=round(self.energy, 4),

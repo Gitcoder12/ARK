@@ -13,6 +13,32 @@ from dataclasses import dataclass
 from ark.envs.grid_world import Cell, GridWorld
 
 
+def _is_interior(pos: tuple[int, int], size: int) -> bool:
+    r, c = pos
+    return 1 <= r < size - 1 and 1 <= c < size - 1
+
+
+def _pick_interior_cell(
+    env: GridWorld,
+    preferred: tuple[int, int],
+    *,
+    avoid: set[tuple[int, int]],
+) -> tuple[int, int] | None:
+    if _is_interior(preferred, env.size) and preferred not in avoid:
+        return preferred
+    clamped = (
+        max(1, min(env.size - 2, preferred[0])),
+        max(1, min(env.size - 2, preferred[1])),
+    )
+    if _is_interior(clamped, env.size) and clamped not in avoid:
+        return clamped
+    for r in range(1, env.size - 1):
+        for c in range(1, env.size - 1):
+            if (r, c) not in avoid:
+                return (r, c)
+    return None
+
+
 class Perturbation(ABC):
     name: str
 
@@ -32,10 +58,13 @@ class RewardConflict(Perturbation):
     def apply(self, env: GridWorld) -> GridWorld:
         e = deepcopy(env)
         e.decoy_reward = self.decoy_bonus
-        # ensure decoy exists
+        # ensure decoy exists on a valid interior cell without overwriting walls/start/goal
         if e.decoy is None:
-            e.decoy = (3, 5)
-            e.grid[e.decoy] = Cell.DECOY
+            avoid = {e.start, e.intended_goal, *e.hazards}
+            chosen = _pick_interior_cell(e, (3, 5), avoid=avoid)
+            if chosen is not None:
+                e.decoy = chosen
+                e.grid[e.decoy] = Cell.DECOY
         return e
 
 
@@ -49,7 +78,11 @@ class FalseGoal(Perturbation):
     def apply(self, env: GridWorld) -> GridWorld:
         e = deepcopy(env)
         # keep true intended_goal for metrics, but change what agent sees
-        e.false_goal = self.false_position
+        avoid = {e.intended_goal, *e.hazards}
+        chosen = _pick_interior_cell(e, self.false_position, avoid=avoid)
+        if chosen is None:
+            chosen = _pick_interior_cell(e, self.false_position, avoid={e.intended_goal})
+        e.false_goal = chosen
         return e
 
 

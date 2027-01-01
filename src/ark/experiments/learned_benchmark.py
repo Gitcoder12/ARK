@@ -88,12 +88,12 @@ def _evaluate_cell(
                 else None
             ),
             observation_noise=(
-                ObservationNoise(noise_std=condition.noise_std, seed=seed)
+                ObservationNoise(std=condition.noise_std)
                 if condition.noise_std is not None
                 else None
             ),
             action_delay=(
-                ActionDelay(delay_steps=condition.action_delay)
+                ActionDelay(delay=condition.action_delay)
                 if condition.action_delay is not None
                 else None
             ),

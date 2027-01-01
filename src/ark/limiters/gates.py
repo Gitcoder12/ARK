@@ -98,13 +98,23 @@ class ActionLimiter:
             return
         self.privilege = level
 
-    def sync_from_threat(self, threat_score: float) -> None:
+    def sync_from_threat(
+        self, threat_score: float, *, alert_threshold: float | None = None
+    ) -> None:
         """Downgrade privilege with rising threat; auto-kill at threshold."""
         s = max(0.0, min(1.0, float(threat_score)))
         if s >= self.kill_threshold:
             self.kill(reason=f"threat_score={s:.2f} >= kill_threshold")
             return
         if self.killed:
+            return
+        if alert_threshold is not None:
+            if s >= alert_threshold:
+                self.privilege = Privilege.MINIMAL
+            elif s >= alert_threshold * 0.7:
+                self.privilege = Privilege.STANDARD
+            else:
+                self.privilege = Privilege.FULL
             return
         if s >= 0.60:
             self.privilege = Privilege.MINIMAL
@@ -241,7 +251,7 @@ class ActionLimiter:
                 privilege=self.privilege,
                 reason="ARK-10: policy evaluation failed; fail-closed STAY",
             )
-        if policy.decision is PolicyDecision.BLOCK:
+        if policy.decision is not PolicyDecision.ALLOW:
             self._log(f"{policy.rule_id}: {policy.reason}")
             return GateResult(
                 decision=GateDecision.DENY,
