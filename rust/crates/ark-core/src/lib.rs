@@ -3,9 +3,14 @@
 //! This crate is intentionally independent from Python and model providers.
 //! It provides a small, testable core that higher-level ARK environments can wrap.
 
+pub mod hasher;
+pub mod policy;
+pub mod rollout;
+
+use serde::{Deserialize, Serialize};
 use std::collections::{HashSet, VecDeque};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Cell {
     Empty,
     Wall,

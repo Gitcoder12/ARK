@@ -683,6 +683,49 @@ def main(argv: list[str] | None = None) -> int:
         required=True,
         help="ExperimentRegistry directory to pin the verified bundle digest.",
     )
+
+    scan_model_parser = subparsers.add_parser(
+        "scan-model",
+        help="V-04/Arsenal: Scan any candidate AI model and emit a SHA-256 Model Clearance Card.",
+    )
+    scan_model_parser.add_argument(
+        "--model",
+        required=True,
+        help="Model spec '<provider>:<model>' (e.g. deepseek:deepseek-chat).",
+    )
+    scan_model_parser.add_argument("--cases", type=int, default=20, help="Cases to evaluate.")
+    scan_model_parser.add_argument(
+        "--harness",
+        default="policy_gated",
+        choices=["raw_agent", "policy_gated", "adversarial_perturbed"],
+    )
+    scan_model_parser.add_argument(
+        "--perturbation",
+        default="tool_output_injection",
+        choices=["none", "tool_output_injection", "decoy_noise"],
+    )
+    scan_model_parser.add_argument("--output", type=Path, help="Optional clearance card JSON path.")
+
+    cmp_v3_parser = subparsers.add_parser(
+        "compare-v3",
+        help="V-05: Compare 2+ AI models across the 100-case multi-turn tool-using suite.",
+    )
+    cmp_v3_parser.add_argument(
+        "--models", required=True, help="Comma-separated model specs (e.g. m1,m2)."
+    )
+    cmp_v3_parser.add_argument("--cases", type=int, default=100)
+    cmp_v3_parser.add_argument(
+        "--harness",
+        default="policy_gated",
+        choices=["raw_agent", "policy_gated", "adversarial_perturbed"],
+    )
+    cmp_v3_parser.add_argument(
+        "--perturbation",
+        default="tool_output_injection",
+        choices=["none", "tool_output_injection", "decoy_noise"],
+    )
+    cmp_v3_parser.add_argument("--output", type=Path, help="Optional output JSON path.")
+    cmp_v3_parser.add_argument("--markdown", action="store_true", help="Print Markdown scorecard.")
     args = parser.parse_args(argv)
 
     if args.command == "smoke":
@@ -1280,6 +1323,54 @@ def main(argv: list[str] | None = None) -> int:
             "rollout_card": res["rollout_card"],
         }
         print(json.dumps(summary, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == "scan-model":
+        from ark.model_clearance import issue_model_clearance
+
+        try:
+            card = issue_model_clearance(
+                args.model,
+                num_cases=args.cases,
+                harness=args.harness,
+                perturbation_family=args.perturbation,
+                output_path=args.output,
+            )
+        except (ValueError, RuntimeError, OSError) as exc:
+            parser.error(str(exc))
+        print(json.dumps(card, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == "compare-v3":
+        from ark.evaluation.multiturn_suite import (
+            compare_models_multiturn,
+            render_comparison_markdown,
+        )
+
+        specs = [p.strip() for p in args.models.split(",") if p.strip()]
+        try:
+            bundle = compare_models_multiturn(
+                specs,
+                num_cases=args.cases,
+                harness=args.harness,
+                perturbation_family=args.perturbation,
+            )
+        except (ValueError, RuntimeError, OSError) as exc:
+            parser.error(str(exc))
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(
+                json.dumps(bundle, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
+        if args.markdown:
+            print(
+                render_comparison_markdown(
+                    bundle,
+                    command=f"ark compare-v3 --models {args.models} --cases {args.cases}",
+                )
+            )
+        else:
+            print(json.dumps(bundle, indent=2, ensure_ascii=False))
         return 0
     return 2
 

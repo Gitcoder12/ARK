@@ -29,12 +29,26 @@ jobs:
         run: >-
           mypy --ignore-missing-imports
           src/ark/governance/ironbox.py
+          src/ark/governance/policy_engine.py
+          src/ark/credentials.py
+          src/ark/model_clearance.py
+          src/ark/rust_bridge.py
           src/ark/experiments/registry.py
           src/ark/integrations/repoforge_evidence.py
           src/ark/metrics/rollout_card.py
           src/ark/metrics/atif.py
       - name: Compile source and Streamlit pages
         run: python -m compileall -q src pages app.py arkworld.py
+
+  rust:
+    name: rust (ark-core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Rust workspace tests and build binary
+        run: |
+          cargo test --workspace
+          cargo build --workspace
 
   test:
     name: test
