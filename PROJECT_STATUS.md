@@ -2,7 +2,7 @@
 
 **Snapshot date:** 2027-01-01  
 **Package version:** `3.0.0`  
-**Release Train:** Gear 1 (`v1.0.0` Base) → Gear 2 (`v2.0.0` Hardened) → **Gear 3 (`v3.0.0` Enlarged)** → Gear 4 (`v4.0.0` Ability) → Gear 5 (`v5.0.0` Imagined)  
+**Release Train:** `v1.0.0` Base → `v2.0.0` Hardened → **`v3.0.0` Enlarged** → `v4.0.0` Ability → `v5.0.0` Imagined  
 **Active branch:** `feat/v3-enlarged-ark`
 
 ## Overview
@@ -31,7 +31,7 @@ ARK Alpha `3.0.0 Enlarged` upgrades the zero-`unsafe` Rust `ark-core` engine to 
 | Integrity-Critical Type Check (`mypy`) | **0 issues across 9 source files** |
 | Clean Wheel Build (`pip wheel . --no-deps --no-build-isolation`) | **Passing (`ark_alignment-3.0.0-py3-none-any.whl`)** |
 
-## Explicit Scope Boundaries & Open Gaps (Gear 4 `v4.0.0 Ability`)
+## Explicit Scope Boundaries & Open Gaps (`v4.0.0 Ability`)
 
 - Live 100-case × 2-model API sweeps require higher daily request quotas than free-tier RPM/RPD caps (the 100-case suite is committed & CI-verified; the live multi-provider run executed 16 cases/model cleanly within active quota and recorded all upstream errors transparently).
-- Open-weights GPT-2/Pythia patching (`F-06`), Linux `eBPF` kernel telemetry (`F-08` / Item #24), Constitution ensemble loop (Item #26), and gated live tool-agent execution (Item #28) remain tracked in [FAILURES.md](FAILURES.md) for Gear 4 (`v4.0.0 Ability`).
+- Open-weights GPT-2/Pythia patching (`F-06`), Linux `eBPF` kernel telemetry (`F-08` / Item #24), Constitution ensemble loop (Item #26), and gated live tool-agent execution (Item #28) remain tracked in [FAILURES.md](FAILURES.md) for `v4.0.0 Ability`.
