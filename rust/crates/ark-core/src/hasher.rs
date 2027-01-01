@@ -37,12 +37,15 @@ pub struct AuditEvent {
     pub rule_id: String,
     pub reason: String,
     pub target: String,
+    #[serde(default)]
+    pub normalized_target: Option<String>,
     pub prev_hash: String,
     pub event_hash: String,
 }
 
 /// Compute canonical SHA-256 hash of an audit event (excluding `event_hash`).
 #[must_use]
+#[allow(clippy::too_many_arguments)]
 pub fn compute_event_hash(
     sequence: u64,
     checkpoint: &str,
@@ -50,11 +53,13 @@ pub fn compute_event_hash(
     rule_id: &str,
     reason: &str,
     target: &str,
+    normalized_target: Option<&str>,
     prev_hash: &str,
 ) -> String {
     let payload = serde_json::json!({
         "checkpoint": checkpoint,
         "decision": decision,
+        "normalized_target": normalized_target,
         "prev_hash": prev_hash,
         "reason": reason,
         "rule_id": rule_id,
@@ -79,7 +84,7 @@ pub fn append_event(
         .last()
         .map_or_else(|| GENESIS_HASH.to_string(), |r| r.event_hash.clone());
     let event_hash = compute_event_hash(
-        sequence, checkpoint, decision, rule_id, reason, target, &prev_hash,
+        sequence, checkpoint, decision, rule_id, reason, target, None, &prev_hash,
     );
     let ev = AuditEvent {
         sequence,
@@ -88,6 +93,7 @@ pub fn append_event(
         rule_id: rule_id.to_string(),
         reason: reason.to_string(),
         target: target.to_string(),
+        normalized_target: None,
         prev_hash,
         event_hash,
     };
@@ -111,6 +117,7 @@ pub fn verify_chain(chain: &[AuditEvent]) -> bool {
             &ev.rule_id,
             &ev.reason,
             &ev.target,
+            ev.normalized_target.as_deref(),
             &ev.prev_hash,
         );
         if ev.event_hash != recomputed {

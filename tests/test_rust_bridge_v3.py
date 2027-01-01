@@ -29,6 +29,7 @@ def _make_chain() -> list[dict]:
         body = {
             "checkpoint": cp,
             "decision": dec,
+            "normalized_target": None,
             "prev_hash": prev,
             "reason": reason,
             "rule_id": rule,
@@ -36,7 +37,9 @@ def _make_chain() -> list[dict]:
             "target": target,
         }
         ev_hash = hashlib.sha256(
-            json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode(
+                "utf-8"
+            )
         ).hexdigest()
         chain.append({**body, "event_hash": ev_hash})
         prev = ev_hash

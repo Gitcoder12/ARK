@@ -88,6 +88,27 @@ class BaseProviderAdapter(Protocol):
     ) -> ProviderResponse: ...
 
 
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Fail-closed redirect handler preventing Authorization header leakage across redirects."""
+
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> urllib.request.Request | None:
+        raise urllib.error.HTTPError(
+            req.full_url,
+            code,
+            f"HTTP {code} redirect blocked on credentialed provider request",
+            headers,
+            fp,
+        )
+
+
 def _validate_endpoint(url: str, *, allow_loopback_http: bool) -> None:
     parsed = urllib.parse.urlsplit(url)
     host = (parsed.hostname or "").lower()
@@ -130,6 +151,7 @@ class OpenAICompatAdapter:
         self._out_cost = out_cost_per_1m
         self.timeout = timeout
         self.max_retries = max_retries
+        self._opener = urllib.request.build_opener(_NoRedirectHandler())
 
     def chat(
         self,
@@ -164,7 +186,7 @@ class OpenAICompatAdapter:
             )
             t0 = time.perf_counter()
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                with self._opener.open(req, timeout=self.timeout) as resp:
                     raw = resp.read(MAX_RESPONSE_BYTES + 1)
                 latency = time.perf_counter() - t0
                 if len(raw) > MAX_RESPONSE_BYTES:
@@ -295,8 +317,15 @@ def create_provider_adapter(
             f"cannot override pinned endpoint for built-in provider {provider!r}"
         )
 
+    resolved_store = store
+    if resolved_store is None and not os.getenv(env_var, "").strip():
+        try:
+            resolved_store = ArkCredentialStore()
+        except ArkCredentialError:
+            resolved_store = None
+
     try:
-        token, cred_source = resolve_provider_credential(provider, env_var, store=store)
+        token, cred_source = resolve_provider_credential(provider, env_var, store=resolved_store)
     except ArkCredentialError as exc:
         raise ProviderConfigError(str(exc)) from exc
 

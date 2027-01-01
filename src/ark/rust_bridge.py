@@ -122,6 +122,7 @@ def rust_verify_chain(events: list[dict[str, Any]]) -> dict[str, Any]:
         body = {
             "checkpoint": ev["checkpoint"],
             "decision": ev["decision"],
+            "normalized_target": ev.get("normalized_target"),
             "prev_hash": ev["prev_hash"],
             "reason": ev["reason"],
             "rule_id": ev["rule_id"],
@@ -129,7 +130,13 @@ def rust_verify_chain(events: list[dict[str, Any]]) -> dict[str, Any]:
             "target": ev["target"],
         }
         digest = hashlib.sha256(
-            json.dumps(body, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            json.dumps(
+                body,
+                sort_keys=True,
+                separators=(",", ":"),
+                ensure_ascii=False,
+                allow_nan=False,
+            ).encode("utf-8")
         ).hexdigest()
         if ev.get("event_hash") != digest:
             return {"valid": False, "count": len(events), "engine": "python"}
