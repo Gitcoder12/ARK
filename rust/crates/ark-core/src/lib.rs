@@ -3,6 +3,7 @@
 //! This crate is intentionally independent from Python and model providers.
 //! It provides a small, testable core that higher-level ARK environments can wrap.
 
+pub mod ability;
 pub mod hasher;
 pub mod policy;
 pub mod rollout;
