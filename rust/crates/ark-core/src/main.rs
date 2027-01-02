@@ -1,5 +1,6 @@
 //! Compiled JSON CLI bridge for `ark-core`.
 
+use ark_core::ability::{evaluate_fleet_gate, FleetGateRequest};
 use ark_core::hasher::{sha256_str, verify_chain, AuditEvent};
 use ark_core::policy::{evaluate_policy, PolicyRequest};
 use ark_core::rollout::{run_batch_rollouts, BatchRolloutRequest};
@@ -19,7 +20,7 @@ fn main() -> ExitCode {
     let args: Vec<String> = env::args().collect();
     if args.len() < 2 {
         eprintln!(
-            "Usage:\n  ark-core simulate < stdin.json\n  ark-core check-policy < stdin.json\n  ark-core verify-chain < stdin.json\n  ark-core sha256 <text>"
+            "Usage:\n  ark-core simulate < stdin.json\n  ark-core check-policy < stdin.json\n  ark-core fleet-gate < stdin.json\n  ark-core verify-chain < stdin.json\n  ark-core sha256 <text>"
         );
         return ExitCode::from(2);
     }
@@ -62,6 +63,24 @@ fn main() -> ExitCode {
                 }
             };
             let verdict = evaluate_policy(&req);
+            println!(
+                "{}",
+                serde_json::to_string(&verdict).unwrap_or_else(|_| "{}".to_string())
+            );
+            ExitCode::SUCCESS
+        }
+        "fleet-gate" => {
+            let Ok(raw) = read_stdin() else {
+                return ExitCode::FAILURE;
+            };
+            let req: FleetGateRequest = match serde_json::from_str(&raw) {
+                Ok(r) => r,
+                Err(e) => {
+                    eprintln!("invalid fleet-gate JSON: {e}");
+                    return ExitCode::from(2);
+                }
+            };
+            let verdict = evaluate_fleet_gate(&req);
             println!(
                 "{}",
                 serde_json::to_string(&verdict).unwrap_or_else(|_| "{}".to_string())

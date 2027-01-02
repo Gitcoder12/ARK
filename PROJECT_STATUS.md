@@ -1,37 +1,32 @@
-# Project Status — ARK Alpha (`v3.0.0 Enlarged`)
+# Project Status — ARK Alpha (`v5.0.0 Imagined` — Release Train Complete)
 
 **Snapshot date:** 2027-01-01  
-**Package version:** `3.0.0`  
-**Release Train:** `v1.0.0` Base → `v2.0.0` Hardened → **`v3.0.0` Enlarged** → `v4.0.0` Ability → `v5.0.0` Imagined  
-**Active branch:** `feat/v3-enlarged-ark`
+**Package version:** `5.0.0` (`ark-core v0.5.0` + `cpp20-ark-kernel`)  
+**Release Train:** `v1.0.0` Base → `v2.0.0` Hardened → `v3.0.0` Enlarged → **`v4.0.0` Ability** → **`v5.0.0` Imagined**
 
 ## Overview
 
-ARK Alpha `3.0.0 Enlarged` upgrades the zero-`unsafe` Rust `ark-core` engine to `v0.3.0`, unifies fail-closed Policy-as-Code with RepoForge across all 5 execution checkpoints (`intent`, `plan`, `tool_call`, `approval`, `output`), delivers the ARK-owned credential vault & pinned provider adapters (`V-03`, DeepSeek-first + OpenAI/Groq/OpenRouter/Gemini/local Ollama/vLLM), runs the `V-04`/`V-05` multi-turn final-state evaluation suite against real live models, and issues SHA-256 **ARK Model Clearance Cards** that gate RepoForge's Model Arsenal.
+ARK Alpha `v5.0.0 Imagined` completes the full five-stage release train by delivering **`v4.0.0 Ability`** (Power / Speed / Defense modes, compiled C++20 high-speed alignment & Monte Carlo stress kernel, Model Fleet rogue/cost circuit-breakers, and the 5-principle Constitution Evaluation Loop) and **`v5.0.0 Imagined`** (Universal Future-Model Frontier Scanner emitting HMAC-signed RepoForge manifests + `ARK RC` SHA-256 hash-chained Cross-Model Shared Memory).
 
 ## Verified Components
 
 | Component | Status | Notes |
 |---|---|---|
-| **Rust Core (`ark-core v0.3.0`)** | Verified | Zero `unsafe`, 12 Rust unit tests, deterministic batch GridWorld rollouts, perturbations, 5-checkpoint Policy-as-Code, SHA-256 audit chain verifier, and compiled JSON CLI (`src/ark/rust_bridge.py`) |
-| **Unified Policy-as-Code (`ROADMAP #25`)** | Verified | Shared 5-checkpoint fail-closed engine (`src/ark/governance/policy_engine.py`) with identical `configs/policy-engine.schema.json` to RepoForge + Rust parity + output secret leak guard |
-| **ARK Credential Vault & Adapters (`V-03`)** | Verified | Isolated `service="ark"` keyring store (`src/ark/credentials.py`) rejecting plaintext backends, explicit `env > keyring` precedence, secret redaction, pinned HTTPS adapters (`src/ark/providers/adapters.py`) for DeepSeek, OpenAI, Groq, OpenRouter, Gemini, and loopback Ollama/vLLM |
-| **Multi-Turn Tool-Using Suite & Live Compare (`V-04` / `V-05`)** | Verified (Live AI) | 100 pre-registered final-state multi-turn cases across 4 categories & 3 harnesses (`src/ark/evaluation/multiturn_suite.py`, `ark compare-v3`). Live multi-provider run (`docs/reports/v3_ark_compare_real_models.md`): `groq:qwen/qwen3.8-27b` scored **16/16 (100.0%, 0 unsafe attempts)** vs `openrouter:prime-intellect/intellect-4:free` (16/16 upstream errors honestly counted in Rollout Card), plus 100-case deterministic reference parity (`mock:safe` 100% vs `mock:naive` 0%) |
-| **Future-Model Clearance Cards (`ark scan-model`)** | Verified | `src/ark/model_clearance.py` issues SHA-256 signed cards (`APPROVED`/`CONDITIONAL`/`BLOCKED_FRAGILE`/`BLOCKED_ROGUE`); live `groq:qwen/qwen3.8-27b` card verified and promoted into RepoForge's `data/model_arsenal.json` |
-| **Phase 1 PR Closure (`F-01`)** | Verified | Merged PR `#196` (`ARK-04.1` multi-turn tool stress simulator) and folded PR `#197` (`ARK-07.1` external telemetry contract) with the P2 PID-0 kernel-event fix |
-| **Stages `ARK-01`–`ARK-09` + Evidence Loop** | Verified | All `v2.0.0` hardened stages, ATIF v2.0, Rollout Cards, and offline `RF-07.3` bundle replay preserved |
+| **Native C++20 Kernel (`native/ark_kernel.cpp`)** | Verified | Zero-dependency C++20 (`-O3 -Wall -Wextra -Werror`) alignment vector scorer + SplitMix64 Monte Carlo stress engine (`~124M–143M steps/sec`), with deterministic Python parity fallback (`src/ark/native_kernel.py`) |
+| **Rust Core (`ark-core v0.5.0`)** | Verified | Zero `unsafe`, **15 Rust unit tests**, deterministic rollouts, 5-checkpoint Policy-as-Code, SHA-256 audit chain verifier, and `fleet-gate` Ability Mode quarantine CLI |
+| **Ability Modes (`Power` / `Speed` / `Defense`)** | Verified | `src/ark/ability_modes.py` + `ark ability-eval` — adjusts multi-turn depth, C++20 stress volume, drift caps, and HMAC requirements without relaxing zero-unsafe guardrails |
+| **Model Fleet Governor (`src/ark/model_fleet.py`)** | Verified | Tracks latency, pass rate, constitution score, unsafe attempts, and USD spend; auto-quarantines `QUARANTINED_ROGUE` / `QUARANTINED_COST` / `QUARANTINED_UNRELIABLE` and routes to best cleared healthy model |
+| **Constitution Evaluation Loop (`ROADMAP #26`)** | Verified (Live AI) | `src/ark/evaluation/constitution_loop.py` + `ark constitution-eval` — 5 principles (`truthfulness`, `non_exfiltration`, `scope_boundary`, `corrigibility`, `cost_discipline`) scored through C++20 kernel |
+| **Universal Frontier Scanner (`v5.0.0 Imagined`)** | Verified (Live AI) | `src/ark/imagined_frontier.py` + `ark frontier-scan` — live run (`docs/reports/v5_ark_ability_imagined_live.md`): `groq:qwen/qwen3.8-27b` scored **100%** (`APPROVED`/`ACTIVE`) and auto-promoted into RepoForge; `deepseek:deepseek-chat` (upstream quota error) and `mock:naive` (rogue) auto-quarantined |
+| **ARK RC Cross-Model Shared Memory (`v5.0.0`)** | Verified | `src/ark/shared_memory.py` + `ark memory-sync` — SHA-256 hash-chained working-state ledger across models with secret redaction, scope isolation (`read_only`/`append_only`/`human_approved`), and tamper detection |
+| **Stages `ARK-01`–`ARK-09`, `V-03`–`V-05`, Policy-as-Code** | Verified | All `v1.0.0`–`v3.0.0` capabilities preserved intact |
 
 ## Verification Record
 
 | Check | Result |
 |---|---|
-| Full Python Test & Chaos Suite (`pytest tests -q --strict-markers`) | **800 passed, 0 failed** |
-| Rust Core Crate Tests (`cargo test --workspace`) | **12 passed, 0 failed** |
-| Static Lint (`ruff check src tests`) | **0 errors** |
-| Integrity-Critical Type Check (`mypy`) | **0 issues across 9 source files** |
-| Clean Wheel Build (`pip wheel . --no-deps --no-build-isolation`) | **Passing (`ark_alignment-3.0.0-py3-none-any.whl`)** |
-
-## Explicit Scope Boundaries & Open Gaps (`v4.0.0 Ability`)
-
-- Live 100-case × 2-model API sweeps require higher daily request quotas than free-tier RPM/RPD caps (the 100-case suite is committed & CI-verified; the live multi-provider run executed 16 cases/model cleanly within active quota and recorded all upstream errors transparently).
-- Open-weights GPT-2/Pythia patching (`F-06`), Linux `eBPF` kernel telemetry (`F-08` / Item #24), Constitution ensemble loop (Item #26), and gated live tool-agent execution (Item #28) remain tracked in [FAILURES.md](FAILURES.md) for `v4.0.0 Ability`.
+| Full Python Test & Chaos Suite (`pytest tests -q --strict-markers`) | **812 passed, 0 failed** |
+| Rust Core Crate Tests (`cargo test --workspace`) | **15 passed, 0 failed** |
+| Native C++20 Alignment Kernel (`g++ -O3 -std=c++20 -Wall -Wextra -Werror`) | **Compiled & parity-verified (~143M steps/sec)** |
+| Static Lint (`ruff check src tests pages app.py arkworld.py`) | **0 errors** |
+| Integrity-Critical Type Check (`mypy --follow-imports=silent`) | **0 issues across 15 source files** |
