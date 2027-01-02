@@ -37,6 +37,8 @@ jobs:
           src/ark/ability_modes.py
           src/ark/model_fleet.py
           src/ark/evaluation/constitution_loop.py
+          src/ark/imagined_frontier.py
+          src/ark/shared_memory.py
           src/ark/experiments/registry.py
           src/ark/integrations/repoforge_evidence.py
           src/ark/metrics/rollout_card.py
