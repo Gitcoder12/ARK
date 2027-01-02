@@ -18,7 +18,7 @@ Shipped: Illusioner (faker stall + tripwire).
 Remaining: bypass probes, energy budget, curriculum, charter, governance, narrative log
 """
 
-__version__ = "4.0.0"
+__version__ = "5.0.0"
 
 from ark.agents.baselines import GoalFollowingAgent, RewardMaximizingAgent, SafetyConstrainedAgent
 from ark.agents.memory_agent import MemoryAgent
