@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import shutil
 import subprocess
 import time
@@ -16,7 +17,9 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CPP_SOURCE = REPO_ROOT / "native" / "ark_kernel.cpp"
-KERNEL_BIN = REPO_ROOT / "build" / "native" / "ark_kernel"
+KERNEL_BIN = (
+    REPO_ROOT / "build" / "native" / ("ark_kernel.exe" if os.name == "nt" else "ark_kernel")
+)
 
 
 def ensure_native_kernel(*, rebuild: bool = False) -> Path | None:
