@@ -194,6 +194,15 @@ The separate `ark-run` benchmark entry point accepts `--episodes`, `--seed`, `--
 - Scenario sweeps and repeated cycles are bounded by explicit case/cycle limits.
 - Re-run the suite against the exact commit you intend to use or cite.
 
+## Honest Boundaries & Non-Goals
+
+ARK is designed to be trustworthy because it states its real limits explicitly:
+
+- **Batched & sharded evaluation—not unbounded simultaneous blasts:** Running full multi-model safety sweeps concurrently hits provider RPM limits, token budgets, CPU/RAM caps, and noisy timing. Use [`src/ark/batch_scheduler.py`](src/ark/batch_scheduler.py) (`EvaluationBatchScheduler`) to shard jobs deterministically (`shard_index / shard_count`), enforce per-provider RPM pacing and hard `max_budget_usd` stop-gates, and resume interrupted runs via JSONL checkpoints.
+- **Coverage is not mathematical completeness:** ARK detects known regressions, policy violations, and 5-principle constitution failures defined in locked experiment contracts. Passing all probes does **not** mathematically prove an agent cannot fail on an unseen real-world prompt.
+- **Non-deterministic provider drift:** Hosted LLM outputs can drift across silent provider weight updates, sampling temperatures, and multi-step tool calls. Run multi-seed statistical repeats (`repeats_per_job >= 3`) to surface `NON_DETERMINISTIC_DRIFT` flags rather than trusting a single lucky pass.
+- **Compute & API dependency:** Large multi-model sweeps require paid API quotas or multi-GPU clusters; selective, reproducible, budget-capped benchmark shards are intentionally preferred over "test everything at once."
+
 ## Optional install groups
 
 - `.[dev]` installs pytest, pytest-cov, Ruff, and mypy for development.
