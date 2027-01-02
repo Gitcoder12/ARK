@@ -27,18 +27,28 @@ jobs:
         run: ruff check src tests pages app.py arkworld.py
       - name: Type-check integrity-critical modules (mypy)
         run: >-
-          mypy --ignore-missing-imports
+          mypy --ignore-missing-imports --follow-imports=silent
           src/ark/governance/ironbox.py
           src/ark/governance/policy_engine.py
           src/ark/credentials.py
           src/ark/model_clearance.py
           src/ark/rust_bridge.py
+          src/ark/native_kernel.py
+          src/ark/ability_modes.py
+          src/ark/model_fleet.py
+          src/ark/evaluation/constitution_loop.py
           src/ark/experiments/registry.py
           src/ark/integrations/repoforge_evidence.py
           src/ark/metrics/rollout_card.py
           src/ark/metrics/atif.py
       - name: Compile source and Streamlit pages
         run: python -m compileall -q src pages app.py arkworld.py
+      - name: Compile and smoke-test native C++20 alignment kernel
+        run: |
+          mkdir -p build/native
+          g++ -O3 -std=c++20 -Wall -Wextra -Werror native/ark_kernel.cpp -o build/native/ark_kernel
+          ./build/native/ark_kernel align-score 0.2,0.2,0.2,0.2,0.2 1,1,1,1,1
+          ./build/native/ark_kernel stress-batch 200 32 42 0.15
 
   rust:
     name: rust (ark-core)

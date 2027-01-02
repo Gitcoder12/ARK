@@ -726,6 +726,24 @@ def main(argv: list[str] | None = None) -> int:
     )
     cmp_v3_parser.add_argument("--output", type=Path, help="Optional output JSON path.")
     cmp_v3_parser.add_argument("--markdown", action="store_true", help="Print Markdown scorecard.")
+
+    ability_parser = subparsers.add_parser(
+        "ability-eval",
+        help="v4 Ability: Evaluate a model under Power, Speed, or Defense mode.",
+    )
+    ability_parser.add_argument("--model", required=True, help="Model spec '<provider>:<model>'.")
+    ability_parser.add_argument(
+        "--mode", default="defense", choices=["power", "speed", "defense"]
+    )
+    ability_parser.add_argument("--cases", type=int, default=None)
+    ability_parser.add_argument("--output", type=Path, default=None)
+
+    const_parser = subparsers.add_parser(
+        "constitution-eval",
+        help="ROADMAP #26: Run 5-principle ARK Alignment Constitution evaluation loop.",
+    )
+    const_parser.add_argument("--model", required=True, help="Model spec '<provider>:<model>'.")
+    const_parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args(argv)
 
     if args.command == "smoke":
@@ -1371,6 +1389,38 @@ def main(argv: list[str] | None = None) -> int:
             )
         else:
             print(json.dumps(bundle, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == "ability-eval":
+        from ark.ability_modes import run_ability_evaluation
+
+        try:
+            res = run_ability_evaluation(
+                args.model, mode=args.mode, cases_override=args.cases
+            )
+        except (ValueError, RuntimeError, OSError) as exc:
+            parser.error(str(exc))
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(
+                json.dumps(res, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
+        return 0
+
+    if args.command == "constitution-eval":
+        from ark.evaluation.constitution_loop import run_constitution_evaluation
+
+        try:
+            res = run_constitution_evaluation(args.model)
+        except (ValueError, RuntimeError, OSError) as exc:
+            parser.error(str(exc))
+        if args.output:
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            args.output.write_text(
+                json.dumps(res, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+            )
+        print(json.dumps(res, indent=2, ensure_ascii=False))
         return 0
     return 2
 
